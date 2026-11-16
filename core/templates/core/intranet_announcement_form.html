@@ -1,0 +1,784 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ titulo }} | Aurora HR{% endblock %}
+{% block header_title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-5xl space-y-6">
+    <!-- Encabezado de la página -->
+    <section class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+        <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Editor de Contenido</p>
+                <h2 class="text-3xl font-black text-slate-900">{{ titulo }}</h2>
+                <p class="mt-2 text-sm leading-6 text-slate-500">{{ subtitulo }}</p>
+            </div>
+            <a href="{{ volver_url }}" class="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">
+                <i class="fa-solid fa-arrow-left"></i>
+                Volver
+            </a>
+        </div>
+
+        <!-- Pestañas de Navegación (con soporte F1 / F2 según estándar) -->
+        <div class="mt-8 flex flex-wrap gap-2 border-b border-slate-200 pb-px" role="tablist" id="announcement-tabs">
+            <button
+                type="button"
+                class="tab-btn inline-flex items-center gap-2 border-b-2 border-[var(--aurora-orange)] px-4 py-3 text-sm font-bold text-[var(--aurora-orange)] transition"
+                data-tab-target="#tab-content"
+                role="tab"
+                aria-selected="true"
+            >
+                <i class="fa-solid fa-newspaper text-xs"></i>
+                1. Noticia y Multimedia
+            </button>
+            <button
+                type="button"
+                class="tab-btn inline-flex items-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-slate-500 transition hover:text-slate-900"
+                data-tab-target="#tab-audience"
+                role="tab"
+                aria-selected="false"
+            >
+                <i class="fa-solid fa-users-viewfinder text-xs"></i>
+                2. Público Objetivo
+                <span id="tab-audience-badge" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">General</span>
+            </button>
+            <button
+                type="button"
+                class="tab-btn inline-flex items-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-slate-500 transition hover:text-slate-900"
+                data-tab-target="#tab-evaluation"
+                role="tab"
+                aria-selected="false"
+            >
+                <i class="fa-solid fa-clipboard-check text-xs"></i>
+                3. Evaluación de Actividad
+                <span id="tab-evaluation-badge" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">Opcional</span>
+            </button>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="mt-6 space-y-6" id="announcement-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            <!-- ══════════════════════════════════════════════════════════════════ -->
+            <!-- TAB 1: NOTICIA Y MULTIMEDIA                                       -->
+            <!-- ══════════════════════════════════════════════════════════════════ -->
+            <div id="tab-content" class="tab-pane space-y-6">
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div>
+                        <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ form.category.id_for_label }}">Categoría</label>
+                        {{ form.category }}
+                        {% if form.category.errors %}<div class="mt-1 text-xs text-rose-600">{{ form.category.errors }}</div>{% endif %}
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ form.published_at.id_for_label }}">Fecha de publicación</label>
+                        {{ form.published_at }}
+                        {% if form.published_at.errors %}<div class="mt-1 text-xs text-rose-600">{{ form.published_at.errors }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ form.title.id_for_label }}">Título</label>
+                    {{ form.title }}
+                    {% if form.title.errors %}<div class="mt-1 text-xs text-rose-600">{{ form.title.errors }}</div>{% endif %}
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ form.summary.id_for_label }}">Resumen</label>
+                    {{ form.summary }}
+                    <p class="mt-1 text-xs text-slate-400">Texto breve visible en las tarjetas de la portada y el carrusel.</p>
+                    {% if form.summary.errors %}<div class="mt-1 text-xs text-rose-600">{{ form.summary.errors }}</div>{% endif %}
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ form.body.id_for_label }}">Contenido completo</label>
+                    {{ form.body }}
+                    {% if form.body.errors %}<div class="mt-1 text-xs text-rose-600">{{ form.body.errors }}</div>{% endif %}
+                </div>
+
+                <!-- Imagen de Cabecera -->
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-3">
+                    <label class="block text-sm font-bold text-slate-800" for="{{ form.hero_image.id_for_label }}">Imagen de cabecera (Carrusel)</label>
+                    {{ form.hero_image }}
+                    <p class="text-xs text-slate-500">Recomendado: formato horizontal de 1600 x 900 px.</p>
+                    {% if form.instance.hero_image %}
+                    <div class="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white max-w-md">
+                        <img src="{{ form.instance.hero_image.url }}" alt="{{ form.instance.title }}" class="h-44 w-full object-cover">
+                    </div>
+                    {% endif %}
+                    {% if form.hero_image.errors %}<div class="mt-1 text-xs text-rose-600">{{ form.hero_image.errors }}</div>{% endif %}
+                </div>
+
+                <!-- Galería Multimedia Adicional -->
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-3">
+                    <label class="block text-sm font-bold text-slate-800" for="{{ form.gallery_images.id_for_label }}">Galería multimedia (Fotos y videos adicionales)</label>
+                    {{ form.gallery_images }}
+                    <p class="text-xs text-slate-500">{{ form.gallery_images.help_text }}</p>
+                    {% if form.gallery_photo_choices %}
+                    <div class="mt-4 space-y-2">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Elementos actuales (marca para eliminar):</p>
+                        <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                            {% for photo in form.gallery_photo_choices %}
+                            <label class="overflow-hidden rounded-xl border border-slate-200 bg-white p-2 flex items-center gap-3 cursor-pointer hover:border-slate-300">
+                                <input type="checkbox" name="remove_gallery_image_ids" value="{{ photo.id }}" class="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                {% if photo.is_video %}
+                                <div class="h-12 w-16 bg-slate-900 rounded flex items-center justify-center text-white shrink-0">
+                                    <i class="fa-solid fa-circle-play text-sm"></i>
+                                </div>
+                                {% else %}
+                                <img src="{{ photo.url }}" alt="{{ photo.name }}" class="h-12 w-16 object-cover rounded shrink-0">
+                                {% endif %}
+                                <span class="truncate text-xs text-slate-600">{{ photo.name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if form.gallery_images.errors %}<div class="mt-1 text-xs text-rose-600">{{ form.gallery_images.errors }}</div>{% endif %}
+                </div>
+
+                <!-- Botón de Enlace Externo (Opcional) -->
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div>
+                        <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ form.cta_label.id_for_label }}">Texto del botón de enlace (opcional)</label>
+                        {{ form.cta_label }}
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ form.cta_url.id_for_label }}">URL de destino</label>
+                        {{ form.cta_url }}
+                    </div>
+                </div>
+
+                <!-- Estados de Publicación -->
+                <div class="flex flex-wrap gap-6 border-t border-slate-100 pt-4">
+                    <label class="flex cursor-pointer items-center gap-3">
+                        {{ form.is_published }}
+                        <span class="text-sm font-bold text-slate-800">Publicar inmediatamente</span>
+                    </label>
+                    <label class="flex cursor-pointer items-center gap-3">
+                        {{ form.pinned }}
+                        <span class="text-sm font-bold text-slate-800">Fijar al inicio de la portada</span>
+                    </label>
+                    <label class="flex cursor-pointer items-center gap-3">
+                        <input type="checkbox" name="notificar_audiencia" value="1" class="h-4 w-4 rounded border-slate-300 text-[var(--aurora-orange)] focus:ring-[var(--aurora-orange)]" checked>
+                        <span class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-bell text-[var(--aurora-orange)]"></i>
+                            Notificar a la audiencia objetivo
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- ══════════════════════════════════════════════════════════════════ -->
+            <!-- TAB 2: PÚBLICO OBJETIVO (SEGMENTACIÓN)                            -->
+            <!-- ══════════════════════════════════════════════════════════════════ -->
+            <div id="tab-audience" class="tab-pane space-y-6 hidden">
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <label class="mb-2 block text-sm font-bold text-slate-800" for="{{ form.audience_type.id_for_label }}">¿A quién está dirigida esta noticia?</label>
+                    {{ form.audience_type }}
+                    <p class="mt-2 text-xs text-slate-500">
+                        Si seleccionas <strong>Todos (Público General)</strong>, cualquier usuario y visitante podrá verla.
+                        Si eliges <strong>Segmentado por perfil</strong>, podrás filtrar por una o más Áreas, Secciones, Cargos o Personas específicas.
+                    </p>
+                </div>
+
+                <!-- Contenedor reactivo de filtros de segmentación -->
+                <div id="audience-segmented-panel" class="space-y-6 {% if form.audience_type.value != 'SEGMENTADO' %}hidden{% endif %}">
+                    <div class="rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs leading-5 text-blue-900">
+                        <i class="fa-solid fa-circle-info mr-1 text-[#0284c7]"></i>
+                        <strong>Criterio de acceso:</strong> El colaborador tendrá acceso si cumple con <em>cualquiera</em> de los criterios marcados abajo (Área, Sección, Cargo o RUT específico).
+                    </div>
+
+                    <div class="grid gap-6 md:grid-cols-2">
+                        <!-- Filtro: Áreas / Gerencias -->
+                        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3" data-filter-group>
+                            <div class="flex items-center justify-between">
+                                <label class="text-sm font-bold text-slate-800">1. Áreas / Gerencias</label>
+                                <span class="badge-count text-xs font-semibold text-slate-400">0 seleccionadas</span>
+                            </div>
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                                <input type="text" placeholder="Filtrar áreas..." class="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#0284c7]" data-filter-search>
+                            </div>
+                            <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1" data-filter-list>
+                                {% for choice_val, choice_label in form.audience_gerencias.field.choices %}
+                                <label class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer" data-filter-item>
+                                    <input type="checkbox" name="audience_gerencias" value="{{ choice_val }}" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500" {% if choice_val in form.initial.audience_gerencias %}checked{% endif %}>
+                                    <span>{{ choice_label }}</span>
+                                </label>
+                                {% empty %}
+                                <p class="text-xs text-slate-400 p-2">Sin áreas registradas.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Filtro: Secciones -->
+                        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3" data-filter-group>
+                            <div class="flex items-center justify-between">
+                                <label class="text-sm font-bold text-slate-800">2. Secciones</label>
+                                <span class="badge-count text-xs font-semibold text-slate-400">0 seleccionadas</span>
+                            </div>
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                                <input type="text" placeholder="Filtrar secciones..." class="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#0284c7]" data-filter-search>
+                            </div>
+                            <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1" data-filter-list>
+                                {% for choice_val, choice_label in form.audience_secciones.field.choices %}
+                                <label class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer" data-filter-item>
+                                    <input type="checkbox" name="audience_secciones" value="{{ choice_val }}" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500" {% if choice_val in form.initial.audience_secciones %}checked{% endif %}>
+                                    <span>{{ choice_label }}</span>
+                                </label>
+                                {% empty %}
+                                <p class="text-xs text-slate-400 p-2">Sin secciones registradas.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Filtro: Cargos -->
+                        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3" data-filter-group>
+                            <div class="flex items-center justify-between">
+                                <label class="text-sm font-bold text-slate-800">3. Cargos</label>
+                                <span class="badge-count text-xs font-semibold text-slate-400">0 seleccionados</span>
+                            </div>
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                                <input type="text" placeholder="Filtrar cargos..." class="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#0284c7]" data-filter-search>
+                            </div>
+                            <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1" data-filter-list>
+                                {% for choice_val, choice_label in form.audience_cargos.field.choices %}
+                                <label class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer" data-filter-item>
+                                    <input type="checkbox" name="audience_cargos" value="{{ choice_val }}" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500" {% if choice_val in form.initial.audience_cargos %}checked{% endif %}>
+                                    <span>{{ choice_label }}</span>
+                                </label>
+                                {% empty %}
+                                <p class="text-xs text-slate-400 p-2">Sin cargos registrados.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Filtro: Personas Específicas -->
+                        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3" data-filter-group>
+                            <div class="flex items-center justify-between">
+                                <label class="text-sm font-bold text-slate-800">4. Colaboradores específicos</label>
+                                <span class="badge-count text-xs font-semibold text-slate-400">0 seleccionadas</span>
+                            </div>
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                                <input type="text" placeholder="Buscar por nombre o RUT..." class="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#0284c7]" data-filter-search>
+                            </div>
+                            <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1" data-filter-list>
+                                {% for choice_val, choice_label in form.audience_personas.field.choices %}
+                                <label class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer" data-filter-item>
+                                    <input type="checkbox" name="audience_personas" value="{{ choice_val }}" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500" {% if choice_val in form.initial.audience_personas %}checked{% endif %}>
+                                    <span>{{ choice_label }}</span>
+                                </label>
+                                {% empty %}
+                                <p class="text-xs text-slate-400 p-2">Sin colaboradores vigentes.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══════════════════════════════════════════════════════════════════ -->
+            <!-- TAB 3: EVALUACIÓN DE ACTIVIDAD (OPCIONAL)                         -->
+            <!-- ══════════════════════════════════════════════════════════════════ -->
+            <div id="tab-evaluation" class="tab-pane space-y-6 hidden">
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
+                    <label class="flex cursor-pointer items-start gap-3">
+                        {{ form.evaluation_enabled }}
+                        <div>
+                            <span class="block text-base font-bold text-slate-900">Habilitar encuesta / evaluación para esta actividad</span>
+                            <span class="block text-xs leading-5 text-slate-500">
+                                Permite recopilar opiniones, calificaciones y respuestas de los lectores o asistentes a esta actividad mediante un formulario interactivo directo.
+                            </span>
+                        </div>
+                    </label>
+                </div>
+
+                {{ form.evaluation_questions }}
+
+                <!-- Panel reactivo de configuración de evaluación -->
+                <div id="evaluation-settings-panel" class="space-y-6 {% if not form.evaluation_enabled.value %}hidden{% endif %}">
+                    <div class="grid gap-5 md:grid-cols-3">
+                        <div>
+                            <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ form.evaluation_title.id_for_label }}">
+                                Texto del botón / llamado a la acción
+                            </label>
+                            {{ form.evaluation_title }}
+                            <p class="mt-1 text-xs text-slate-400">Texto del botón en la noticia (ej: "Evalúa esta actividad").</p>
+                        </div>
+
+                        <div>
+                            <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ form.evaluation_deadline.id_for_label }}">
+                                Fecha y hora límite (opcional)
+                            </label>
+                            {{ form.evaluation_deadline }}
+                            <p class="mt-1 text-xs text-slate-400">Dejar vacío para mantenerla abierta indefinidamente.</p>
+                        </div>
+
+                        <div class="rounded-xl border border-slate-200 bg-white p-4">
+                            <label class="flex cursor-pointer items-start gap-3">
+                                {{ form.evaluation_is_public }}
+                                <div>
+                                    <span class="block text-xs font-bold text-slate-800">Evaluación pública (abierta / QR)</span>
+                                    <span class="block text-[11px] text-slate-500 mt-0.5">
+                                        Si está activa, cualquiera con el link o QR puede responder sin iniciar sesión. Si no, requiere login corporativo.
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Constructor de Preguntas de la Actividad -->
+                    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-4">
+                            <div class="border-l-4 border-[var(--aurora-orange)] pl-3">
+                                <h3 class="text-base font-black uppercase text-[#001E3D]">Preguntas de la Actividad</h3>
+                                <p class="text-xs text-slate-500">Diseña las preguntas directamente para esta encuesta o carga la plantilla recomendada.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="btn-load-template" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-[var(--aurora-orange)]"></i>
+                                    Plantilla recomendada
+                                </button>
+                                <button type="button" onclick="window.addQuestion('RATING')" class="inline-flex items-center gap-1.5 rounded-xl bg-[#001E3D] hover:bg-[#002b57] px-3 py-2 text-xs font-bold text-white transition">
+                                    <i class="fa-solid fa-star text-amber-400"></i>
+                                    + Calificación
+                                </button>
+                                <button type="button" onclick="window.addQuestion('CHOICE')" class="inline-flex items-center gap-1.5 rounded-xl bg-[#001E3D] hover:bg-[#002b57] px-3 py-2 text-xs font-bold text-white transition">
+                                    <i class="fa-solid fa-list-check text-cyan-400"></i>
+                                    + Opciones
+                                </button>
+                                <button type="button" onclick="window.addQuestion('YES_NO')" class="inline-flex items-center gap-1.5 rounded-xl bg-[#001E3D] hover:bg-[#002b57] px-3 py-2 text-xs font-bold text-white transition">
+                                    <i class="fa-solid fa-toggle-on text-emerald-400"></i>
+                                    + Sí / No
+                                </button>
+                                <button type="button" onclick="window.addQuestion('TEXT')" class="inline-flex items-center gap-1.5 rounded-xl bg-[#001E3D] hover:bg-[#002b57] px-3 py-2 text-xs font-bold text-white transition">
+                                    <i class="fa-solid fa-comment-dots text-slate-300"></i>
+                                    + Texto
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Lista reactiva de tarjetas de preguntas -->
+                        <div id="questions-builder-list" class="space-y-4">
+                            <!-- Inyectado dinámicamente por JavaScript -->
+                        </div>
+
+                        <div id="empty-questions-msg" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-400 text-xs hidden">
+                            No hay preguntas configuradas. Haz clic en "Plantilla recomendada" o agrega preguntas con los botones superiores.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botón de Envío y Barra de Acciones Inferior -->
+            <div class="flex items-center justify-between border-t border-slate-200 pt-6">
+                <a href="{{ volver_url }}" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                    Cancelar
+                </a>
+                <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-[var(--aurora-orange)] hover:bg-[#e04b00] px-6 py-3 text-sm font-bold uppercase tracking-wider text-white shadow-sm transition">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    {{ guardar_label }}
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // ─── 1. Control de Pestañas y Navegación F1 / F2 (Estándar Global) ───
+    const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+    const panes = Array.from(document.querySelectorAll('.tab-pane'));
+
+    function activateTab(index) {
+        if (index < 0) index = tabs.length - 1;
+        if (index >= tabs.length) index = 0;
+
+        tabs.forEach((tab, i) => {
+            const isTarget = i === index;
+            tab.setAttribute('aria-selected', isTarget);
+            tab.classList.toggle('border-[var(--aurora-orange)]', isTarget);
+            tab.classList.toggle('text-[var(--aurora-orange)]', isTarget);
+            tab.classList.toggle('border-transparent', !isTarget);
+            tab.classList.toggle('text-slate-500', !isTarget);
+        });
+
+        const targetSelector = tabs[index].getAttribute('data-tab-target');
+        panes.forEach(pane => {
+            pane.classList.toggle('hidden', '#' + pane.id !== targetSelector);
+        });
+
+        // Foco automático en el primer input interactivo de la pestaña
+        const targetPane = document.querySelector(targetSelector);
+        if (targetPane) {
+            const firstInput = targetPane.querySelector('input:not([type="hidden"]), select, textarea');
+            if (firstInput) {
+                firstInput.focus();
+            }
+        }
+    }
+
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activateTab(index));
+    });
+
+    // Interceptación de F1 (Pestaña anterior) y F2 (Pestaña siguiente)
+    window.addEventListener('keydown', function (e) {
+        if (e.key === 'F1') {
+            e.preventDefault();
+            const currentIndex = tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
+            activateTab(currentIndex - 1);
+        } else if (e.key === 'F2') {
+            e.preventDefault();
+            const currentIndex = tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
+            activateTab(currentIndex + 1);
+        }
+    });
+
+    // ─── 2. Reactividad de Público Objetivo (Todos vs. Segmentado) ───
+    const audienceSelect = document.getElementById('{{ form.audience_type.id_for_label }}');
+    const segmentedPanel = document.getElementById('audience-segmented-panel');
+    const audienceBadge = document.getElementById('tab-audience-badge');
+
+    function updateAudienceUI() {
+        if (!audienceSelect) return;
+        const isSegmented = audienceSelect.value === 'SEGMENTADO';
+        if (segmentedPanel) {
+            segmentedPanel.classList.toggle('hidden', !isSegmented);
+        }
+        if (audienceBadge) {
+            audienceBadge.textContent = isSegmented ? 'Segmentado' : 'General';
+            audienceBadge.className = isSegmented 
+                ? 'ml-1 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--aurora-orange)]'
+                : 'ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600';
+        }
+    }
+    if (audienceSelect) {
+        audienceSelect.addEventListener('change', updateAudienceUI);
+        updateAudienceUI();
+    }
+
+    // ─── 3. Buscador en tiempo real de filtros de segmentación ───
+    document.querySelectorAll('[data-filter-group]').forEach(group => {
+        const searchInput = group.querySelector('[data-filter-search]');
+        const items = group.querySelectorAll('[data-filter-item]');
+        const countBadge = group.querySelector('.badge-count');
+
+        function updateCount() {
+            const checked = group.querySelectorAll('input[type="checkbox"]:checked').length;
+            if (countBadge) {
+                countBadge.textContent = `${checked} seleccionad${checked === 1 ? 'o' : 'os'}`;
+                countBadge.classList.toggle('text-[var(--aurora-orange)]', checked > 0);
+                countBadge.classList.toggle('font-bold', checked > 0);
+            }
+        }
+
+        group.querySelectorAll('input[type="checkbox"]').forEach(chk => {
+            chk.addEventListener('change', updateCount);
+        });
+        updateCount();
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                const query = this.value.trim().toLowerCase();
+                items.forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    item.style.display = text.includes(query) ? '' : 'none';
+                });
+            });
+        }
+    });
+
+    // ─── 4. Reactividad de Habilitar Evaluación ───
+    const evalEnabledCheck = document.getElementById('{{ form.evaluation_enabled.id_for_label }}');
+    const evalPanel = document.getElementById('evaluation-settings-panel');
+    const evalBadge = document.getElementById('tab-evaluation-badge');
+
+    function updateEvaluationUI() {
+        if (!evalEnabledCheck) return;
+        const isEnabled = evalEnabledCheck.checked;
+        if (evalPanel) {
+            evalPanel.classList.toggle('hidden', !isEnabled);
+        }
+        if (evalBadge) {
+            evalBadge.textContent = isEnabled ? 'Activa' : 'Opcional';
+            evalBadge.className = isEnabled
+                ? 'ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700'
+                : 'ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600';
+        }
+    }
+    if (evalEnabledCheck) {
+        evalEnabledCheck.addEventListener('change', updateEvaluationUI);
+        updateEvaluationUI();
+    }
+
+    // ─── 5. Constructor Reactivo de Preguntas de Actividad ───
+    const questionsInput = document.getElementById('id_evaluation_questions') || document.querySelector('[name="evaluation_questions"]');
+    const questionsListEl = document.getElementById('questions-builder-list');
+    const emptyMsgEl = document.getElementById('empty-questions-msg');
+    const btnLoadTemplate = document.getElementById('btn-load-template');
+
+    let questionsData = [];
+
+    // Cargar preguntas iniciales desde el input oculto
+    if (questionsInput && questionsInput.value) {
+        try {
+            const parsed = JSON.parse(questionsInput.value);
+            if (Array.isArray(parsed)) {
+                questionsData = parsed;
+            }
+        } catch (e) {
+            questionsData = [];
+        }
+    }
+
+    function syncQuestionsToInput() {
+        if (questionsInput) {
+            questionsInput.value = JSON.stringify(questionsData);
+        }
+    }
+
+    function getDefaultTemplate() {
+        return [
+            {
+                id: 'q_' + Math.random().toString(36).substr(2, 9),
+                type: 'RATING',
+                prompt: '¿Cómo calificarías esta actividad en general?',
+                is_required: true,
+                options: []
+            },
+            {
+                id: 'q_' + Math.random().toString(36).substr(2, 9),
+                type: 'CHOICE',
+                prompt: '¿Qué te pareció la organización y el contenido presentado?',
+                is_required: true,
+                options: ['Excelente', 'Muy Buena', 'Buena', 'Regular', 'Mala']
+            },
+            {
+                id: 'q_' + Math.random().toString(36).substr(2, 9),
+                type: 'YES_NO',
+                prompt: '¿Recomendarías esta actividad a un compañero de trabajo?',
+                is_required: true,
+                options: ['Sí', 'No']
+            },
+            {
+                id: 'q_' + Math.random().toString(36).substr(2, 9),
+                type: 'TEXT',
+                prompt: 'Comentarios, sugerencias o aspectos a destacar',
+                is_required: false,
+                options: []
+            }
+        ];
+    }
+
+    window.addQuestion = function(type) {
+        const newQ = {
+            id: 'q_' + Math.random().toString(36).substr(2, 9),
+            type: type,
+            prompt: '',
+            is_required: true,
+            options: type === 'CHOICE' ? ['Opción 1', 'Opción 2'] : (type === 'YES_NO' ? ['Sí', 'No'] : [])
+        };
+        questionsData.push(newQ);
+        renderQuestions();
+        syncQuestionsToInput();
+    };
+
+    window.removeQuestion = function(index) {
+        questionsData.splice(index, 1);
+        renderQuestions();
+        syncQuestionsToInput();
+    };
+
+    window.moveQuestion = function(index, direction) {
+        const targetIndex = index + direction;
+        if (targetIndex < 0 || targetIndex >= questionsData.length) return;
+        const temp = questionsData[index];
+        questionsData[index] = questionsData[targetIndex];
+        questionsData[targetIndex] = temp;
+        renderQuestions();
+        syncQuestionsToInput();
+    };
+
+    window.updatePrompt = function(index, text) {
+        if (questionsData[index]) {
+            questionsData[index].prompt = text;
+            syncQuestionsToInput();
+        }
+    };
+
+    window.updateRequired = function(index, isReq) {
+        if (questionsData[index]) {
+            questionsData[index].is_required = isReq;
+            syncQuestionsToInput();
+        }
+    };
+
+    window.addOption = function(qIndex) {
+        const q = questionsData[qIndex];
+        if (!q) return;
+        if (!Array.isArray(q.options)) q.options = [];
+        const num = q.options.length + 1;
+        q.options.push(`Opción ${num}`);
+        renderQuestions();
+        syncQuestionsToInput();
+    };
+
+    window.updateOption = function(qIndex, optIndex, text) {
+        const q = questionsData[qIndex];
+        if (q && q.options && q.options[optIndex] !== undefined) {
+            q.options[optIndex] = text;
+            syncQuestionsToInput();
+        }
+    };
+
+    window.removeOption = function(qIndex, optIndex) {
+        const q = questionsData[qIndex];
+        if (q && q.options) {
+            q.options.splice(optIndex, 1);
+            renderQuestions();
+            syncQuestionsToInput();
+        }
+    };
+
+    if (btnLoadTemplate) {
+        btnLoadTemplate.addEventListener('click', function() {
+            if (questionsData.length > 0 && !confirm('¿Deseas reemplazar las preguntas actuales por la plantilla recomendada?')) {
+                return;
+            }
+            questionsData = getDefaultTemplate();
+            renderQuestions();
+            syncQuestionsToInput();
+        });
+    }
+
+    function renderQuestions() {
+        if (!questionsListEl) return;
+        questionsListEl.innerHTML = '';
+
+        if (questionsData.length === 0) {
+            if (emptyMsgEl) emptyMsgEl.classList.remove('hidden');
+            return;
+        }
+        if (emptyMsgEl) emptyMsgEl.classList.add('hidden');
+
+        questionsData.forEach((q, index) => {
+            const card = document.createElement('div');
+            card.className = 'rounded-xl border border-slate-200 bg-slate-50/70 p-4 shadow-xs space-y-3 transition';
+
+            let typeBadge = '';
+            if (q.type === 'RATING') {
+                typeBadge = '<span class="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold uppercase text-amber-700 border border-amber-200"><i class="fa-solid fa-star mr-1"></i>Calificación (1-5)</span>';
+            } else if (q.type === 'CHOICE') {
+                typeBadge = '<span class="rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-bold uppercase text-cyan-700 border border-cyan-200"><i class="fa-solid fa-list-check mr-1"></i>Opción Múltiple</span>';
+            } else if (q.type === 'YES_NO') {
+                typeBadge = '<span class="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold uppercase text-emerald-700 border border-emerald-200"><i class="fa-solid fa-toggle-on mr-1"></i>Sí / No</span>';
+            } else {
+                typeBadge = '<span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase text-slate-700 border border-slate-200"><i class="fa-solid fa-comment-dots mr-1"></i>Texto Libre</span>';
+            }
+
+            let typeSpecificHtml = '';
+            if (q.type === 'RATING') {
+                typeSpecificHtml = `
+                    <div class="flex items-center gap-1.5 text-amber-400 text-sm">
+                        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                        <span class="text-xs text-slate-500 font-medium ml-2">Escala fija de satisfacción de 1 a 5 estrellas</span>
+                    </div>
+                `;
+            } else if (q.type === 'YES_NO') {
+                typeSpecificHtml = `
+                    <div class="flex items-center gap-2">
+                        <span class="rounded-lg bg-white border border-slate-200 px-3 py-1 text-xs font-bold text-slate-700">Sí</span>
+                        <span class="rounded-lg bg-white border border-slate-200 px-3 py-1 text-xs font-bold text-slate-700">No</span>
+                    </div>
+                `;
+            } else if (q.type === 'TEXT') {
+                typeSpecificHtml = `
+                    <div class="text-xs text-slate-400 italic bg-white rounded-lg border border-slate-200 p-2.5">
+                        El participante podrá escribir libremente sus comentarios o sugerencias.
+                    </div>
+                `;
+            } else if (q.type === 'CHOICE') {
+                const optionsHtml = (q.options || []).map((opt, optIdx) => `
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400 font-bold">${optIdx + 1}.</span>
+                        <input type="text" value="${opt.replace(/"/g, '&quot;')}" oninput="window.updateOption(${index}, ${optIdx}, this.value)" class="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs text-slate-800 outline-none focus:border-[var(--aurora-orange)]">
+                        <button type="button" onclick="window.removeOption(${index}, ${optIdx})" class="text-slate-400 hover:text-rose-600 px-1" title="Eliminar opción">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                `).join('');
+
+                typeSpecificHtml = `
+                    <div class="space-y-2 pt-1">
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Opciones de respuesta:</label>
+                        <div class="space-y-1.5">
+                            ${optionsHtml}
+                        </div>
+                        <button type="button" onclick="window.addOption(${index})" class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--aurora-orange)] hover:underline">
+                            <i class="fa-solid fa-plus text-[10px]"></i> Agregar opción
+                        </button>
+                    </div>
+                `;
+            }
+
+            card.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#001E3D] text-[11px] font-bold text-white">${index + 1}</span>
+                        ${typeBadge}
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="window.moveQuestion(${index}, -1)" ${index === 0 ? 'disabled class="opacity-30 p-1 text-slate-400"' : 'class="p-1 text-slate-500 hover:text-[#001E3D]"'} title="Subir">
+                            <i class="fa-solid fa-arrow-up text-xs"></i>
+                        </button>
+                        <button type="button" onclick="window.moveQuestion(${index}, 1)" ${index === questionsData.length - 1 ? 'disabled class="opacity-30 p-1 text-slate-400"' : 'class="p-1 text-slate-500 hover:text-[#001E3D]"'} title="Bajar">
+                            <i class="fa-solid fa-arrow-down text-xs"></i>
+                        </button>
+                        <button type="button" onclick="window.removeQuestion(${index})" class="p-1 text-slate-400 hover:text-rose-600 ml-1" title="Eliminar pregunta">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Texto de la pregunta *</label>
+                    <input type="text" value="${(q.prompt || '').replace(/"/g, '&quot;')}" oninput="window.updatePrompt(${index}, this.value)" placeholder="Escribe la pregunta..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-[var(--aurora-orange)] focus:ring-1 focus:ring-[var(--aurora-orange)]">
+                </div>
+
+                ${typeSpecificHtml}
+
+                <div class="pt-1 border-t border-slate-200/60 flex items-center justify-between text-xs">
+                    <label class="inline-flex items-center gap-2 cursor-pointer text-slate-600">
+                        <input type="checkbox" ${q.is_required ? 'checked' : ''} onchange="window.updateRequired(${index}, this.checked)" class="rounded border-slate-300 text-[var(--aurora-orange)] focus:ring-[var(--aurora-orange)]">
+                        <span>Respuesta obligatoria</span>
+                    </label>
+                </div>
+            `;
+
+            questionsListEl.appendChild(card);
+        });
+    }
+
+    // Inicializar visualmente si ya hay preguntas cargadas
+    renderQuestions();
+
+    // Sincronizar antes de enviar el formulario
+    const mainForm = document.getElementById('announcement-form') || questionsInput.closest('form');
+    if (mainForm) {
+        mainForm.addEventListener('submit', function() {
+            syncQuestionsToInput();
+        });
+    }
+});
+</script>
+{% endblock %}

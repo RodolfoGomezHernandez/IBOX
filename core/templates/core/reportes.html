@@ -1,0 +1,40 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto mt-8">
+    <div class="bg-white shadow-sm rounded-2xl border border-slate-200 p-8">
+        <div class="flex items-center gap-2.5 mb-6 border-b pb-3">
+            <div class="h-6 w-1 bg-[#FF5500] rounded-full"></div>
+            <h2 class="text-xl font-black text-[#001E3D] tracking-tight uppercase">Cargar Información Masiva</h2>
+        </div>
+        
+        <form method="post" enctype="multipart/form-data" class="space-y-5">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+                <div class="bg-red-100 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded-xl">
+                    <strong class="font-bold">Error!</strong>
+                    <span class="block sm:inline">{{ form.errors }}</span>
+                </div>
+            {% endif %}
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Tipo de Archivo</label>
+                {{ form.tipo }}
+                <p class="text-slate-400 text-xs mt-1 font-medium">Selecciona "Fichas (Dotación)" para cargar empleados nuevos.</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Archivo Excel (.xlsx)</label>
+                {{ form.archivo }}
+            </div>
+
+            <div class="flex items-center justify-end mt-6 pt-4 border-t border-slate-100">
+                <button type="submit" class="bg-[#001E3D] hover:bg-[#002e5d] text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm flex items-center gap-2 text-sm">
+                    <i class="fa-solid fa-upload text-[#FF5500]"></i> Subir y Procesar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

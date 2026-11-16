@@ -1,0 +1,105 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Carga Masiva de Fotos | Aurora HR{% endblock %}
+{% block header_title %}Carga masiva de fotos{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800">Fotos masivas por RUT</h2>
+            <p class="text-sm text-slate-500 mt-1">Sube imagenes nombradas con RUT chileno (con puntos y guion) para asociarlas automaticamente a cada ficha.</p>
+        </div>
+        <a
+            href="{% url 'dotacion_mantenedor' %}"
+            class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+        >
+            <i class="fa-solid fa-arrow-left"></i> Volver
+        </a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 space-y-6">
+        {% csrf_token %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="space-y-2">
+                <label class="block text-xs font-bold uppercase tracking-wide text-slate-500">Imagenes directas</label>
+                <input
+                    type="file"
+                    name="fotos"
+                    multiple
+                    accept="image/*"
+                    class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-indigo-700"
+                >
+                <p class="text-xs text-slate-500">Ejemplo de nombre: <span class="font-semibold">12.345.678-5.jpg</span></p>
+            </div>
+            <div class="space-y-2">
+                <label class="block text-xs font-bold uppercase tracking-wide text-slate-500">Archivo ZIP (opcional)</label>
+                <input
+                    type="file"
+                    name="archivo_zip"
+                    accept=".zip,application/zip"
+                    class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-slate-700"
+                >
+                <p class="text-xs text-slate-500">Dentro del ZIP usa el mismo formato de nombres por RUT.</p>
+            </div>
+        </div>
+
+        <div class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+            <p class="font-bold">Sincronizacion con intranet</p>
+            <p class="mt-1">Al guardar fotos en Dotacion, el arbol jerarquico de la intranet las reflejara automaticamente en los nodos de personas.</p>
+        </div>
+
+        <div class="flex justify-end">
+            <button
+                type="submit"
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700"
+            >
+                <i class="fa-solid fa-cloud-arrow-up"></i> Procesar carga masiva
+            </button>
+        </div>
+    </form>
+
+    {% if resultado %}
+    <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 space-y-4">
+        <h3 class="text-lg font-bold text-slate-800">Resumen de procesamiento</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                <p class="text-xs font-bold uppercase text-slate-500">Archivos leidos</p>
+                <p class="text-2xl font-bold text-slate-800 mt-1">{{ resultado.total_archivos }}</p>
+            </div>
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
+                <p class="text-xs font-bold uppercase text-emerald-700">Fotos actualizadas</p>
+                <p class="text-2xl font-bold text-emerald-700 mt-1">{{ resultado.actualizados }}</p>
+            </div>
+            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3">
+                <p class="text-xs font-bold uppercase text-red-700">Errores</p>
+                <p class="text-2xl font-bold text-red-700 mt-1">{{ resultado.errores }}</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <article class="rounded-lg border border-slate-200 p-4">
+                <p class="text-sm font-bold text-slate-700">Omitidos por RUT invalido: {{ resultado.omitidos_rut_invalido }}</p>
+                {% if resultado.detalles_rut_invalido %}
+                <ul class="mt-2 list-disc pl-5 text-xs text-slate-500 space-y-1">
+                    {% for nombre in resultado.detalles_rut_invalido|slice:":8" %}
+                    <li>{{ nombre }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </article>
+            <article class="rounded-lg border border-slate-200 p-4">
+                <p class="text-sm font-bold text-slate-700">Sin coincidencia en dotacion: {{ resultado.omitidos_sin_coincidencia }}</p>
+                {% if resultado.detalles_sin_coincidencia %}
+                <ul class="mt-2 list-disc pl-5 text-xs text-slate-500 space-y-1">
+                    {% for item in resultado.detalles_sin_coincidencia|slice:":8" %}
+                    <li>{{ item.archivo }} → {{ item.rut }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </article>
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

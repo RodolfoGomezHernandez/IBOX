@@ -1,0 +1,57 @@
+<div class="space-y-2" data-checkbox-filter-list>
+    <label class="block text-sm font-semibold text-slate-700">
+        {% if field_label %}{{ field_label }}{% else %}{{ field.label }}{% endif %}
+    </label>
+
+    <div class="flex flex-col sm:flex-row gap-2">
+        <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+            <input
+                type="search"
+                class="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200"
+                placeholder="{% if search_placeholder %}{{ search_placeholder }}{% else %}Buscar...{% endif %}"
+                data-checkbox-filter-input
+            >
+        </div>
+        {% if search_rut_placeholder %}
+        <div class="relative flex-1">
+            <i class="fa-solid fa-id-card pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+            <input
+                type="search"
+                class="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200"
+                placeholder="{{ search_rut_placeholder }}"
+                data-checkbox-filter-input-rut
+            >
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="max-h-44 overflow-auto rounded-xl border border-slate-200 bg-white" data-checkbox-filter-options>
+        {% with selected_values=field.value %}
+            {% for option_value, option_label in field.field.choices %}
+            <label
+                class="flex cursor-pointer items-start gap-2 border-b border-slate-100 px-3 py-2 last:border-b-0 hover:bg-slate-50"
+                data-checkbox-filter-item
+                data-checkbox-filter-text="{{ option_label|lower }}"
+            >
+                <input
+                    type="checkbox"
+                    name="{{ field.html_name }}"
+                    value="{{ option_value }}"
+                    class="mt-0.5 h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
+                    {% if selected_values and option_value in selected_values %}checked{% endif %}
+                >
+                <span class="text-sm text-slate-700">{{ option_label }}</span>
+            </label>
+            {% empty %}
+            <p class="px-3 py-2 text-xs text-slate-500">Sin opciones disponibles.</p>
+            {% endfor %}
+        {% endwith %}
+    </div>
+
+    <p class="text-xs text-slate-500" data-checkbox-filter-empty hidden>No hay resultados para esta busqueda.</p>
+
+    {% for error in field.errors %}
+    <p class="text-xs text-red-600">{{ error }}</p>
+    {% endfor %}
+</div>

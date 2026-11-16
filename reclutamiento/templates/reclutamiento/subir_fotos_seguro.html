@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subir Fotografías - Reclutamiento</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            {% if config_gral.imagen_fondo %}
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.78), rgba(30, 58, 138, 0.78)), url('{{ config_gral.imagen_fondo.url }}') center center / cover no-repeat fixed;
+            min-height: 100vh;
+            {% else %}
+            background-color: #f8fafc;
+            {% endif %}
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
+</head>
+<body class="antialiased">
+<div class="min-h-screen py-12 px-4 sm:px-6 lg:px-8 font-sans">
+
+    <div class="max-w-7xl mx-auto w-full">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight">Completa tu Registro</h2>
+            
+            <div class="mt-4 text-sm text-slate-600 bg-white p-4 rounded-xl border border-slate-200 shadow-sm inline-block text-left w-full">
+                <p>Hola <strong class="text-indigo-600 text-base">{{ candidato.nombres|default:"Candidato" }}</strong>,</p>
+                {% if pendientes %}
+                    <p class="mt-2 text-amber-600 font-medium">Tienes datos pendientes por rellenar para confirmar tu asistencia.</p>
+                    <p class="mt-1">Por favor completa los siguientes campos:</p>
+                    <ul class="list-disc list-inside font-bold text-slate-700 mt-2 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                        {% for p in pendientes %}
+                        <li>{{ p }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="mt-2 text-green-600 font-medium"><i class="fa-solid fa-check-circle mr-1"></i> Tienes tus datos completos.</p>
+                    <p class="mt-1">Por favor verifica que la información de abajo sea correcta y confirma tu asistencia.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if messages %}
+        <div class="mb-6">
+            {% for message in messages %}
+            <div class="p-4 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-sm font-medium">
+                {{ message }}
+            </div>
+            {% endfor %}
+
+        </div>
+        {% endif %}
+
+        {% if config and config.archivo_recorrido %}
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden mb-6">
+            <div class="bg-indigo-600 p-4 text-white text-center">
+                <h3 class="font-bold text-lg"><i class="fa-solid fa-map-location-dot mr-2"></i> Información de tu Citación</h3>
+            </div>
+            <div class="p-4 bg-slate-50 flex justify-center">
+                {% if config.archivo_recorrido.url|slice:"-4:" == ".pdf" or config.archivo_recorrido.url|slice:"-4:" == ".PDF" %}
+                    <a href="{{ config.archivo_recorrido.url }}" target="_blank" class="w-full flex justify-center py-4 px-4 border-2 border-red-500 rounded-xl shadow-sm text-base font-bold text-red-600 bg-white hover:bg-red-50 focus:outline-none transition-colors">
+                        <i class="fa-solid fa-file-pdf text-2xl mr-3"></i> Descargar Documento de Citación (PDF)
+                    </a>
+                {% else %}
+                    <img src="{{ config.archivo_recorrido.url }}" alt="Mapa del recorrido" class="max-w-full h-auto rounded-lg shadow-sm border border-slate-200">
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="bg-white py-8 px-6 shadow-xl rounded-2xl border border-slate-100">
+            <form method="POST" enctype="multipart/form-data" class="space-y-6" id="uploadForm">
+                {% csrf_token %}
+                <input type="hidden" id="foto_selfie_base64" name="foto_selfie_base64">
+
+                <!-- 1. Identificación y Datos Personales -->
+                <div class="mb-8 bg-slate-50/50 p-5 rounded-2xl border border-slate-200/70">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-id-card text-indigo-600"></i> 1. Identificación y Datos Personales
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">RUT *</label>
+                            {{ form.rut }}
+                            <p class="text-xs text-slate-400 mt-1">Identificador bloqueado para este proceso.</p>
+                            <div class="text-red-500 text-xs mt-1">{{ form.rut.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombres *</label>
+                            {{ form.nombres }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.nombres.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Apellido Paterno *</label>
+                            {{ form.primer_apellido }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.primer_apellido.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Apellido Materno</label>
+                            {{ form.segundo_apellido }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.segundo_apellido.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha de Nacimiento *</label>
+                            {{ form.fecha_nacimiento }}
+                            <p class="text-xs text-slate-400 mt-1">Puedes postular desde el mes en que cumples 18 años.</p>
+                            <div class="text-red-500 text-xs mt-1">{{ form.fecha_nacimiento.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Sexo *</label>
+                            {{ form.sexo }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.sexo.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Estado Civil *</label>
+                            {{ form.estado_civil }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.estado_civil.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nacionalidad *</label>
+                            {{ form.nacionalidad }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.nacionalidad.errors }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Contacto y Residencia -->
+                <div class="mb-8 bg-slate-50/50 p-5 rounded-2xl border border-slate-200/70">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-map-location-dot text-indigo-600"></i> 2. Contacto y Dirección
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Teléfono (WhatsApp) *</label>
+                            {{ form.telefono }}
+                            <p class="text-xs text-slate-400 mt-1">Número donde recibirás la citación y avisos.</p>
+                            <div class="text-red-500 text-xs mt-1">{{ form.telefono.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Correo Electrónico *</label>
+                            {{ form.email }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.email.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Región / Ciudad *</label>
+                            {{ form.ciudad }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.ciudad.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Comuna *</label>
+                            {{ form.comuna }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.comuna.errors }}</div>
+                        </div>
+                        <div class="md:col-span-2 grid grid-cols-4 gap-4">
+                            <div class="col-span-3">
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Dirección (Calle) *</label>
+                                {{ form.direccion }}
+                                <div class="text-red-500 text-xs mt-1">{{ form.direccion.errors }}</div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Número</label>
+                                {{ form.numero }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Previsión, Salud e Inclusión (Leyes Chilenas) -->
+                <div class="mb-8 bg-slate-50/50 p-5 rounded-2xl border border-slate-200/70">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-heart-pulse text-indigo-600"></i> 3. Previsión, Salud e Inclusión
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">AFP *</label>
+                            {{ form.afp }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.afp.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Sistema de Salud *</label>
+                            {{ form.prevision_salud }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.prevision_salud.errors }}</div>
+                        </div>
+                        <div id="wrapIsapre" class="hidden">
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">¿Cuál Isapre?</label>
+                            {{ form.isapre }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.isapre.errors }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">¿Es Pensionado / Jubilado? *</label>
+                            {{ form.tipo_pension }}
+                            <div class="text-red-500 text-xs mt-1">{{ form.tipo_pension.errors }}</div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Inclusión Laboral (Ley 21.015) *</label>
+                            {{ form.tipo_discapacidad }}
+                            <p class="text-xs text-slate-400 mt-1">Indica si cuentas con credencial RND / COMPIN o pensión de invalidez.</p>
+                            <div class="text-red-500 text-xs mt-1">{{ form.tipo_discapacidad.errors }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Tallas EPP y Contacto de Emergencia -->
+                <div class="mb-8 bg-slate-50/50 p-5 rounded-2xl border border-slate-200/70">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-shirt text-indigo-600"></i> 4. Talla Uniforme y Contacto de Emergencia
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Talla de Ropa / Polera</label>
+                            {{ form.talla_ropa }}
+                            <p class="text-xs text-slate-400 mt-1">Ej: S, M, L, XL, XXL</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nº de Calzado / Zapatos</label>
+                            {{ form.numero_calzado }}
+                            <p class="text-xs text-slate-400 mt-1">Ej: 38, 40, 42, 44</p>
+                        </div>
+                        <div class="md:col-span-2 pt-2 border-t border-slate-200/60">
+                            <p class="text-xs font-bold text-slate-600 uppercase mb-3">En caso de Emergencia avisar a:</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs text-slate-500 mb-1">Nombre Completo</label>
+                                    {{ form.contacto_emergencia_nombre }}
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-500 mb-1">Parentesco</label>
+                                    {{ form.contacto_emergencia_parentesco }}
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-500 mb-1">Teléfono Contacto</label>
+                                    {{ form.contacto_emergencia_telefono }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if not tiene_foto %}
+                <!-- Photo Preview (Hidden by default) -->
+                <div id="photoResult" class="hidden mb-6 flex-col items-center">
+                    <img id="capturedImage" class="w-full max-w-[300px] h-auto object-cover rounded-xl border-4 border-white shadow-md" style="transform: scaleX(-1);" src="" alt="Tu foto">
+                    <button type="button" onclick="openCamera()" class="mt-4 text-sm text-indigo-600 font-semibold hover:text-indigo-800 underline">Volver a tomar la foto</button>
+                </div>
+
+                <!-- Fallback / Upload Container -->
+                <div id="file-input-container">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Fotografía (Selfie) *</label>
+                    <div class="mt-1 flex justify-center px-6 pt-8 pb-8 border-2 border-slate-300 border-dashed rounded-xl hover:border-indigo-500 transition-colors bg-slate-50">
+                        <div class="space-y-1 text-center">
+                            <i class="fa-solid fa-camera text-5xl text-slate-400 mb-4"></i>
+                            <div class="flex text-sm text-slate-600 justify-center">
+                                <button type="button" id="btnOpenCamera" onclick="openCamera()" class="bg-indigo-600 text-white px-6 py-4 rounded-xl text-lg font-extrabold hover:bg-indigo-700 shadow-xl transition-transform transform hover:scale-105 flex items-center">
+                                    <i class="fa-solid fa-video mr-3 text-2xl"></i> Toca para Abrir Cámara
+                                </button>
+                                <input id="foto_selfie" name="foto_selfie" type="file" accept="image/*" class="sr-only">
+                            </div>
+                            <p class="text-sm font-medium text-slate-600 mt-4">Debes tomarte una foto en vivo para verificar tu identidad.</p>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200 flex items-center text-emerald-700 mb-6">
+                    <i class="fa-solid fa-circle-check text-2xl mr-3"></i>
+                    <div>
+                        <p class="font-bold">Fotografía ya registrada</p>
+                        <p class="text-sm">Ya contamos con tu fotografía en el sistema. Puedes continuar.</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div>
+                    <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                        Enviar y Confirmar Asistencia
+                    </button>
+                </div>
+            </form>
+
+            <div class="mt-6 border-t border-slate-200 pt-6">
+                <form method="POST">
+                    {% csrf_token %}
+                    <button type="submit" name="rechazar" value="true" class="w-full flex justify-center py-2 px-4 border border-slate-300 rounded-xl shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 transition-colors" onclick="return confirm('Si decides no confirmar tu asistencia, tu proceso podría ser cancelado. ¿Estás seguro?');">
+                        No puedo asistir / Declinar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Cámara -->
+<div id="cameraModal" class="fixed inset-0 bg-black z-50 hidden flex-col items-center justify-center">
+    <div class="relative w-full h-full max-w-lg bg-black overflow-hidden flex flex-col items-center justify-center">
+        <!-- Contenedor del video con límite de altura para dejar espacio a los botones -->
+        <div class="relative w-full h-[75vh] flex items-center justify-center overflow-hidden">
+            <video id="videoElement" autoplay playsinline class="w-full h-full object-cover" style="transform: scaleX(-1);"></video>
+            
+            <canvas id="canvasElement" class="hidden"></canvas>
+            
+            <!-- Silhouette Overlay -->
+            <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-10">
+                <div class="w-56 h-72 border-[6px] border-dashed border-white rounded-[120px] opacity-80 shadow-[0_0_0_9999px_rgba(0,0,0,0.6)] box-border"></div>
+            </div>
+            
+            <!-- Estado de IA Gigante -->
+            <div id="aiStatusOverlay" class="absolute inset-0 bg-slate-900 bg-opacity-90 z-30 hidden flex-col items-center justify-center px-6 text-center">
+                <i id="aiStatusIcon" class="fa-solid fa-spinner fa-spin text-7xl text-indigo-400 mb-6"></i>
+                <h2 id="aiStatusTitle" class="text-4xl font-extrabold text-white mb-4">Iniciando...</h2>
+                <p id="aiStatusMessage" class="text-xl text-indigo-200 font-medium">Por favor, espera un momento.</p>
+            </div>
+        </div>
+
+        <!-- Área de Controles Inferior -->
+        <div class="w-full h-[25vh] bg-slate-900 flex flex-col items-center justify-center relative">
+            <p class="text-white text-center px-6 font-bold text-lg mb-6">Centra tu rostro en el óvalo y mira al frente</p>
+            
+            <!-- Botón Capturar -->
+            <button id="captureBtn" onclick="capturePhoto()" style="touch-action: manipulation;" class="w-24 h-24 bg-white rounded-full border-[6px] border-gray-400 shadow-2xl flex items-center justify-center z-20 disabled:opacity-50 disabled:cursor-not-allowed">
+                <div id="captureIcon" class="w-20 h-20 bg-gray-400 rounded-full transition-colors"></div>
+            </button>
+            
+            <!-- Botón Cerrar -->
+            <button onclick="closeCamera()" class="absolute top-4 right-6 text-slate-300 hover:text-white p-2 z-20 flex flex-col items-center">
+                <i class="fa-solid fa-xmark text-4xl"></i>
+                <span class="text-xs font-bold mt-1">Cerrar</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Alerta Gigante -->
+<div id="alertModal" class="fixed inset-0 bg-slate-900 bg-opacity-95 z-[60] hidden flex-col items-center justify-center px-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-8 text-center shadow-2xl transform transition-all scale-100">
+        <div id="alertIconContainer" class="mx-auto flex items-center justify-center h-28 w-28 rounded-full bg-red-100 mb-6">
+            <i id="alertIcon" class="fa-solid fa-triangle-exclamation text-6xl text-red-600"></i>
+        </div>
+        <h3 id="alertTitle" class="text-3xl font-extrabold text-slate-900 mb-4">Atención</h3>
+        <p id="alertMessage" class="text-xl text-slate-600 mb-8 font-semibold">Mensaje de error aquí.</p>
+        <button onclick="closeAlert()" class="w-full bg-indigo-600 text-white rounded-2xl py-5 text-2xl font-black hover:bg-indigo-700 shadow-lg transition-transform active:scale-95">
+            ENTENDIDO
+        </button>
+    </div>
+</div>
+
+<script>
+    const video = document.getElementById('videoElement');
+    const canvas = document.getElementById('canvasElement');
+    const cameraModal = document.getElementById('cameraModal');
+    const photoResult = document.getElementById('photoResult');
+    const capturedImage = document.getElementById('capturedImage');
+    const fotoInput = document.getElementById('foto_selfie_base64');
+    const fileInputContainer = document.getElementById('file-input-container');
+    const fileInput = document.getElementById('foto_selfie');
+    
+    let stream = null;
+    let modelsLoaded = false;
+    let isDetecting = false;
+    let modelLoadingPromise = null;
+    
+    function showGiantAlert(message, title="Atención", isError=true) {
+        document.getElementById('alertTitle').innerText = title;
+        document.getElementById('alertMessage').innerText = message;
+        
+        const icon = document.getElementById('alertIcon');
+        const container = document.getElementById('alertIconContainer');
+        
+        if(isError) {
+            icon.className = "fa-solid fa-triangle-exclamation text-6xl text-red-600";
+            container.className = "mx-auto flex items-center justify-center h-28 w-28 rounded-full bg-red-100 mb-6";
+        } else {
+            icon.className = "fa-solid fa-check text-6xl text-green-600";
+            container.className = "mx-auto flex items-center justify-center h-28 w-28 rounded-full bg-green-100 mb-6";
+        }
+        
+        document.getElementById('alertModal').classList.remove('hidden');
+        document.getElementById('alertModal').classList.add('flex');
+    }
+    
+    function closeAlert() {
+        document.getElementById('alertModal').classList.add('hidden');
+        document.getElementById('alertModal').classList.remove('flex');
+    }
+    
+    function showAIOverlay(title, message, iconClass="fa-solid fa-spinner fa-spin text-7xl text-indigo-400 mb-6") {
+        document.getElementById('aiStatusOverlay').classList.remove('hidden');
+        document.getElementById('aiStatusOverlay').classList.add('flex');
+        document.getElementById('aiStatusTitle').innerText = title;
+        document.getElementById('aiStatusMessage').innerText = message;
+        document.getElementById('aiStatusIcon').className = iconClass;
+    }
+    
+    function hideAIOverlay() {
+        document.getElementById('aiStatusOverlay').classList.add('hidden');
+        document.getElementById('aiStatusOverlay').classList.remove('flex');
+    }
+
+    function preloadModels() {
+        const modelUrl = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+        modelLoadingPromise = Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
+            faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl)
+        ]).then(() => {
+            modelsLoaded = true;
+        }).catch(e => {
+            console.error("Error preloading models:", e);
+        });
+    }
+    
+    // Iniciar carga de modelos tan pronto se carga el script
+    preloadModels();
+
+    async function openCamera() {
+        cameraModal.classList.remove('hidden');
+        cameraModal.classList.add('flex');
+        
+        const captureBtn = document.getElementById('captureBtn');
+        const captureIcon = document.getElementById('captureIcon');
+        
+        // Iniciar cámara primero para que no esté negro de fondo
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+            video.srcObject = stream;
+        } catch (err) {
+            showGiantAlert("No se pudo acceder a la cámara. Por favor, asegúrate de dar permisos de cámara a esta página web.", "Cámara Bloqueada");
+            closeCamera();
+            return;
+        }
+        
+        // Cargar modelos si no están cargados
+        if (!modelsLoaded) {
+            captureBtn.disabled = true;
+            captureIcon.classList.remove('bg-indigo-500');
+            captureIcon.classList.add('bg-gray-400');
+            showAIOverlay("Iniciando Cámara", "Descargando herramientas de validación segura...");
+            
+            try {
+                await modelLoadingPromise;
+                modelsLoaded = true;
+                captureBtn.disabled = false;
+                captureIcon.classList.remove('bg-gray-400');
+                captureIcon.classList.add('bg-indigo-500');
+                showAIOverlay("¡Todo Listo!", "Ya puedes tomarte la foto.", "fa-solid fa-check text-7xl text-green-400 mb-6");
+                setTimeout(() => hideAIOverlay(), 2000);
+            } catch(e) {
+                console.error(e);
+                hideAIOverlay();
+                showGiantAlert("Hubo un error cargando el sistema de cámara segura. Por favor, verifica tu conexión a internet e intenta nuevamente.", "Error de Conexión");
+            }
+        } else {
+            captureBtn.disabled = false;
+            captureIcon.classList.remove('bg-gray-400');
+            captureIcon.classList.add('bg-indigo-500');
+        }
+        
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+            video.srcObject = stream;
+        } catch (err) {
+            showGiantAlert("No se pudo acceder a la cámara. Por favor, asegúrate de dar permisos de cámara a esta página web.", "Cámara Bloqueada");
+            closeCamera();
+        }
+    }
+
+    function closeCamera() {
+        cameraModal.classList.add('hidden');
+        cameraModal.classList.remove('flex');
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+
+    async function capturePhoto() {
+        if (!modelsLoaded || isDetecting) return;
+        isDetecting = true;
+        
+        const captureBtn = document.getElementById('captureBtn');
+        const captureIcon = document.getElementById('captureIcon');
+        
+        // Estado visual de procesamiento
+        captureIcon.classList.remove('bg-indigo-500');
+        captureIcon.classList.add('bg-amber-500', 'animate-pulse');
+        showAIOverlay("Analizando Rostro", "Por favor, mantente inmóvil...");
+        
+        try {
+            // Detectar rostro y marcas faciales
+            const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks();
+            
+            if (!detection) {
+                hideAIOverlay();
+                showGiantAlert("No detectamos un rostro humano. Asegúrate de tener buena luz y estar frente a la cámara.", "Rostro No Encontrado");
+                resetCaptureBtn(captureIcon);
+                return;
+            }
+            
+            // Validar si está dentro de la silueta y del tamaño correcto
+            const box = detection.detection.box;
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            
+            const faceCenterX = box.x + box.width / 2;
+            const faceCenterY = box.y + box.height / 2;
+            
+            const videoCenterX = vw / 2;
+            const videoCenterY = vh / 2;
+            
+            const toleranceX = vw * 0.22; // 22% de margen
+            const toleranceY = vh * 0.22; 
+            
+            if (Math.abs(faceCenterX - videoCenterX) > toleranceX || Math.abs(faceCenterY - videoCenterY) > toleranceY) {
+                hideAIOverlay();
+                showGiantAlert("Por favor, ubica tu rostro exactamente dentro del óvalo blanco punteado.", "Rostro Descentrado");
+                resetCaptureBtn(captureIcon);
+                return;
+            }
+            
+            const faceAreaRatio = (box.width * box.height) / (vw * vh);
+            if (faceAreaRatio < 0.04) {
+                 hideAIOverlay();
+                 showGiantAlert("Estás muy lejos. Acércate más a la cámara para que tu rostro llene el óvalo.", "Demasiado Lejos");
+                 resetCaptureBtn(captureIcon);
+                 return;
+            }
+            if (faceAreaRatio > 0.45) {
+                 hideAIOverlay();
+                 showGiantAlert("Estás muy cerca de la cámara. Aléjate un poco por favor.", "Demasiado Cerca");
+                 resetCaptureBtn(captureIcon);
+                 return;
+            }
+            
+            // Validar si mira al frente usando landmarks
+            const landmarks = detection.landmarks;
+            const leftJaw = landmarks.positions[0];
+            const rightJaw = landmarks.positions[16];
+            const noseTip = landmarks.positions[30];
+            
+            const faceWidth = rightJaw.x - leftJaw.x;
+            const noseRelativeX = (noseTip.x - leftJaw.x) / faceWidth;
+            
+            // La nariz debe estar relativamente al centro (entre 0.35 y 0.65)
+            if (noseRelativeX < 0.35 || noseRelativeX > 0.65) {
+                hideAIOverlay();
+                showGiantAlert("Por favor mira directamente a la cámara. Estás mirando hacia un lado.", "Mira al Frente");
+                resetCaptureBtn(captureIcon);
+                return;
+            }
+
+            
+            // Configurar canvas para optimización
+            // Solicitud 4: Optimizado en temas de tamaño. Máximo 480px de ancho.
+            const maxWidth = 480;
+            const aspectRatio = 3 / 4; // formato retrato (portrait)
+            
+            canvas.width = maxWidth;
+            canvas.height = maxWidth / aspectRatio;
+            
+            const context = canvas.getContext('2d');
+            const xOffset = (video.videoWidth - (video.videoHeight * aspectRatio)) / 2;
+            
+            // Espejar el canvas para que guarde la imagen tal como se ve
+            context.translate(canvas.width, 0);
+            context.scale(-1, 1);
+            
+            if (video.videoWidth > video.videoHeight) {
+                 context.drawImage(video, xOffset, 0, video.videoHeight * aspectRatio, video.videoHeight, 0, 0, canvas.width, canvas.height);
+            } else {
+                 context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            }
+
+            // Comprimir fuertemente (0.65) en jpeg para tamaño ultra-reducido
+            const dataURL = canvas.toDataURL('image/jpeg', 0.65);
+            
+            // Mostrar foto
+            capturedImage.src = dataURL;
+            fotoInput.value = dataURL;
+            
+            // Ocultar input y mostrar resultado
+            fileInputContainer.classList.add('hidden');
+            photoResult.classList.remove('hidden');
+            photoResult.classList.add('flex');
+            fileInput.removeAttribute('required');
+            
+            hideAIOverlay();
+            closeCamera();
+        } catch(e) {
+            console.error("Error validando foto:", e);
+            hideAIOverlay();
+            showGiantAlert("Ocurrió un error inesperado al tomar la foto. Inténtalo de nuevo.", "Error Técnico");
+        }
+        
+        resetCaptureBtn(captureIcon);
+    }
+    
+    function resetCaptureBtn(icon) {
+        if(icon) {
+            icon.classList.remove('bg-amber-500', 'animate-pulse');
+            icon.classList.add('bg-indigo-500');
+        }
+        isDetecting = false;
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        const selectSalud = document.getElementById('{{ form.prevision_salud.id_for_label }}');
+        const wrapIsapre = document.getElementById('wrapIsapre');
+        function toggleIsapre() {
+            if (selectSalud && wrapIsapre) {
+                if (selectSalud.value === 'ISAPRE') {
+                    wrapIsapre.classList.remove('hidden');
+                } else {
+                    wrapIsapre.classList.add('hidden');
+                }
+            }
+        }
+        if (selectSalud) {
+            selectSalud.addEventListener('change', toggleIsapre);
+            toggleIsapre();
+        }
+    });
+</script>
+</body>
+</html>

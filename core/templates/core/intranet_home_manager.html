@@ -1,0 +1,110 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Mantenedor Inicio | Aurora HR{% endblock %}
+{% block header_title %}Mantenedor Inicio{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <section class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Inicio</p>
+                <h2 class="text-3xl font-black text-slate-900">Portada y mensaje de bienvenida</h2>
+                <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">Desde aqui ajustas la identidad principal de la portada y revisas que el carrusel este mostrando solo las 3 noticias mas recientes.</p>
+            </div>
+            <a href="{% url 'intranet_manager' %}" class="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">
+                <i class="fa-solid fa-arrow-left"></i>
+                Volver a gestion
+            </a>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="mt-6 space-y-5">
+            {% csrf_token %}
+            <div class="grid gap-5 lg:grid-cols-2">
+                <div>
+                    <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ config_form.site_name.id_for_label }}">Nombre de la intranet</label>
+                    {{ config_form.site_name }}
+                    {% if config_form.site_name.errors %}
+                    <p class="mt-1 text-xs text-red-600">{{ config_form.site_name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ config_form.welcome_prefix.id_for_label }}">Prefijo de bienvenida</label>
+                    {{ config_form.welcome_prefix }}
+                    {% if config_form.welcome_prefix.errors %}
+                    <p class="mt-1 text-xs text-red-600">{{ config_form.welcome_prefix.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <div class="lg:col-span-2">
+                    <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ config_form.hero_message.id_for_label }}">Mensaje principal</label>
+                    {{ config_form.hero_message }}
+                    {% if config_form.hero_message.errors %}
+                    <p class="mt-1 text-xs text-red-600">{{ config_form.hero_message.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ config_form.hero_status_label.id_for_label }}">Etiqueta de estado</label>
+                    {{ config_form.hero_status_label }}
+                    {% if config_form.hero_status_label.errors %}
+                    <p class="mt-1 text-xs text-red-600">{{ config_form.hero_status_label.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="mb-2 block text-sm font-semibold text-slate-700" for="{{ config_form.hero_status_text.id_for_label }}">Texto de estado</label>
+                    {{ config_form.hero_status_text }}
+                    {% if config_form.hero_status_text.errors %}
+                    <p class="mt-1 text-xs text-red-600">{{ config_form.hero_status_text.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <div class="lg:col-span-2 space-y-3">
+                    <label class="block text-sm font-semibold text-slate-700" for="{{ config_form.hero_background_image.id_for_label }}">
+                        Imagen de fondo del hero (panorámica)
+                    </label>
+                    <p class="text-xs text-slate-500">Sube una imagen horizontal (recomendado 16:9 o 1920x1080 px) que adoptará las dimensiones de los heros en toda la intranet. Si se deja vacía, se mostrará el fondo temático predeterminado.</p>
+                    
+                    {% if config_form.instance.hero_background_image %}
+                    <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 max-h-56 w-full">
+                        <img src="{{ config_form.instance.hero_background_image.url }}" alt="Fondo actual del Hero" class="h-56 w-full object-cover opacity-85">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-4">
+                            <span class="text-xs font-semibold text-white bg-black/60 backdrop-blur px-3 py-1 rounded-full">Fondo personalizado activo</span>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div>
+                        {{ config_form.hero_background_image }}
+                    </div>
+                    {% if config_form.hero_background_image.errors %}
+                    <p class="mt-1 text-xs text-red-600">{{ config_form.hero_background_image.errors.0 }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-[#0277bd] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#02639a]">
+                <i class="fa-solid fa-floppy-disk"></i>
+                Guardar configuracion
+            </button>
+        </form>
+    </section>
+
+    <section class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Carrusel</p>
+            <h3 class="mt-2 text-2xl font-bold text-slate-900">3 ultimas noticias visibles</h3>
+        </div>
+
+        <div class="mt-6 grid gap-4 xl:grid-cols-3">
+            {% for item in latest_news %}
+            <article class="rounded-[1.5rem] border border-slate-200 p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0277bd]">{{ item.published_at|default:item.created_at|date:"d/m/Y" }}</p>
+                <h4 class="mt-2 text-lg font-bold text-slate-900">{{ item.title }}</h4>
+                <p class="mt-2 text-sm leading-6 text-slate-600">{{ item.summary }}</p>
+            </article>
+            {% empty %}
+            <article class="rounded-[1.5rem] border border-dashed border-slate-300 bg-slate-50 p-6 text-sm leading-6 text-slate-500 xl:col-span-3">
+                Aun no hay noticias publicadas para alimentar el carrusel.
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

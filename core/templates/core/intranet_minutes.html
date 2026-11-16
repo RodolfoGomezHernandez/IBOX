@@ -1,0 +1,532 @@
+{% extends 'core/base.html' %}
+{% load l10n %}
+{% load static %}
+
+{% block title %}Minuta del Casino | Intranet Aurora{% endblock %}
+{% block header_title %}Minuta del Casino{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-32">
+    <!-- Header Banner -->
+    <section class="relative overflow-hidden rounded-[2rem] bg-slate-900 px-8 py-10 md:px-12 md:py-12 xl:px-14 xl:py-14 text-white shadow-xl h-[30rem] md:h-[34rem] xl:h-[36rem] flex flex-col justify-end">
+        <!-- Imagen de fondo representativa -->
+        <div class="absolute inset-0 z-0">
+            {% if TEMATICA_HABILITADA and TEMATICA_CLAVE == 'FIESTAS_PATRIAS' %}
+            <img src="{% static 'core/img/hero_fiestas_patrias.jpg' %}" alt="Fiestas Patrias Aurora" class="h-full w-full object-cover object-center opacity-85">
+            {% elif intranet_config.hero_background_image %}
+            <img src="{{ intranet_config.hero_background_image.url }}" alt="Aurora Hero" class="h-full w-full object-cover object-center opacity-85">
+            {% else %}
+            <img src="{% static 'core/img/hero_bg.png' %}" alt="Aurora Hero" class="h-full w-full object-cover object-center opacity-85">
+            {% endif %}
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-slate-900/10"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-900/30 to-transparent"></div>
+        </div>
+        <div class="relative z-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div class="max-w-2xl space-y-3">
+                <div class="inline-flex items-center gap-2 rounded-full bg-amber-500/25 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300 backdrop-blur-md border border-amber-400/20">
+                    <i class="fa-solid fa-utensils"></i> Servicio de Casino
+                </div>
+                <h1 class="text-3xl font-black text-white md:text-5xl drop-shadow-md">Minuta del Casino</h1>
+                <p class="text-sm font-medium leading-relaxed text-slate-200 md:text-base drop-shadow">
+                    Consulta la planificación del menú semanal y diario de nuestros casinos, alternativas tradicionales, alternativas hipocalóricas y la información nutricional de cada plato.
+                </p>
+            </div>
+            
+            <!-- Navegación de Semana -->
+            <div class="flex items-center gap-2 rounded-2xl bg-slate-950/60 p-2.5 backdrop-blur-md border border-white/10 shadow-lg">
+                <a href="?fecha={{ prev_week_date }}" class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20" title="Semana anterior">
+                    <i class="fa-solid fa-chevron-left text-sm"></i>
+                </a>
+                <div class="px-4 text-center">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Semana del</span>
+                    <p class="text-sm font-bold text-white">{{ monday_date|date:"d/m/Y" }}</p>
+                </div>
+                <a href="?fecha={{ next_week_date }}" class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20" title="Semana siguiente">
+                    <i class="fa-solid fa-chevron-right text-sm"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Selector de Días de la Semana (Tabs) -->
+    <nav class="flex overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm scrollbar-none">
+        <div class="flex w-full gap-2 min-w-max">
+            {% for day in week_days %}
+            <a href="?fecha={{ day.date_str }}" 
+               class="flex-1 min-w-[130px] rounded-xl p-3 text-center transition-all duration-200 relative {% if day.is_selected %}bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-md font-bold scale-[1.02]{% else %}hover:bg-slate-50 text-slate-600 font-semibold{% endif %}">
+                
+                <div class="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-1 {% if day.is_selected %}text-amber-400{% else %}text-slate-400{% endif %}">
+                    <span>{{ day.name }}</span>
+                    {% if day.is_today %}
+                    <span class="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="Hoy"></span>
+                    {% endif %}
+                </div>
+
+                <div class="text-lg font-black tracking-tight">
+                    {{ day.formatted }}
+                </div>
+
+                {% if day.minute %}
+                <span class="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold {% if day.is_selected %}text-slate-300{% else %}text-slate-400{% endif %}">
+                    <i class="fa-solid fa-check text-emerald-500"></i> Disponible
+                </span>
+                {% else %}
+                <span class="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-slate-300">
+                    Sin minuta
+                </span>
+                {% endif %}
+            </a>
+            {% endfor %}
+        </div>
+    </nav>
+
+
+    <!-- Modales Biométricos -->
+    <div id="modal-biometric-full" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900">Perfil Biométrico</h3>
+                <button type="button" onclick="document.getElementById('modal-biometric-full').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <form method="post" action="{% url 'update_biometric_profile' %}" class="p-6 space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="form_type" value="full">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {% for field in biometric_form %}
+                        <div class="flex flex-col space-y-1">
+                            <label class="text-xs font-bold text-slate-600">{{ field.label }}</label>
+                            {{ field }}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="pt-4 flex justify-end gap-3 border-t border-slate-50 mt-4">
+                    <button type="button" onclick="document.getElementById('modal-biometric-full').classList.add('hidden')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg hover:bg-slate-800">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if biometric_profile %}
+    <div id="modal-biometric-quick" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900">Actualizar Peso</h3>
+                <button type="button" onclick="document.getElementById('modal-biometric-quick').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <form method="post" action="{% url 'update_biometric_profile' %}" class="p-6 space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="form_type" value="quick">
+                <div class="flex flex-col space-y-1">
+                    <label class="text-xs font-bold text-slate-600">{{ biometric_quick_form.weight_kg.label }}</label>
+                    {{ biometric_quick_form.weight_kg }}
+                </div>
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" onclick="document.getElementById('modal-biometric-quick').classList.add('hidden')" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg hover:bg-slate-800">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Contenido del Menú del Día Seleccionado -->
+    {% if active_minute %}
+    <div class="space-y-6">
+        <!-- Encabezado del Día -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 font-bold text-xl">
+                    <i class="fa-solid fa-calendar-day"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">{{ active_minute.title }}</h2>
+                    <p class="text-xs font-medium text-slate-500">Fecha del servicio: {{ active_minute.meeting_date|date:"l d \d\e F, Y" }}</p>
+                </div>
+            </div>
+
+            {% if show_admin_editor_links %}
+            <a href="{% url 'intranet_minute_edit' active_minute.pk %}" class="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200">
+                <i class="fa-solid fa-pen-to-square"></i> Editar minuta
+            </a>
+            {% endif %}
+        </div>
+
+        {% if active_minute.menu_data %}
+        {% if biometric_profile %}
+        <!-- Tip Interactividad -->
+        <div class="rounded-2xl bg-indigo-50 border border-indigo-100 p-4 flex gap-3 items-start shadow-sm mt-2 mb-4">
+            <div class="text-indigo-500 mt-0.5">
+                <i class="fa-solid fa-hand-pointer text-lg"></i>
+            </div>
+            <div>
+                <h4 class="text-sm font-bold text-indigo-900">Calcula tu almuerzo</h4>
+                <p class="text-xs text-indigo-700 leading-relaxed">Haz clic en los platos que deseas consumir para simular tu bandeja de almuerzo virtual y saber si estás dentro de tu límite de calorías recomendado.</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Widget de Salud (Biométrico) -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm mb-4">
+            {% if biometric_profile %}
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 tracking-tight">Tu Perfil de Salud</h3>
+                        <p class="text-sm text-slate-500 mt-1">Gasto calórico diario objetivo: <strong class="text-slate-800">{{ biometric_profile.daily_calorie_goal|floatformat:0 }} kcal</strong></p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="document.getElementById('modal-biometric-quick').classList.remove('hidden')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition">
+                            Actualizar Peso ({{ biometric_profile.weight_kg }} kg)
+                        </button>
+                        <button type="button" onclick="document.getElementById('modal-biometric-full').classList.remove('hidden')" class="px-4 py-2 bg-amber-50 text-amber-700 hover:bg-amber-100 text-sm font-semibold rounded-lg transition">
+                            Configuración
+                        </button>
+                    </div>
+                </div>
+            {% else %}
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 tracking-tight">Personaliza tu nutrición</h3>
+                        <p class="text-sm text-slate-500 mt-1">Ingresa tus datos físicos para calcular tu metabolismo basal y comparar tu requerimiento calórico con los platos del día.</p>
+                    </div>
+                    <button type="button" onclick="document.getElementById('modal-biometric-full').classList.remove('hidden')" class="shrink-0 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl transition shadow-sm">
+                        Configurar Perfil
+                    </button>
+                </div>
+            {% endif %}
+        </section>
+        
+
+        <!-- Grid de Categorías Nutricionales -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <!-- 1. PLATO DE FONDO TRADICIONAL Y HIPOCALÓRICO -->
+            <section class="md:col-span-2 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                        <i class="fa-solid fa-drumstick-bite text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Platos de Fondo</h3>
+                        <p class="text-xs text-slate-500">Alternativa tradicional, campestre y saludable/hipocalórica</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 {% if active_minute.campestre %}md:grid-cols-3{% else %}md:grid-cols-2{% endif %} gap-4">
+                    <!-- Opción Tradicional -->
+                    <div class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/50 to-orange-50/20 p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                                <i class="fa-solid fa-fire-burner"></i> Tradicional
+                            </span>
+                        </div>
+
+                        {% if active_minute.tradicional %}
+                            {% for item in active_minute.tradicional %}
+                            <div class="dish-card cursor-pointer transition-all hover:bg-amber-100/30 rounded-lg p-2 flex items-center justify-between gap-2 border-b border-amber-100/60 pb-2 last:border-0 last:pb-0" {% if item.kcal %}data-kcal="{{ item.kcal }}"{% endif %}>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide">{{ item.option }}</p>
+                                    <p class="text-base font-bold text-slate-900">{{ item.name }}</p>
+                                </div>
+                                {% if item.kcal %}
+                                <span class="rounded-lg bg-white px-2.5 py-1 text-xs font-black text-amber-700 shadow-sm border border-amber-100">
+                                    {{ item.kcal }} kcal
+                                </span>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-sm text-slate-400 italic">No especificado</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Opción Campestre -->
+                    {% if active_minute.campestre %}
+                    <div class="rounded-2xl border border-stone-200 bg-gradient-to-br from-stone-50/70 to-stone-100/20 p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-stone-200 px-3 py-1 text-xs font-bold text-stone-800">
+                                <i class="fa-solid fa-wheat-awn"></i> Campestre
+                            </span>
+                        </div>
+
+                        {% for item in active_minute.campestre %}
+                        <div class="dish-card cursor-pointer transition-all hover:bg-stone-100/60 rounded-lg p-2 flex items-center justify-between gap-2 border-b border-stone-200/60 pb-2 last:border-0 last:pb-0" {% if item.kcal %}data-kcal="{{ item.kcal }}"{% endif %}>
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide">{{ item.option }}</p>
+                                <p class="text-base font-bold text-slate-900">{{ item.name }}</p>
+                            </div>
+                            {% if item.kcal %}
+                            <span class="rounded-lg bg-white px-2.5 py-1 text-xs font-black text-stone-700 shadow-sm border border-stone-200">
+                                {{ item.kcal }} kcal
+                            </span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Opción Hipocalórica / De Mi Huerta -->
+                    <div class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/50 to-teal-50/20 p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                                <i class="fa-solid fa-leaf"></i> Hipocalórico / De Mi Huerta
+                            </span>
+                        </div>
+
+                        {% if active_minute.hipocalorico %}
+                            {% for item in active_minute.hipocalorico %}
+                            <div class="dish-card cursor-pointer transition-all hover:bg-emerald-100/30 rounded-lg p-2 flex items-center justify-between gap-2 border-b border-emerald-100/60 pb-2 last:border-0 last:pb-0" {% if item.kcal %}data-kcal="{{ item.kcal }}"{% endif %}>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide">{{ item.option }}</p>
+                                    <p class="text-base font-bold text-slate-900">{{ item.name }}</p>
+                                </div>
+                                {% if item.kcal %}
+                                <span class="rounded-lg bg-white px-2.5 py-1 text-xs font-black text-emerald-700 shadow-sm border border-emerald-100">
+                                    {{ item.kcal }} kcal
+                                </span>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-sm text-slate-400 italic">No especificado</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. SOPA & TAZÓN DE LEGUMBRES -->
+            <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+                        <i class="fa-solid fa-bowl-hot text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Sopas y Legumbres</h3>
+                        <p class="text-xs text-slate-500">Sopas, consomés y guiso del día</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Sopa -->
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Sopa / Consomé</p>
+                        {% if active_minute.sopa %}
+                            {% for item in active_minute.sopa %}
+                            <div class="dish-card cursor-pointer transition-all hover:bg-slate-200 flex items-center justify-between rounded-xl bg-slate-50 p-3" {% if item.kcal %}data-kcal="{{ item.kcal }}"{% endif %}>
+                                <span class="text-sm font-bold text-slate-800">{{ item.name }}</span>
+                                {% if item.kcal %}<span class="text-xs font-bold text-slate-600 bg-white px-2 py-1 rounded-md border border-slate-200">{{ item.kcal }} kcal</span>{% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-xs text-slate-400 italic">Sin sopa registrada</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Legumbres -->
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Tazón de Legumbres / Guiso</p>
+                        {% if active_minute.legumbres %}
+                            {% for item in active_minute.legumbres %}
+                            <div class="dish-card cursor-pointer transition-all hover:bg-slate-200 flex items-center justify-between rounded-xl bg-slate-50 p-3" {% if item.kcal %}data-kcal="{{ item.kcal }}"{% endif %}>
+                                <span class="text-sm font-bold text-slate-800">{{ item.name }}</span>
+                                {% if item.kcal %}<span class="text-xs font-bold text-slate-600 bg-white px-2 py-1 rounded-md border border-slate-200">{{ item.kcal }} kcal</span>{% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-xs text-slate-400 italic">Sin guiso/legumbres registradas</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. BARRA DE ENSALADAS -->
+            <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                        <i class="fa-solid fa-carrot text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Barra de Ensaladas</h3>
+                        <p class="text-xs text-slate-500">Alternativas variadas de ensaladas frescas</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    {% if active_minute.ensaladas %}
+                        {% for item in active_minute.ensaladas %}
+                        <div class="dish-card cursor-pointer transition-all hover:bg-slate-200 flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-slate-100" {% if item.kcal %}data-kcal="{{ item.kcal }}"{% endif %}>
+                            <div>
+                                <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-md mr-2">{{ item.option }}</span>
+                                <span class="text-sm font-bold text-slate-800">{{ item.name }}</span>
+                            </div>
+                            {% if item.kcal %}
+                            <span class="text-xs font-bold text-emerald-700 bg-white px-2 py-1 rounded-md border border-emerald-100 shadow-xs">{{ item.kcal }} kcal</span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-xs text-slate-400 italic">Sin ensaladas registradas</p>
+                    {% endif %}
+                </div>
+            </section>
+
+            <!-- 4. POSTRES -->
+            <section class="md:col-span-2 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-50 text-pink-600">
+                        <i class="fa-solid fa-ice-cream text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Postres</h3>
+                        <p class="text-xs text-slate-500">Alternativas dulces y frutas</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {% if active_minute.postres %}
+                        {% for item in active_minute.postres %}
+                        <div class="dish-card cursor-pointer transition-all hover:bg-pink-50/50 flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-pink-100/50" {% if item.kcal %}data-kcal="{{ item.kcal }}"{% endif %}>
+                            <div>
+                                <span class="text-[11px] font-bold text-pink-700 bg-pink-100/70 px-2 py-0.5 rounded-md mr-2">{{ item.option }}</span>
+                                <span class="text-sm font-bold text-slate-800">{{ item.name }}</span>
+                            </div>
+                            {% if item.kcal %}
+                            <span class="text-xs font-bold text-pink-700 bg-white px-2 py-1 rounded-md border border-pink-100 shadow-xs">{{ item.kcal }} kcal</span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-xs text-slate-400 italic">Sin postres registrados</p>
+                    {% endif %}
+                </div>
+            </section>
+
+        </div>
+        {% else %}
+        <!-- Detalle de la minuta tradicional -->
+        <article class="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">Detalle de la Minuta</h3>
+            <div class="prose max-w-none text-slate-700 leading-relaxed">
+                {{ active_minute.body|linebreaks }}
+            </div>
+        </article>
+        {% endif %}
+
+    </div>
+    {% else %}
+    <!-- Estado Vacío cuando no hay minuta cargada para el día -->
+    <div class="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-4 shadow-sm">
+        <div class="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-500 text-2xl">
+            <i class="fa-solid fa-utensils"></i>
+        </div>
+        <div class="max-w-md mx-auto space-y-1">
+            <h3 class="text-xl font-bold text-slate-900">No hay minuta disponible para este día</h3>
+            <p class="text-sm text-slate-500">
+                Aún no se ha publicado la minuta del casino para el {{ selected_date|date:"d/m/Y" }}.
+            </p>
+        </div>
+        {% if show_admin_editor_links %}
+        <div class="pt-2">
+            <a href="{% url 'intranet_minutes_manager' %}" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-700">
+                <i class="fa-solid fa-file-excel"></i> Cargar minuta en GDO
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</div>
+
+{% if biometric_profile %}
+<!-- Panel Flotante Bandeja Virtual -->
+<div id="virtual-tray-panel" class="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_10px_-1px_rgba(0,0,0,0.1)] p-4 transform translate-y-full transition-transform duration-300 md:left-64 lg:left-72">
+    <div class="max-w-4xl mx-auto flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+            <div>
+                <h4 class="font-bold text-slate-900 text-sm md:text-base">Bandeja de Almuerzo Virtual</h4>
+                <p class="text-[11px] md:text-xs text-slate-500 mt-0.5">Basado en el <strong class="text-slate-700">40%</strong> de tu requerimiento diario ({{ biometric_profile.daily_calorie_goal|floatformat:0 }} kcal) = <strong class="text-slate-700"><span id="lunch-goal">0</span> kcal</strong> sugeridas para el almuerzo.</p>
+            </div>
+            <div class="text-right">
+                <span id="tray-total" class="text-2xl font-black text-slate-900">0</span>
+                <span class="text-xs font-bold text-slate-500">kcal</span>
+                <p id="tray-status" class="text-[10px] font-bold uppercase tracking-wide text-slate-400 mt-0.5">Selecciona platos</p>
+            </div>
+        </div>
+        <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
+            <div id="tray-progress-bar" class="h-full bg-slate-300 transition-all duration-300 w-0"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const dailyGoalStr = "{{ biometric_profile.daily_calorie_goal|unlocalize }}".replace(',', '.');
+        const dailyGoal = parseFloat(dailyGoalStr) || 2000;
+        const lunchGoal = dailyGoal * 0.40;
+        
+        document.getElementById('lunch-goal').innerText = lunchGoal.toFixed(0);
+        
+        let selectedKcal = 0;
+        const trayPanel = document.getElementById('virtual-tray-panel');
+        const trayTotal = document.getElementById('tray-total');
+        const trayStatus = document.getElementById('tray-status');
+        const progressBar = document.getElementById('tray-progress-bar');
+        
+        const dishCards = document.querySelectorAll('.dish-card');
+        
+        dishCards.forEach(card => {
+            card.addEventListener('click', function() {
+                const kcalStr = this.getAttribute('data-kcal');
+                if (!kcalStr) return; 
+                
+                const kcal = parseFloat(kcalStr);
+                const isSelected = this.classList.contains('ring-2');
+                
+                if (isSelected) {
+                    this.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-50/50', 'scale-[1.02]');
+                    selectedKcal -= kcal;
+                } else {
+                    this.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50/50', 'scale-[1.02]');
+                    selectedKcal += kcal;
+                }
+                
+                if(selectedKcal < 0) selectedKcal = 0;
+                
+                updateTray();
+            });
+        });
+        
+        function updateTray() {
+            if (selectedKcal > 0) {
+                trayPanel.classList.remove('translate-y-full');
+            } else {
+                trayPanel.classList.add('translate-y-full');
+            }
+            
+            trayTotal.innerText = selectedKcal.toFixed(0);
+            
+            let percentage = (selectedKcal / lunchGoal) * 100;
+            const displayPercentage = percentage > 100 ? 100 : percentage;
+            progressBar.style.width = displayPercentage + '%';
+            
+            // Clean classes
+            progressBar.className = 'h-full transition-all duration-300'; 
+            
+            if (selectedKcal <= lunchGoal * 0.85) {
+                progressBar.classList.add('bg-emerald-500');
+                trayStatus.innerText = "ALMUERZO SALUDABLE";
+                trayStatus.className = "text-[10px] font-bold uppercase tracking-wide mt-0.5 text-emerald-600";
+            } else if (selectedKcal <= lunchGoal * 1.1) {
+                progressBar.classList.add('bg-amber-500');
+                trayStatus.innerText = "AL LÍMITE RECOMENDADO";
+                trayStatus.className = "text-[10px] font-bold uppercase tracking-wide mt-0.5 text-amber-600";
+            } else {
+                progressBar.classList.add('bg-rose-500');
+                trayStatus.innerText = "CALORÍAS EXCEDIDAS";
+                trayStatus.className = "text-[10px] font-bold uppercase tracking-wide mt-0.5 text-rose-600";
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

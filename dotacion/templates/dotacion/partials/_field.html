@@ -1,0 +1,15 @@
+<div class="{{ span|default:'' }} {% if highlight_empty and not field.value %}bg-amber-50 ring-1 ring-amber-200 rounded-lg p-2 -mx-2 -my-2{% endif %}">
+    <label for="{{ field.id_for_label }}" class="block text-xs font-bold text-slate-500 uppercase mb-1">
+        {{ field.label }}
+        {% if highlight_empty and not field.value %}
+            <span class="text-amber-600 lowercase ml-1 font-semibold">(Falta dato)</span>
+        {% endif %}
+    </label>
+    {{ field }}
+    {% if field.help_text %}
+        <p class="mt-1 text-xs text-slate-400">{{ field.help_text }}</p>
+    {% endif %}
+    {% if field.errors %}
+        <p class="mt-1 text-xs font-semibold text-red-600">{{ field.errors.0 }}</p>
+    {% endif %}
+</div>

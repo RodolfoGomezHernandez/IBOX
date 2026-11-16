@@ -1,0 +1,1025 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}KPIs y Métricas por Temporada - People Analytics{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4 md:p-6 lg:p-8 max-w-7xl">
+
+    <!-- NAVEGACIÓN Y ENCABEZADO -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1">
+                <a href="{% url 'lista_solicitudes' %}" class="hover:text-slate-800 transition">Reclutamiento</a>
+                <span>/</span>
+                <a href="{% url 'lista_candidatos' %}?tipo=base_general" class="hover:text-slate-800 transition">Base General</a>
+                <span>/</span>
+                <span class="text-slate-700">Métricas por Temporada</span>
+            </div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+                <span>KPIs de Temporadas de Fruta</span>
+                {% if temporada_actual %}
+                    <span class="px-3 py-1 text-xs font-extrabold rounded-full {% if temporada_actual.estado == 'EN_CURSO' %}bg-emerald-100 text-emerald-800 border border-emerald-300{% elif temporada_actual.estado == 'PLANIFICACION' %}bg-amber-100 text-amber-800 border border-amber-300{% elif temporada_actual.estado == 'FINALIZADA' %}bg-slate-200 text-slate-700 border border-slate-300{% else %}bg-slate-100 text-slate-600{% endif %}">
+                        {{ temporada_actual.get_estado_display }}
+                    </span>
+                    {% if temporada_actual.es_vigente_defecto %}
+                        <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-orange-100 text-orange-700 border border-orange-200">
+                            Vigente por Defecto
+                        </span>
+                    {% endif %}
+                {% endif %}
+            </h1>
+            <p class="text-slate-500 text-sm mt-0.5">
+                Seguimiento analítico del embudo de reclutamiento, tasa de recontratación de colaboradores anteriores y cumplimiento de dotación por faena.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+            <a href="{% url 'administracion_temporadas' %}" class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-gear text-slate-500"></i> Temporadas & Datos Legales
+            </a>
+            <a href="{% url 'lista_candidatos' %}?tipo=base_general" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-users"></i> Ver Base General
+            </a>
+        </div>
+    </div>
+
+    {% if not temporada_actual %}
+    <!-- ESTADO VACÍO: NO HAY TEMPORADAS REGISTRADAS -->
+    <div class="bg-white rounded-3xl border border-slate-200 p-12 text-center shadow-sm my-8 max-w-2xl mx-auto">
+        <div class="w-16 h-16 rounded-2xl bg-orange-50 text-[#FF5500] flex items-center justify-center text-3xl mx-auto mb-4">
+            <i class="fa-solid fa-calendar-plus"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-900 mb-2">No se han registrado temporadas aún</h3>
+        <p class="text-slate-500 text-sm mb-6 leading-relaxed">
+            Para visualizar métricas estacionales, embudos de conversión y tasas de recontratación de fruta, debes configurar la primera temporada en el sistema.
+        </p>
+        <a href="{% url 'administracion_temporadas' %}" class="inline-flex items-center gap-2 px-6 py-3 bg-[#FF5500] hover:bg-[#e04b00] text-white text-sm font-bold rounded-xl shadow-lg shadow-orange-500/20 transition">
+            <i class="fa-solid fa-plus"></i> Crear Primera Temporada
+        </a>
+    </div>
+    {% else %}
+
+    <!-- SELECTOR DE TEMPORADAS Y MODO COMPARATIVO -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-8 shadow-sm">
+        <form id="formFiltroTemporadas" method="GET" class="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
+                <!-- Temporada Primaria -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-check text-[#FF5500]"></i> Temporada Principal de Análisis
+                    </label>
+                    <select id="selectTemporadaPrincipal" name="temporada" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none text-slate-800 font-bold transition">
+                        {% for t in temporadas %}
+                            <option value="{{ t.id }}" {% if temporada_actual.id == t.id %}selected{% endif %}>
+                                {{ t.nombre }}{% if t.fruta %} ({{ t.fruta }}){% endif %} &mdash; {{ t.get_estado_display }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Temporada para Comparar (Opcional) -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-code-compare text-sky-600"></i> Comparar con otra Temporada (Opcional)
+                    </label>
+                    <select id="selectTemporadaComparar" name="comparar" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none text-slate-800 font-medium transition">
+                        <option value="">-- Sin Comparativa (Vista Individual) --</option>
+                        {% for t in temporadas %}
+                            {% if t.id != temporada_actual.id %}
+                                <option value="{{ t.id }}" {% if comparar_id == t.id %}selected{% endif %}>
+                                    {{ t.nombre }}{% if t.fruta %} ({{ t.fruta }}){% endif %} &mdash; {{ t.get_estado_display }}
+                                </option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                {% if comparar_id %}
+                <a href="?temporada={{ temporada_actual.id }}" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-xmark"></i> Quitar Comparativa
+                </a>
+                {% endif %}
+                <button type="submit" class="px-5 py-2.5 bg-[#001E3D] hover:bg-[#002852] text-white text-xs font-bold rounded-xl shadow transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrows-rotate"></i> Actualizar Métricas
+                </button>
+            </div>
+        </form>
+
+        <!-- Detalle de la temporada seleccionada -->
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <div class="flex flex-wrap items-center gap-4">
+                {% if temporada_actual.fruta %}<span><strong>Fruta:</strong> <span class="text-slate-900 font-bold uppercase">{{ temporada_actual.fruta }}</span></span>{% endif %}
+                <span><strong>Período:</strong> {{ temporada_actual.fecha_inicio|date:"d/m/Y" }} &rarr; {% if temporada_actual.fecha_fin %}{{ temporada_actual.fecha_fin|date:"d/m/Y" }}{% else %}<span class="text-emerald-600 font-bold">En desarrollo</span>{% endif %}</span>
+                <span><strong>Enlace Público de Postulación:</strong> <code class="bg-slate-100 px-2 py-0.5 rounded text-[11px] text-slate-700 select-all">/postular/</code></span>
+            </div>
+            {% if comparativa %}
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 font-bold">
+                <i class="fa-solid fa-code-compare"></i> Comparando con: {{ comparativa.temporada.nombre }}{% if comparativa.temporada.fruta %} ({{ comparativa.temporada.fruta }}){% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- TARJETAS DE KPIS PRINCIPALES (5 CARDS EJECUTIVAS) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+        
+        <!-- 1. Postulantes Inscritos -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Postulantes Inscritos</span>
+                <span class="w-8 h-8 rounded-xl bg-blue-50 text-[#001E3D] flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-users"></i>
+                </span>
+            </div>
+            <div class="text-3xl font-black text-[#001E3D] tracking-tight" id="kpiPostulantes">
+                {{ kpis.totales.postulantes|default:0 }}
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+                Llamados: <strong class="text-slate-800 font-bold" id="kpiLlamados">{{ kpis.totales.llamados|default:0 }}</strong>
+            </p>
+            {% if comparativa %}
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="text-slate-500">Comp. vs {{ comparativa.temporada.nombre|truncatechars:12 }}:</span>
+                <span class="font-bold {% if kpis.totales.postulantes >= comparativa.totales.postulantes %}text-emerald-700{% else %}text-rose-700{% endif %}">
+                    {{ comparativa.totales.postulantes }}
+                </span>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 2. Dotación Contratada vs Solicitada -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Dotación Contratada</span>
+                <span class="w-8 h-8 rounded-xl bg-orange-50 text-[#FF5500] flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-user-check"></i>
+                </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-[#FF5500] tracking-tight" id="kpiContratados">
+                    {{ kpis.totales.contratados|default:0 }}
+                </span>
+                <span class="text-xs text-slate-400 font-bold" id="kpiCuposSolicitados">
+                    / {{ kpis.totales.cupos_solicitados|default:0 }} cupos
+                </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+                Cumplimiento: <strong class="text-emerald-700 font-bold" id="kpiCumplimiento">{{ kpis.totales.pct_cumplimiento|default:0 }}%</strong>
+            </p>
+            {% if comparativa %}
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="text-slate-500">Comp. Contratados:</span>
+                <span class="font-bold text-slate-700">
+                    {{ comparativa.totales.contratados }} ({{ comparativa.totales.pct_cumplimiento }}%)
+                </span>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 3. Tasa de Fidelización / Recontratación -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tasa Recontratación</span>
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-arrows-spin"></i>
+                </span>
+            </div>
+            <div class="text-3xl font-black text-emerald-800 tracking-tight" id="kpiTasaRecontratacion">
+                {{ kpis.totales.tasa_recontratacion|default:0 }}%
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+                <strong class="text-emerald-700 font-bold" id="kpiRecontratados">{{ kpis.totales.recontratados|default:0 }}</strong> recontratados / <span id="kpiNuevos">{{ kpis.totales.nuevos_contratados|default:0 }}</span> nuevos
+            </p>
+            {% if comparativa %}
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="text-slate-500">Comp. Recontratación:</span>
+                <span class="font-bold text-slate-700">{{ comparativa.totales.tasa_recontratacion }}%</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 4. Asistencia a Charla / Presentación -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Asistencia a Charla</span>
+                <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                </span>
+            </div>
+            <div class="text-3xl font-black text-[#001E3D] tracking-tight" id="kpiPctAsistencia">
+                {{ kpis.totales.pct_asistencia|default:0 }}%
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+                <strong class="text-slate-800 font-bold" id="kpiAsistentes">{{ kpis.totales.asistentes|default:0 }}</strong> de <span id="kpiConfirmados">{{ kpis.totales.confirmados|default:0 }}</span> confirmados
+            </p>
+            {% if comparativa %}
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="text-slate-500">Comp. Asistencia:</span>
+                <span class="font-bold text-slate-700">{{ comparativa.totales.pct_asistencia }}%</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 5. Tasa de Selección (Asistente a Contratado) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Efectividad Selección</span>
+                <span class="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-award"></i>
+                </span>
+            </div>
+            <div class="text-3xl font-black text-[#001E3D] tracking-tight" id="kpiPctContratados">
+                {{ kpis.totales.pct_contratados|default:0 }}%
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+                De postulantes que asistieron a charla
+            </p>
+            {% if comparativa %}
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="text-slate-500">Comp. Selección:</span>
+                <span class="font-bold text-slate-700">{{ comparativa.totales.pct_contratados }}%</span>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- SECCIÓN COMPARATIVA LADO A LADO (SI ESTÁ ACTIVA) -->
+    {% if comparativa %}
+    <div class="bg-gradient-to-r from-[#001E3D] to-[#002d5c] rounded-2xl p-6 text-white mb-8 shadow-lg">
+        <div class="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
+            <div class="flex items-center gap-3">
+                <div class="w-3 h-8 bg-[#FF5500] rounded-full"></div>
+                <div>
+                    <h3 class="text-lg font-black tracking-tight uppercase">Tabla Comparativa Ejecutiva</h3>
+                    <p class="text-xs text-sky-200">Contraste de indicadores clave entre ambas campañas agrícolas</p>
+                </div>
+            </div>
+            <span class="px-3 py-1 bg-white/10 rounded-xl text-xs font-bold text-white border border-white/15">
+                Comparativa Activa
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-white/10 text-sky-200 uppercase font-extrabold tracking-wider">
+                        <th class="py-3 px-4">Indicador de Rendimiento</th>
+                        <th class="py-3 px-4 font-black text-white text-base">
+                            {{ kpis.temporada.nombre }}{% if kpis.temporada.fruta %} ({{ kpis.temporada.fruta }}){% endif %}
+                        </th>
+                        <th class="py-3 px-4 font-black text-sky-100 text-base">
+                            {{ comparativa.temporada.nombre }}{% if comparativa.temporada.fruta %} ({{ comparativa.temporada.fruta }}){% endif %}
+                        </th>
+                        <th class="py-3 px-4 text-center">Variación / Tendencia</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5 font-medium">
+                    <tr>
+                        <td class="py-3 px-4 font-bold text-slate-200">Postulantes Totales Inscritos</td>
+                        <td class="py-3 px-4 font-extrabold text-white text-sm">{{ kpis.totales.postulantes }}</td>
+                        <td class="py-3 px-4 text-slate-300 text-sm">{{ comparativa.totales.postulantes }}</td>
+                        <td class="py-3 px-4 text-center">
+                            {% if kpis.totales.postulantes >= comparativa.totales.postulantes %}
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">+{{ kpis.totales.postulantes|add:"-"|add:comparativa.totales.postulantes|default:0 }}</span>
+                            {% else %}
+                                <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">-{{ comparativa.totales.postulantes|add:"-"|add:kpis.totales.postulantes|default:0 }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 px-4 font-bold text-slate-200">Colaboradores Contratados</td>
+                        <td class="py-3 px-4 font-extrabold text-[#FF5500] text-sm">{{ kpis.totales.contratados }}</td>
+                        <td class="py-3 px-4 text-slate-300 text-sm">{{ comparativa.totales.contratados }}</td>
+                        <td class="py-3 px-4 text-center">
+                            {% if kpis.totales.contratados >= comparativa.totales.contratados %}
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">+{{ kpis.totales.contratados|add:"-"|add:comparativa.totales.contratados|default:0 }}</span>
+                            {% else %}
+                                <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">-{{ comparativa.totales.contratados|add:"-"|add:kpis.totales.contratados|default:0 }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 px-4 font-bold text-slate-200">Cumplimiento de Requerimiento</td>
+                        <td class="py-3 px-4 font-extrabold text-white text-sm">{{ kpis.totales.pct_cumplimiento }}%</td>
+                        <td class="py-3 px-4 text-slate-300 text-sm">{{ comparativa.totales.pct_cumplimiento }}%</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2 py-0.5 rounded-full bg-white/10 font-bold text-white">
+                                {{ kpis.totales.pct_cumplimiento|add:"-"|add:comparativa.totales.pct_cumplimiento }}%
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 px-4 font-bold text-slate-200">Tasa de Recontratación (Fidelización)</td>
+                        <td class="py-3 px-4 font-extrabold text-emerald-400 text-sm">{{ kpis.totales.tasa_recontratacion }}%</td>
+                        <td class="py-3 px-4 text-slate-300 text-sm">{{ comparativa.totales.tasa_recontratacion }}%</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                                {{ kpis.totales.tasa_recontratacion|add:"-"|add:comparativa.totales.tasa_recontratacion }}%
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 px-4 font-bold text-slate-200">Tasa de Asistencia a Charla</td>
+                        <td class="py-3 px-4 font-extrabold text-white text-sm">{{ kpis.totales.pct_asistencia }}%</td>
+                        <td class="py-3 px-4 text-slate-300 text-sm">{{ comparativa.totales.pct_asistencia }}%</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2 py-0.5 rounded-full bg-white/10 font-bold text-white">
+                                {{ kpis.totales.pct_asistencia|add:"-"|add:comparativa.totales.pct_asistencia }}%
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- FILA 1 DE GRÁFICOS: EMBUDO DE CONVERSIÓN Y TENDENCIA DE CAPTACIÓN -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+        <!-- 1. EMBUDO DE CONVERSIÓN ESTACIONAL -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-start justify-between mb-4">
+                    <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                        <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                            Embudo de Conversión Estacional
+                        </h3>
+                        <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                            Eficiencia etapa a etapa del proceso de dotación
+                        </p>
+                    </div>
+                    <div class="bg-[#001E3D] text-white px-3.5 py-2 rounded-xl text-right shrink-0">
+                        <span class="text-[10px] font-bold text-sky-200 block uppercase tracking-wider">Conversión Final</span>
+                        <span class="text-2xl font-black text-[#FF5500] leading-none">
+                            {{ kpis.totales.pct_contratados|default:0 }}%
+                        </span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chartEmbudo"></canvas>
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Inscritos &rarr; Contactados &rarr; Confirmados &rarr; Presentados &rarr; Contratados</span>
+            </div>
+        </div>
+
+        <!-- 2. TENDENCIA TEMPORAL DE CAPTACIÓN -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-start justify-between mb-4">
+                    <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                        <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                            Curva Diaria de Captación
+                        </h3>
+                        <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                            Ritmo de inscripciones recibidas durante el período
+                        </p>
+                    </div>
+                    <div class="bg-[#001E3D] text-white px-3.5 py-2 rounded-xl text-right shrink-0">
+                        <span class="text-[10px] font-bold text-sky-200 block uppercase tracking-wider">Postulantes</span>
+                        <span class="text-2xl font-black text-[#FF5500] leading-none">
+                            {{ kpis.totales.postulantes|default:0 }}
+                        </span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chartTendencia"></canvas>
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Comportamiento diario de inscripción en el portal público</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FILA 2 DE GRÁFICOS: CANALES Y FIDELIZACIÓN (RECONTRATACIÓN) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+        <!-- 3. EFECTIVIDAD POR CANAL DE CAPTACIÓN -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-start justify-between mb-4">
+                    <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                        <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                            Efectividad por Canal de Origen
+                        </h3>
+                        <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                            Postulantes inscritos vs. colaboradores finalmente contratados
+                        </p>
+                    </div>
+                    <div class="bg-[#001E3D] text-white px-3.5 py-2 rounded-xl text-right shrink-0">
+                        <span class="text-[10px] font-bold text-sky-200 block uppercase tracking-wider">Canales Activos</span>
+                        <span class="text-2xl font-black text-[#FF5500] leading-none">
+                            {{ kpis.canales.labels|length|default:0 }}
+                        </span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chartCanales"></canvas>
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Comparación de volumen de atracción vs. efectividad real de contratación</span>
+            </div>
+        </div>
+
+        <!-- 4. FIDELIZACIÓN: RECONTRATADOS VS NUEVOS TALENTOS -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-start justify-between mb-4">
+                    <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                        <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                            Fidelización y Recontratación
+                        </h3>
+                        <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                            Proporción de colaboradores recurrentes vs. nuevos ingresos
+                        </p>
+                    </div>
+                    <div class="bg-[#001E3D] text-white px-3.5 py-2 rounded-xl text-right shrink-0">
+                        <span class="text-[10px] font-bold text-sky-200 block uppercase tracking-wider">Recontratados</span>
+                        <span class="text-2xl font-black text-[#FF5500] leading-none">
+                            {{ kpis.totales.tasa_recontratacion|default:0 }}%
+                        </span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full flex items-center justify-center">
+                    <canvas id="chartFidelizacion"></canvas>
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Retención del talento de cosechas anteriores vs atracción de nuevos operarios</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FILA 3 DE GRÁFICOS: TERRITORIO Y DEMOGRAFÍA -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+        <!-- 5. CONCENTRACIÓN TERRITORIAL (COMUNAS) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-start justify-between mb-4">
+                    <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                        <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                            Concentración Territorial (Comunas)
+                        </h3>
+                        <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                            Comunas con mayor volumen de personas captadas
+                        </p>
+                    </div>
+                    <div class="bg-[#001E3D] text-white px-3.5 py-2 rounded-xl text-right shrink-0">
+                        <span class="text-[10px] font-bold text-sky-200 block uppercase tracking-wider">Top Comunas</span>
+                        <span class="text-2xl font-black text-[#FF5500] leading-none">
+                            {{ kpis.comunas.labels|length|default:0 }}
+                        </span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chartComunas"></canvas>
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Datos demográficos preservados de forma histórica para optimizar rutas de transporte</span>
+            </div>
+        </div>
+
+        <!-- 6. COMPOSICIÓN DEMOGRÁFICA (RANGOS DE EDAD Y GÉNERO) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-start justify-between mb-4">
+                    <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                        <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                            Perfil Etario de Postulantes
+                        </h3>
+                        <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                            Distribución por rangos de edad al momento de postular
+                        </p>
+                    </div>
+                    <div class="bg-[#001E3D] text-white px-3.5 py-2 rounded-xl text-right shrink-0">
+                        <span class="text-[10px] font-bold text-sky-200 block uppercase tracking-wider">Edades</span>
+                        <span class="text-2xl font-black text-[#FF5500] leading-none">
+                            18 - 65+
+                        </span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="chartEdades"></canvas>
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Snapshot estadístico disociado según Ley N° 21.719 de Protección de Datos</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- BANNER INFORMATIVO: CUMPLIMIENTO LEY N° 21.719 DE PROTECCIÓN DE DATOS -->
+    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-[#001E3D] text-white flex items-center justify-center text-lg shrink-0">
+                <i class="fa-solid fa-shield-halved text-[#FF5500]"></i>
+            </div>
+            <div>
+                <h4 class="text-xs font-black uppercase tracking-wider text-slate-800">
+                    Cumplimiento Legal y Privacidad de Datos (Ley N° 21.719)
+                </h4>
+                <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    Las métricas, embudos y desgloses demográficos se conservan en snapshots históricos inmutables. Al concluir los plazos legales de retención o finalizar una temporada, los datos personales de postulantes no contratados se disocian de manera irreversible sin afectar en ningún momento los KPIs ni los gráficos de la empresa.
+                </p>
+            </div>
+        </div>
+        <a href="{% url 'administracion_temporadas' %}" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 shadow-sm transition shrink-0 whitespace-nowrap">
+            Políticas de Retención <i class="fa-solid fa-arrow-right ml-1 text-slate-400"></i>
+        </a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{{ kpis_json|json_script:"kpis-data" }}
+{% if comparativa_json %}
+{{ comparativa_json|json_script:"comparativa-data" }}
+{% endif %}
+
+<!-- CHART.JS LOCAL + DATALABELS PLUGIN -->
+<script src="{% static 'core/vendor/chart/chart.umd.min.js' %}"></script>
+<script src="{% static 'core/vendor/chart/chartjs-plugin-datalabels.min.js' %}"></script>
+<script>
+    if (window.Chart && window.ChartDataLabels) {
+        try {
+            Chart.register(ChartDataLabels);
+        } catch (e) {
+            console.warn('No se pudo registrar ChartDataLabels:', e);
+        }
+    }
+
+    let chartsInstancias = {};
+
+    // Paleta corporativa sobria People Analytics
+    const COLOR_NAVY = '#001E3D';
+    const COLOR_ORANGE = '#FF5500';
+    const COLOR_SKY = '#0284c7';
+    const COLOR_EMERALD = '#10B981';
+    const COLOR_SLATE = '#64748B';
+    const PALETA_CIRCULAR = ['#001E3D', '#FF5500', '#0284c7', '#10B981', '#64748B', '#f59e0b'];
+
+    function iniciarDashboardTemporada() {
+        const scriptKpis = document.getElementById('kpis-data');
+        const scriptComp = document.getElementById('comparativa-data');
+
+        let datosKpis = null;
+        let datosComp = null;
+        try {
+            datosKpis = scriptKpis && scriptKpis.textContent ? JSON.parse(scriptKpis.textContent) : null;
+        } catch (e) {
+            console.error('Error parseando kpis-data:', e);
+        }
+        try {
+            datosComp = scriptComp && scriptComp.textContent ? JSON.parse(scriptComp.textContent) : null;
+        } catch (e) {
+            console.error('Error parseando comparativa-data:', e);
+        }
+
+        if (window.Chart && datosKpis && Object.keys(datosKpis).length > 0) {
+            renderizarGraficos(datosKpis, datosComp);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciarDashboardTemporada);
+    } else {
+        iniciarDashboardTemporada();
+    }
+
+    function destruirGrafico(id) {
+        if (chartsInstancias[id]) {
+            try {
+                chartsInstancias[id].destroy();
+            } catch (e) {
+                console.warn('Error destruyendo chartInstancia:', e);
+            }
+            delete chartsInstancias[id];
+        }
+        if (window.Chart) {
+            try {
+                const chartExistente = Chart.getChart(id);
+                if (chartExistente) {
+                    chartExistente.destroy();
+                }
+            } catch (e) {
+                console.warn('Error en Chart.getChart:', e);
+            }
+        }
+    }
+
+    function renderizarGraficos(data, comp) {
+        if (!data) return;
+
+        // 1. EMBUDO DE CONVERSIÓN (Funnel horizontal o agrupado si hay comparativa)
+        destruirGrafico('chartEmbudo');
+        const canvasEmbudo = document.getElementById('chartEmbudo');
+        if (canvasEmbudo) {
+            const ctxEmbudo = canvasEmbudo.getContext('2d');
+            const embudoLabels = (data.embudo && data.embudo.labels) || ['Inscritos', 'Contactados', 'Confirmados', 'Presentados', 'Contratados'];
+            const embudoValues = (data.embudo && data.embudo.values) || [0, 0, 0, 0, 0];
+
+            let datasetsEmbudo = [{
+                label: data.temporada ? data.temporada.nombre : 'Temporada Actual',
+                data: embudoValues,
+                backgroundColor: COLOR_NAVY,
+                borderRadius: 6,
+                maxBarThickness: 32,
+            }];
+
+            if (comp && comp.embudo) {
+                datasetsEmbudo.push({
+                    label: comp.temporada ? comp.temporada.nombre : 'Temporada Comparada',
+                    data: comp.embudo.values || [],
+                    backgroundColor: COLOR_ORANGE,
+                    borderRadius: 6,
+                    maxBarThickness: 32,
+                });
+            }
+
+            chartsInstancias['chartEmbudo'] = new Chart(ctxEmbudo, {
+                type: 'bar',
+                data: {
+                    labels: embudoLabels,
+                    datasets: datasetsEmbudo,
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    layout: { padding: { right: 40 } },
+                    plugins: {
+                        legend: {
+                            display: !!comp,
+                            position: 'bottom',
+                            labels: { font: { size: 11, weight: 'bold' }, color: COLOR_NAVY }
+                        },
+                        tooltip: {
+                            backgroundColor: COLOR_NAVY,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.x} personas`
+                            }
+                        },
+                        datalabels: {
+                            color: COLOR_NAVY,
+                            anchor: 'end',
+                            align: 'right',
+                            offset: 4,
+                            font: { weight: 'bold', size: 11 },
+                            formatter: (val) => val > 0 ? val : ''
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grace: '10%',
+                            ticks: { precision: 0, font: { size: 11 } },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        y: {
+                            ticks: { font: { size: 11, weight: 'bold' }, color: COLOR_NAVY },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. TENDENCIA DIARIA DE CAPTACIÓN (Spline suave tension: 0.4 con gradiente)
+        destruirGrafico('chartTendencia');
+        const canvasTendencia = document.getElementById('chartTendencia');
+        if (canvasTendencia) {
+            const ctxTendencia = canvasTendencia.getContext('2d');
+            const labelsTendencia = (data.tendencia && data.tendencia.labels) || [];
+            const valuesTendencia = (data.tendencia && data.tendencia.values) || [];
+
+            // Crear gradiente vertical
+            let gradientFill = ctxTendencia.createLinearGradient(0, 0, 0, 260);
+            gradientFill.addColorStop(0, 'rgba(255, 85, 0, 0.25)');
+            gradientFill.addColorStop(1, 'rgba(255, 85, 0, 0.00)');
+
+            let datasetsTendencia = [{
+                label: data.temporada ? data.temporada.nombre : 'Inscripciones',
+                data: valuesTendencia,
+                borderColor: COLOR_ORANGE,
+                backgroundColor: gradientFill,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4.5,
+                pointHoverRadius: 6,
+                pointBorderWidth: 2,
+                pointBackgroundColor: COLOR_ORANGE,
+                pointBorderColor: '#ffffff',
+            }];
+
+            if (comp && comp.tendencia) {
+                datasetsTendencia.push({
+                    label: comp.temporada ? comp.temporada.nombre : 'Comp.',
+                    data: comp.tendencia.values || [],
+                    borderColor: COLOR_NAVY,
+                    backgroundColor: 'transparent',
+                    borderDash: [5, 5],
+                    fill: false,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointBorderWidth: 2,
+                    pointBackgroundColor: COLOR_NAVY,
+                    pointBorderColor: '#ffffff',
+                });
+            }
+
+            chartsInstancias['chartTendencia'] = new Chart(ctxTendencia, {
+                type: 'line',
+                data: {
+                    labels: labelsTendencia.length ? labelsTendencia : ['Sin datos'],
+                    datasets: datasetsTendencia,
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 20 } },
+                    plugins: {
+                        legend: {
+                            display: !!comp,
+                            position: 'bottom',
+                            labels: { font: { size: 11, weight: 'bold' }, color: COLOR_NAVY }
+                        },
+                        tooltip: {
+                            backgroundColor: COLOR_NAVY,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y} postulantes`
+                            }
+                        },
+                        datalabels: {
+                            color: COLOR_NAVY,
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 4,
+                            font: { weight: 'bold', size: 10 },
+                            formatter: (val) => val > 0 ? val : ''
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grace: '15%',
+                            ticks: { precision: 0, font: { size: 11 } },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            ticks: { font: { size: 10 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. EFECTIVIDAD POR CANALES (Barras agrupadas: Postulantes vs Contratados)
+        destruirGrafico('chartCanales');
+        const canvasCanales = document.getElementById('chartCanales');
+        if (canvasCanales) {
+            const ctxCanales = canvasCanales.getContext('2d');
+            const canalesLabels = (data.canales && data.canales.labels) || [];
+            const canalesPostulantes = (data.canales && data.canales.postulantes) || [];
+            const canalesContratados = (data.canales && data.canales.contratados) || [];
+
+            chartsInstancias['chartCanales'] = new Chart(ctxCanales, {
+                type: 'bar',
+                data: {
+                    labels: canalesLabels.length ? canalesLabels : ['Sin datos'],
+                    datasets: [
+                        {
+                            label: 'Postulantes',
+                            data: canalesPostulantes.length ? canalesPostulantes : [0],
+                            backgroundColor: COLOR_NAVY,
+                            borderRadius: 6,
+                            maxBarThickness: 24,
+                        },
+                        {
+                            label: 'Contratados',
+                            data: canalesContratados.length ? canalesContratados : [0],
+                            backgroundColor: COLOR_ORANGE,
+                            borderRadius: 6,
+                            maxBarThickness: 24,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 20 } },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { size: 11, weight: 'bold' }, color: COLOR_NAVY, padding: 12 }
+                        },
+                        tooltip: {
+                            backgroundColor: COLOR_NAVY,
+                        },
+                        datalabels: {
+                            color: COLOR_NAVY,
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 3,
+                            font: { weight: 'bold', size: 10 },
+                            formatter: (val) => val > 0 ? val : ''
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grace: '15%',
+                            ticks: { precision: 0, font: { size: 11 } },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            ticks: { font: { size: 10, weight: 'bold' }, color: COLOR_NAVY },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 4. FIDELIZACIÓN: RECONTRATADOS VS NUEVOS TALENTOS (Donut)
+        destruirGrafico('chartFidelizacion');
+        const canvasFidelizacion = document.getElementById('chartFidelizacion');
+        if (canvasFidelizacion) {
+            const ctxFidelizacion = canvasFidelizacion.getContext('2d');
+            const fid = data.fidelizacion || {};
+            const recontratados = fid.recontratados || 0;
+            const nuevos = fid.nuevos || 0;
+
+            const totalContratados = recontratados + nuevos;
+
+            chartsInstancias['chartFidelizacion'] = new Chart(ctxFidelizacion, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Recontratados (Faenas Previas)', 'Nuevos Colaboradores'],
+                    datasets: [{
+                        data: totalContratados > 0 ? [recontratados, nuevos] : [0, 1],
+                        backgroundColor: [COLOR_EMERALD, COLOR_NAVY],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { size: 11, weight: 'bold' }, color: COLOR_NAVY, padding: 16 }
+                        },
+                        datalabels: {
+                            color: '#ffffff',
+                            font: { weight: 'bold', size: 11 },
+                            formatter: (val, ctx) => {
+                                if (totalContratados === 0 || val === 0) return '';
+                                let pct = Math.round((val / totalContratados) * 100);
+                                return `${pct}% (${val})`;
+                            }
+                        }
+                    },
+                    cutout: '68%'
+                }
+            });
+        }
+
+        // 5. CONCENTRACIÓN TERRITORIAL / COMUNAS (Barra con destaque del máximo en naranja)
+        destruirGrafico('chartComunas');
+        const canvasComunas = document.getElementById('chartComunas');
+        if (canvasComunas) {
+            const ctxComunas = canvasComunas.getContext('2d');
+            const comunasLabels = (data.comunas && data.comunas.labels) || [];
+            const comunasValues = (data.comunas && data.comunas.values) || [];
+
+            const maxComuna = Math.max(...comunasValues, 0);
+            const comunasColors = comunasValues.map(v => (v === maxComuna && maxComuna > 0) ? COLOR_ORANGE : COLOR_NAVY);
+
+            chartsInstancias['chartComunas'] = new Chart(ctxComunas, {
+                type: 'bar',
+                data: {
+                    labels: comunasLabels.length ? comunasLabels : ['Sin registros'],
+                    datasets: [{
+                        label: 'Postulantes',
+                        data: comunasValues.length ? comunasValues : [0],
+                        backgroundColor: comunasColors.length ? comunasColors : [COLOR_NAVY],
+                        borderRadius: 6,
+                        maxBarThickness: 30,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 20 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: COLOR_NAVY,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.parsed.y} personas`
+                            }
+                        },
+                        datalabels: {
+                            color: COLOR_NAVY,
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 4,
+                            font: { weight: 'bold', size: 11 },
+                            formatter: (val) => val > 0 ? val : ''
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grace: '15%',
+                            ticks: { precision: 0, font: { size: 11 } },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            ticks: { font: { size: 10, weight: 'bold' }, color: COLOR_NAVY },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 6. RANGOS DE EDAD (Barras con destaque)
+        destruirGrafico('chartEdades');
+        const canvasEdades = document.getElementById('chartEdades');
+        if (canvasEdades) {
+            const ctxEdades = canvasEdades.getContext('2d');
+            const rangos = (data.demografia && data.demografia.rangos_edad) || {};
+            const edadesLabels = Object.keys(rangos);
+            const edadesValues = Object.values(rangos);
+
+            const maxEdad = Math.max(...edadesValues, 0);
+            const edadesColors = edadesValues.map(v => (v === maxEdad && maxEdad > 0) ? COLOR_ORANGE : COLOR_SKY);
+
+            chartsInstancias['chartEdades'] = new Chart(ctxEdades, {
+                type: 'bar',
+                data: {
+                    labels: edadesLabels,
+                    datasets: [{
+                        label: 'Postulantes',
+                        data: edadesValues,
+                        backgroundColor: edadesColors,
+                        borderRadius: 6,
+                        maxBarThickness: 28,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 20 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: COLOR_NAVY,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.parsed.y} personas en este rango`
+                            }
+                        },
+                        datalabels: {
+                            color: COLOR_NAVY,
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 4,
+                            font: { weight: 'bold', size: 10 },
+                            formatter: (val) => val > 0 ? val : ''
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grace: '15%',
+                            ticks: { precision: 0, font: { size: 11 } },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            ticks: { font: { size: 11, weight: 'bold' }, color: COLOR_NAVY },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+    }
+</script>
+{% endblock %}

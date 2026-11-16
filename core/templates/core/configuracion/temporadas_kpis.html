@@ -1,0 +1,1772 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Temporadas & KPIs - Configuración - People Analytics{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4 md:p-6 lg:p-8 max-w-7xl">
+
+    <!-- NAVEGACIÓN Y ENCABEZADO -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1">
+                <span class="text-slate-500">Configuración</span>
+                <span>/</span>
+                <span class="text-slate-700 font-bold">Temporadas & KPIs</span>
+            </div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+                <i class="fa-solid fa-calendar-check text-[#FF5500]"></i>
+                <span>Temporadas & Métricas</span>
+                {% if temporada_actual %}
+                    <span class="px-3 py-1 text-xs font-extrabold rounded-full {% if temporada_actual.estado == 'EN_CURSO' %}bg-emerald-100 text-emerald-800 border border-emerald-300{% elif temporada_actual.estado == 'PLANIFICADA' %}bg-amber-100 text-amber-800 border border-amber-300{% elif temporada_actual.estado == 'FINALIZADA' %}bg-slate-200 text-slate-700 border border-slate-300{% else %}bg-slate-100 text-slate-600{% endif %}">
+                        {{ temporada_actual.get_estado_display }}
+                    </span>
+                    {% if temporada_actual.es_vigente_defecto %}
+                        <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-orange-100 text-orange-700 border border-orange-200">
+                            Vigente por Defecto
+                        </span>
+                    {% endif %}
+                {% endif %}
+            </h1>
+            <p class="text-slate-500 text-sm mt-0.5">
+                Panel unificado para el seguimiento analítico de campañas y administración del ciclo de vida de datos (Ley N° 21.719).
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="abrirModalTemporada()" class="px-4 py-2 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i> Nueva Temporada
+            </button>
+        </div>
+    </div>
+
+    {% if messages %}
+    <div class="mb-6 space-y-2">
+        {% for message in messages %}
+        <div class="p-4 rounded-xl {% if message.tags == 'error' %}bg-rose-50 border border-rose-200 text-rose-800{% elif message.tags == 'info' %}bg-sky-50 border border-sky-200 text-sky-800{% else %}bg-emerald-50 border border-emerald-200 text-emerald-800{% endif %} font-semibold text-xs flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid {% if message.tags == 'error' %}fa-circle-exclamation text-rose-600{% elif message.tags == 'info' %}fa-circle-info text-sky-600{% else %}fa-circle-check text-emerald-600{% endif %} text-base"></i>
+                <span>{{ message }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- PESTAÑAS PRINCIPALES DEL HUB -->
+    <div class="border-b border-slate-200 flex gap-3 mb-6">
+        <button type="button" onclick="cambiarTabTemporada('kpis')" id="tabBtnKpis"
+            class="tab-btn px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 {% if tab_activa == 'kpis' or not tab_activa %}border-[#FF5500] text-[#001E3D]{% else %}border-transparent text-slate-500 hover:text-slate-700{% endif %}">
+            <i class="fa-solid fa-chart-line text-[#FF5500]"></i>
+            <span>Métricas & KPIs de Temporada</span>
+        </button>
+
+        <button type="button" onclick="cambiarTabTemporada('gestion')" id="tabBtnGestion"
+            class="tab-btn px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 {% if tab_activa == 'gestion' %}border-[#FF5500] text-[#001E3D]{% else %}border-transparent text-slate-500 hover:text-slate-700{% endif %}">
+            <i class="fa-solid fa-sliders text-[#001E3D]"></i>
+            <span>Mantenedor de Campañas & Ley 21.719</span>
+            <span class="ml-1 rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-xs font-semibold">{{ temporadas|length }}</span>
+        </button>
+
+        <button type="button" onclick="cambiarTabTemporada('faenas')" id="tabBtnFaenas"
+            class="tab-btn px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 {% if tab_activa == 'faenas' %}border-[#FF5500] text-[#001E3D]{% else %}border-transparent text-slate-500 hover:text-slate-700{% endif %}">
+            <i class="fa-solid fa-industry text-[#FF5500]"></i>
+            <span>Faenas Operativas</span>
+            <span class="ml-1 rounded-full bg-orange-100 text-[#FF5500] px-2 py-0.5 text-xs font-bold">{{ total_faenas_global }}</span>
+        </button>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 1: MÉTRICAS & KPIS DE TEMPORADA -->
+    <!-- ========================================================================= -->
+    <div id="secKpis" class="{% if tab_activa != 'kpis' and tab_activa %}hidden{% endif %} space-y-8">
+
+        {% if not temporada_actual %}
+        <!-- ESTADO VACÍO -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-12 text-center shadow-sm my-8 max-w-2xl mx-auto">
+            <div class="w-16 h-16 rounded-2xl bg-orange-50 text-[#FF5500] flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-calendar-plus"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">No se han registrado temporadas aún</h3>
+            <p class="text-slate-500 text-sm mb-6 leading-relaxed">
+                Para visualizar métricas estacionales, embudos de conversión y tasas de recontratación, debes configurar la primera temporada en el sistema.
+            </p>
+            <button type="button" onclick="abrirModalTemporada()" class="inline-flex items-center gap-2 px-6 py-3 bg-[#FF5500] hover:bg-[#e04b00] text-white text-sm font-bold rounded-xl shadow-lg shadow-orange-500/20 transition">
+                <i class="fa-solid fa-plus"></i> Crear Primera Temporada
+            </button>
+        </div>
+        {% else %}
+
+        <!-- SELECTOR DE TEMPORADAS Y MODO COMPARATIVO -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <form id="formFiltroTemporadas" method="GET" class="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-4">
+                <input type="hidden" name="tab" value="kpis">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
+                    <!-- Temporada Primaria -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-calendar-check text-[#FF5500]"></i> Temporada Principal de Análisis
+                        </label>
+                        <select id="selectTemporadaPrincipal" name="temporada" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none text-slate-800 font-bold transition">
+                            {% for t in temporadas %}
+                                <option value="{{ t.id }}" {% if temporada_actual.id == t.id %}selected{% endif %}>
+                                    {{ t.nombre }}{% if t.fruta %} ({{ t.fruta }}){% endif %} &mdash; {{ t.get_estado_display }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Temporada para Comparar (Opcional) -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-code-compare text-sky-600"></i> Comparar con otra Temporada (Opcional)
+                        </label>
+                        <select id="selectTemporadaComparar" name="comparar" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none text-slate-800 font-medium transition">
+                            <option value="">-- Sin Comparativa (Vista Individual) --</option>
+                            {% for t in temporadas %}
+                                {% if t.id != temporada_actual.id %}
+                                    <option value="{{ t.id }}" {% if comparar_id == t.id %}selected{% endif %}>
+                                        {{ t.nombre }}{% if t.fruta %} ({{ t.fruta }}){% endif %} &mdash; {{ t.get_estado_display }}
+                                    </option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    {% if comparar_id %}
+                    <a href="?tab=kpis&temporada={{ temporada_actual.id }}" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-xmark"></i> Quitar Comparativa
+                    </a>
+                    {% endif %}
+                    <button type="submit" class="px-5 py-2.5 bg-[#001E3D] hover:bg-[#002852] text-white text-xs font-bold rounded-xl shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate"></i> Actualizar Métricas
+                    </button>
+                </div>
+            </form>
+
+            <!-- Detalle de la temporada seleccionada -->
+            <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+                <div class="flex flex-wrap items-center gap-4">
+                    {% if temporada_actual.fruta %}<span><strong>Fruta:</strong> <span class="text-slate-900 font-bold uppercase">{{ temporada_actual.fruta }}</span></span>{% endif %}
+                    <span><strong>Período:</strong> {{ temporada_actual.fecha_inicio|date:"d/m/Y" }} &rarr; {% if temporada_actual.fecha_fin %}{{ temporada_actual.fecha_fin|date:"d/m/Y" }}{% else %}<span class="text-emerald-600 font-bold">En desarrollo</span>{% endif %}</span>
+                    <span><strong>Enlace de Postulación:</strong> <code class="bg-slate-100 px-2 py-0.5 rounded text-[11px] text-slate-700 select-all">/postular/</code></span>
+                </div>
+                {% if comparativa %}
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 font-bold">
+                    <i class="fa-solid fa-code-compare"></i> Comparando con: {{ comparativa.temporada.nombre }}{% if comparativa.temporada.fruta %} ({{ comparativa.temporada.fruta }}){% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 1. TARJETAS DE KPIS PRINCIPALES (ESTÁNDAR AURORA) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            <!-- Total Postulaciones -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+                <div class="border-l-4 border-[#001E3D] pl-3">
+                    <p class="text-xs font-black uppercase tracking-wider text-slate-500">Postulantes Captados</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <h3 class="text-3xl font-black text-[#001E3D]" id="kpiTotalPostulantes">
+                            {{ kpis.resumen.total_participantes|default:0 }}
+                        </h3>
+                        {% if comparativa %}
+                            <span class="text-xs font-bold text-slate-400">vs {{ comparativa.resumen.total_participantes|default:0 }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Temporada completa</span>
+                    <span class="font-bold text-[#FF5500]">100% captación</span>
+                </div>
+            </div>
+
+            <!-- Seleccionados / Aprobados -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+                <div class="border-l-4 border-[#0284c7] pl-3">
+                    <p class="text-xs font-black uppercase tracking-wider text-slate-500">Seleccionados</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <h3 class="text-3xl font-black text-[#0284c7]" id="kpiTotalSeleccionados">
+                            {{ kpis.resumen.total_seleccionados|default:0 }}
+                        </h3>
+                        {% if comparativa %}
+                            <span class="text-xs font-bold text-slate-400">vs {{ comparativa.resumen.total_seleccionados|default:0 }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Tasa de Selección</span>
+                    <span class="font-bold text-sky-600">{{ kpis.resumen.tasa_seleccion|default:0 }}%</span>
+                </div>
+            </div>
+
+            <!-- Contratados Efectivos -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+                <div class="border-l-4 border-[#10B981] pl-3">
+                    <p class="text-xs font-black uppercase tracking-wider text-slate-500">Contrataciones</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <h3 class="text-3xl font-black text-emerald-700" id="kpiTotalContratados">
+                            {{ kpis.resumen.total_contratados|default:0 }}
+                        </h3>
+                        {% if comparativa %}
+                            <span class="text-xs font-bold text-slate-400">vs {{ comparativa.resumen.total_contratados|default:0 }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Efectividad Global</span>
+                    <span class="font-bold text-emerald-600">{{ kpis.resumen.tasa_conversion_global|default:0 }}%</span>
+                </div>
+            </div>
+
+            <!-- Tasa de Fidelización / Temporeros Recontratados -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+                <div class="border-l-4 border-[#FF5500] pl-3">
+                    <p class="text-xs font-black uppercase tracking-wider text-slate-500">Recontratación Fruta</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <h3 class="text-3xl font-black text-[#FF5500]" id="kpiTasaFidelizacion">
+                            {{ kpis.resumen.tasa_fidelizacion|default:0 }}%
+                        </h3>
+                        {% if comparativa %}
+                            <span class="text-xs font-bold text-slate-400">vs {{ comparativa.resumen.tasa_fidelizacion|default:0 }}%</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">{{ kpis.resumen.total_fidelizados|default:0 }} temporeros repetidos</span>
+                    <span class="font-bold text-orange-600">Retención</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. EMBUDO DE CONVERSIÓN VISUAL (FUNNEL) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-6">
+                <div class="border-l-4 border-[#001E3D] pl-3">
+                    <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                        Embudo de Conversión de Reclutamiento
+                    </h3>
+                    <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                        Transición etapa por etapa durante la campaña
+                    </p>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs font-bold text-slate-500">Pérdida Total del Embudo</span>
+                    <div class="text-sm font-black text-rose-600">
+                        {{ kpis.embudo.tasa_descarte_total|default:0 }}% descartados/desistidos
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <!-- Etapa 1: Postulación -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-center flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paso 1</span>
+                        <h4 class="text-xs font-black text-slate-800 uppercase mt-0.5">Postulación</h4>
+                        <p class="text-2xl font-black text-[#001E3D] mt-2">{{ kpis.embudo.postulados|default:0 }}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-200/60 text-[11px] font-bold text-slate-500">100% base</div>
+                </div>
+
+                <!-- Etapa 2: Filtro Telefónico -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-center flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paso 2</span>
+                        <h4 class="text-xs font-black text-slate-800 uppercase mt-0.5">Filtro Telefónico</h4>
+                        <p class="text-2xl font-black text-sky-700 mt-2">{{ kpis.embudo.filtro_telefonico|default:0 }}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-200/60 text-[11px] font-bold text-sky-600">
+                        {{ kpis.embudo.pct_filtro|default:0 }}% pasaron
+                    </div>
+                </div>
+
+                <!-- Etapa 3: Citación -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-center flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paso 3</span>
+                        <h4 class="text-xs font-black text-slate-800 uppercase mt-0.5">Citación Charla</h4>
+                        <p class="text-2xl font-black text-indigo-700 mt-2">{{ kpis.embudo.citados|default:0 }}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-200/60 text-[11px] font-bold text-indigo-600">
+                        {{ kpis.embudo.pct_citados|default:0 }}% citados
+                    </div>
+                </div>
+
+                <!-- Etapa 4: Seleccionados -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-center flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paso 4</span>
+                        <h4 class="text-xs font-black text-slate-800 uppercase mt-0.5">Seleccionados</h4>
+                        <p class="text-2xl font-black text-[#0284c7] mt-2">{{ kpis.embudo.seleccionados|default:0 }}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-200/60 text-[11px] font-bold text-[#0284c7]">
+                        {{ kpis.embudo.pct_seleccionados|default:0 }}% calificados
+                    </div>
+                </div>
+
+                <!-- Etapa 5: Contratados -->
+                <div class="bg-emerald-50 rounded-xl p-4 border border-emerald-200 text-center flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Meta</span>
+                        <h4 class="text-xs font-black text-emerald-900 uppercase mt-0.5">Contratados</h4>
+                        <p class="text-2xl font-black text-emerald-700 mt-2">{{ kpis.embudo.contratados|default:0 }}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-emerald-200 text-[11px] font-bold text-emerald-700">
+                        {{ kpis.embudo.pct_contratados|default:0 }}% del total
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. GRÁFICOS ANALÍTICOS (CHART.JS) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Gráfico 1: Desglose por Faenas -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                            <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                                Desglose por Faenas
+                            </h3>
+                            <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                                Postulantes captados vs. Contratados por predio agrícola
+                            </p>
+                        </div>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="chartFaenas"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    Barra naranja: mayor volumen de asignación
+                </div>
+            </div>
+
+            <!-- Gráfico 2: Fuentes y Canales de Captación -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                            <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                                Canales de Captura
+                            </h3>
+                            <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                                Origen de las postulaciones durante la campaña
+                            </p>
+                        </div>
+                    </div>
+                    <div class="relative h-72 w-full flex items-center justify-center">
+                        <canvas id="chartCanales"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    Rendimiento de QR impreso, portal público y carga interna
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. DEMOGRAFÍA Y EDADES -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Demografía: Comunas / Ciudades -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                            <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                                Origen Territorial
+                            </h3>
+                            <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                                Principales comunas de procedencia de los temporeros
+                            </p>
+                        </div>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="chartComunas"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    Datos territoriales para optimización logística de transporte
+                </div>
+            </div>
+
+            <!-- Perfil Etario -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="border-l-4 border-[#FF5500] pl-3 py-0.5">
+                            <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                                Perfil Etario de Postulantes
+                            </h3>
+                            <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                                Distribución por rangos de edad
+                            </p>
+                        </div>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="chartEdades"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    Snapshot demográfico disociado según Ley N° 21.719
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. POSTULANTES VS CANDIDATOS Y RENDIMIENTO POR SOLICITUD -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-50 to-white">
+                <div class="border-l-4 border-[#001E3D] pl-3">
+                    <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                        Candidatos por Solicitud de Dotación
+                    </h3>
+                    <p class="text-xs text-[#FF5500] font-semibold mt-0.5">
+                        Relación de postulantes disponibles, candidatos asignados y avance de contratación
+                    </p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="px-3.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                        <span>Postulantes en Base: <strong class="text-[#001E3D]">{{ kpis.postulantes_vs_candidatos.postulantes_libres|default:0 }}</strong></span>
+                    </div>
+                    <div class="px-3.5 py-1.5 rounded-xl bg-orange-50 border border-orange-200 text-xs font-bold text-orange-800 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#FF5500]"></span>
+                        <span>Candidatos en Proceso: <strong class="text-[#FF5500]">{{ kpis.postulantes_vs_candidatos.candidatos_en_solicitud|default:0 }}</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-extrabold tracking-wider">
+                            <th class="py-3 px-4">Solicitud</th>
+                            <th class="py-3 px-4">Área / Sección</th>
+                            <th class="py-3 px-4">Faena / Planta</th>
+                            <th class="py-3 px-4 text-center">Vacantes</th>
+                            <th class="py-3 px-4 text-center">Candidatos</th>
+                            <th class="py-3 px-4 text-center">Contratados</th>
+                            <th class="py-3 px-4">Avance</th>
+                            <th class="py-3 px-4 text-center">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for s in kpis.solicitudes_detalle %}
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="py-3.5 px-4 font-bold text-slate-800">
+                                <a href="{% url 'reporte_historico_solicitud' s.id %}" class="hover:text-[#FF5500] transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-clipboard-list text-slate-400"></i>
+                                    <span>#{{ s.id }} - {{ s.cargo }}</span>
+                                </a>
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-600">
+                                {{ s.area }}{% if s.seccion %} / {{ s.seccion }}{% endif %}
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-600 font-medium">
+                                {{ s.faena }}
+                            </td>
+                            <td class="py-3.5 px-4 text-center font-bold text-slate-700">
+                                {{ s.solicitados }}
+                            </td>
+                            <td class="py-3.5 px-4 text-center font-bold text-[#0284c7]">
+                                {{ s.candidatos }}
+                            </td>
+                            <td class="py-3.5 px-4 text-center font-bold text-emerald-700">
+                                {{ s.contratados }}
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-24 bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
+                                        <div class="h-2 rounded-full {% if s.cumplimiento >= 100 %}bg-emerald-500{% elif s.cumplimiento > 50 %}bg-sky-500{% else %}bg-[#FF5500]{% endif %}" style="width: {{ s.cumplimiento }}%;"></div>
+                                    </div>
+                                    <span class="font-extrabold text-[11px] text-slate-700">{{ s.cumplimiento }}%</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {% if s.estado == 'Completada' %}bg-emerald-100 text-emerald-800{% elif s.estado == 'Buscando Candidatos' %}bg-blue-100 text-blue-800{% else %}bg-slate-100 text-slate-600{% endif %}">
+                                    {{ s.estado }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="py-6 text-center text-slate-400 italic">
+                                No hay solicitudes de dotación vinculadas a esta temporada.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% endif %}
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: MANTENEDOR DE CAMPAÑAS & LEY 21.719 -->
+    <!-- ========================================================================= -->
+    <div id="secGestion" class="{% if tab_activa != 'gestion' %}hidden{% endif %} space-y-8">
+
+        <!-- CATÁLOGO DE TEMPORADAS -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gradient-to-r from-slate-50 to-white">
+                <div class="border-l-4 border-[#001E3D] pl-3">
+                    <h2 class="text-lg font-black text-[#001E3D] uppercase tracking-wide">Campañas y Temporadas Agrícolas</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Control de fechas, estados operativos y enlaces públicos específicos de postulación.</p>
+                </div>
+                <button type="button" onclick="abrirModalTemporada()" class="px-4 py-2 bg-[#001E3D] hover:bg-[#002852] text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2">
+                    <i class="fa-solid fa-plus text-[#FF5500]"></i> Agregar Temporada
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-extrabold tracking-wider">
+                            <th class="py-3 px-4">Temporada</th>
+                            <th class="py-3 px-4">Período de Ejecución</th>
+                            <th class="py-3 px-4">Estado Operativo</th>
+                            <th class="py-3 px-4 text-center">Faenas Operativas</th>
+                            <th class="py-3 px-4">Vigente Defecto</th>
+                            <th class="py-3 px-4">Enlace Público de Postulación</th>
+                            <th class="py-3 px-4 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for t in temporadas %}
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="py-3.5 px-4 font-bold text-slate-800">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-8 h-8 rounded-lg bg-orange-50 text-[#FF5500] flex items-center justify-center text-sm shrink-0">
+                                        <i class="fa-solid fa-calendar-check"></i>
+                                    </span>
+                                    <div>
+                                        <div class="text-sm font-black text-slate-900">{{ t.nombre }}</div>
+                                        {% if t.fruta %}<div class="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">{{ t.fruta }}</div>{% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-600 font-medium">
+                                <div>{{ t.fecha_inicio|date:"d/m/Y" }} &rarr; {% if t.fecha_fin %}{{ t.fecha_fin|date:"d/m/Y" }}{% else %}<span class="text-emerald-600 font-bold">En desarrollo</span>{% endif %}</div>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold {% if t.estado == 'EN_CURSO' %}bg-emerald-100 text-emerald-800 border border-emerald-300{% elif t.estado == 'PLANIFICADA' %}bg-amber-100 text-amber-800 border border-amber-300{% elif t.estado == 'FINALIZADA' %}bg-slate-200 text-slate-700 border border-slate-300{% else %}bg-slate-100 text-slate-600{% endif %}">
+                                    <span class="w-1.5 h-1.5 rounded-full {% if t.estado == 'EN_CURSO' %}bg-emerald-500{% elif t.estado == 'PLANIFICADA' %}bg-amber-500{% else %}bg-slate-400{% endif %}"></span>
+                                    {{ t.get_estado_display }}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <button type="button" onclick="alternarFaenasTemporada('{{ t.id }}')"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition shadow-sm"
+                                        title="Ver y configurar faenas de {{ t.nombre }}">
+                                        <i class="fa-solid fa-industry text-[11px]"></i>
+                                        <span>{{ t.faenas.count }} Faena{{ t.faenas.count|pluralize }}</span>
+                                        <i class="fa-solid fa-chevron-down text-[10px] ml-0.5 transition-transform duration-200" id="chevronFaenas_{{ t.id }}"></i>
+                                    </button>
+                                    <button type="button" onclick="abrirModalFaena('{{ t.id }}', '{{ t.nombre|escapejs }}')"
+                                        class="p-1 text-[#FF5500] hover:bg-orange-50 rounded-lg transition" title="Agregar Faena a {{ t.nombre }}">
+                                        <i class="fa-solid fa-plus text-xs"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                {% if t.es_vigente_defecto %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100 text-[#FF5500] text-[11px] font-black border border-orange-200">
+                                        <i class="fa-solid fa-star text-[10px]"></i> Sí (Activa)
+                                    </span>
+                                {% else %}
+                                    <form method="POST" class="inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="hacer_vigente_defecto">
+                                        <input type="hidden" name="temporada_id" value="{{ t.id }}">
+                                        <button type="submit" class="text-slate-400 hover:text-slate-700 font-semibold text-[11px] underline">
+                                            Fijar como activa
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <div class="flex items-center gap-2">
+                                    <code class="bg-slate-100 px-2 py-0.5 rounded text-[11px] text-slate-700 font-mono select-all">/postular/</code>
+                                    <button type="button" onclick="copiarEnlacePostulacion('{{ t.slug }}')" class="p-1 text-slate-400 hover:text-slate-700 transition" title="Copiar enlace de postulación">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-4 text-right">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <button type="button" onclick="editarTemporada('{{ t.id }}', '{{ t.nombre|escapejs }}', '{{ t.fecha_inicio|date:'Y-m-d' }}', '{{ t.fecha_fin|date:'Y-m-d'|default:'' }}', '{{ t.estado }}', {{ t.es_vigente_defecto|yesno:'true,false' }}, '{{ t.descripcion|escapejs }}')" class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition" title="Editar Temporada">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    {% if t.estado != 'FINALIZADA' %}
+                                    <button type="button" onclick="abrirModalFinalizar('{{ t.id }}', '{{ t.nombre|escapejs }}')" class="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition" title="Finalizar Temporada">
+                                        <i class="fa-solid fa-flag-checkered"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- SUB-FILA EXPANDIBLE: FAENAS DE ESTA TEMPORADA -->
+                        <tr id="filaFaenas_{{ t.id }}" class="hidden bg-slate-50/70 border-b border-slate-200">
+                            <td colspan="7" class="p-4 sm:p-5">
+                                <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-4 space-y-3">
+                                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-6 h-6 rounded-lg bg-orange-100 text-[#FF5500] flex items-center justify-center text-xs font-black">
+                                                <i class="fa-solid fa-industry"></i>
+                                            </span>
+                                            <h4 class="text-xs font-black uppercase text-slate-800 tracking-wider">
+                                                Faenas Operativas de {{ t.nombre }}
+                                            </h4>
+                                            <span class="text-[11px] text-slate-400 font-semibold">({{ t.faenas.count }} registrada{{ t.faenas.count|pluralize }})</span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" onclick="abrirModalFaena('{{ t.id }}', '{{ t.nombre|escapejs }}')"
+                                                class="px-3 py-1.5 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center gap-1.5">
+                                                <i class="fa-solid fa-plus text-[10px]"></i> Nueva Faena
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {% if t.faenas.all %}
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-left text-xs">
+                                            <thead>
+                                                <tr class="text-slate-400 uppercase font-black text-[10px] border-b border-slate-100">
+                                                    <th class="py-2 px-3">Orden</th>
+                                                    <th class="py-2 px-3">Código</th>
+                                                    <th class="py-2 px-3">Nombre Faena / Planta</th>
+                                                    <th class="py-2 px-3">Descripción</th>
+                                                    <th class="py-2 px-3 text-center">Estado</th>
+                                                    <th class="py-2 px-3 text-right">Acciones</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-100">
+                                                {% for f in t.faenas.all %}
+                                                <tr class="hover:bg-slate-50/60 transition">
+                                                    <td class="py-2.5 px-3 font-bold text-slate-400 text-xs">#{{ f.orden }}</td>
+                                                    <td class="py-2.5 px-3 font-mono font-bold text-indigo-700 text-xs">{{ f.codigo|default:"-" }}</td>
+                                                    <td class="py-2.5 px-3 font-black text-slate-900 text-xs">{{ f.nombre }}</td>
+                                                    <td class="py-2.5 px-3 text-slate-500 text-xs">{{ f.descripcion|default:"-" }}</td>
+                                                    <td class="py-2.5 px-3 text-center">
+                                                        <form method="POST" action="{% url 'configuracion_temporadas' %}" class="inline">
+                                                            {% csrf_token %}
+                                                            <input type="hidden" name="action" value="toggle_faena">
+                                                            <input type="hidden" name="faena_id" value="{{ f.id }}">
+                                                            <button type="submit"
+                                                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold transition {% if f.activo %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200{% else %}bg-slate-100 text-slate-500 hover:bg-slate-200{% endif %}"
+                                                                title="Clic para alternar estado activo/inactivo">
+                                                                <span class="w-1.5 h-1.5 rounded-full {% if f.activo %}bg-emerald-500{% else %}bg-slate-400{% endif %}"></span>
+                                                                {{ f.activo|yesno:"Activa,Inactiva" }}
+                                                            </button>
+                                                        </form>
+                                                    </td>
+                                                    <td class="py-2.5 px-3 text-right">
+                                                        <div class="flex items-center justify-end gap-1.5">
+                                                            <button type="button"
+                                                                onclick="abrirModalFaena('{{ t.id }}', '{{ t.nombre|escapejs }}', '{{ f.id }}', '{{ f.nombre|escapejs }}', '{{ f.codigo|default:''|escapejs }}', '{{ f.descripcion|default:''|escapejs }}', {{ f.orden }}, {{ f.activo|yesno:'true,false' }})"
+                                                                class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition" title="Editar Faena">
+                                                                <i class="fa-solid fa-pen text-xs"></i>
+                                                            </button>
+                                                            <button type="button"
+                                                                onclick="abrirModalEliminarFaena('{{ f.id }}', '{{ f.nombre|escapejs }}')"
+                                                                class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition" title="Eliminar Faena">
+                                                                <i class="fa-solid fa-trash-can text-xs"></i>
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    {% else %}
+                                    <div class="py-6 text-center text-slate-400 text-xs">
+                                        <i class="fa-solid fa-industry text-2xl text-slate-300 mb-2 block"></i>
+                                        Esta temporada aún no tiene faenas configuradas.
+                                        <button type="button" onclick="abrirModalFaena('{{ t.id }}', '{{ t.nombre|escapejs }}')" class="block mx-auto mt-2 text-[#FF5500] font-bold hover:underline">
+                                            + Agregar primera faena a esta temporada
+                                        </button>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="p-8 text-center text-slate-400">
+                                No se encontraron temporadas creadas.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: CUMPLIMIENTO LEY N° 21.719 DE PROTECCIÓN DE DATOS PERSONALES -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-start gap-4 mb-6">
+                <div class="w-12 h-12 rounded-2xl bg-[#001E3D] text-white flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-shield-halved text-[#FF5500]"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide">
+                        Políticas de Ciclo de Vida y Anonimización (Ley N° 21.719)
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed max-w-3xl">
+                        Conforme a la legislación vigente de Protección de Datos Personales, los antecedentes de postulantes no contratados no deben retenerse indefinidamente. Se establece un plazo límite tras el cual sus identificadores personales se disocian irreversiblemente. Los colaboradores contratados/finiquitados se conservan por 5 años según la normativa laboral chilena.
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-4 border-t border-slate-100">
+                <!-- Formulario de Configuración de Plazos -->
+                <form method="POST" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="guardar_configuracion">
+
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+                            Plazo de Retención para Postulantes No Contratados (Días)
+                        </label>
+                        <p class="text-[11px] text-slate-500 mb-2">
+                            Al expirar este plazo desde la fecha de postulación, los datos personales serán candidatos para anonimización automática.
+                        </p>
+                        <input type="number" name="dias_retencion_postulantes" value="{{ config_gral.dias_retencion_postulantes }}" min="30" max="730" required class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-bold text-slate-800">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+                            Retención de Colaboradores Contratados (Años)
+                        </label>
+                        <p class="text-[11px] text-slate-500 mb-2">
+                            Plazo de conservación legal de antecedentes de trabajadores contratados (prescripción laboral y tributaria).
+                        </p>
+                        <input type="number" name="anos_retencion_colaboradores" value="{{ config_gral.anos_retencion_colaboradores }}" min="1" max="20" required class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-bold text-slate-800">
+                    </div>
+
+                    <div class="pt-2">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" name="anonimizar_al_finalizar_temporada" {% if config_gral.anonimizar_al_finalizar_temporada %}checked{% endif %} class="mt-0.5 rounded text-[#FF5500] focus:ring-[#FF5500]">
+                            <div>
+                                <span class="text-xs font-extrabold text-slate-800 block">
+                                    Anonimizar automáticamente al dar por Finalizada una Temporada
+                                </span>
+                                <span class="text-[11px] text-slate-500 block mt-0.5">
+                                    Disocia a todos los postulantes no seleccionados de la temporada inmediatamente al cerrarla, conservando 100% las métricas.
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="pt-3">
+                        <button type="submit" class="px-5 py-2.5 bg-[#001E3D] hover:bg-[#002852] text-white text-xs font-bold rounded-xl shadow transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> Guardar Políticas de Retención
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Panel Interactivo de Anonimización (Simulación y Ejecución) -->
+                <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-user-slash text-[#FF5500]"></i>
+                                <span>Ejecutar Purga de Datos (Ley N° 21.719)</span>
+                            </h4>
+                            <span class="text-[10px] px-2 py-0.5 font-extrabold rounded-full bg-slate-200 text-slate-700">
+                                Módulo Seguro
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                            Evalúa o ejecuta la disociación sobre candidatos no contratados. Las fotos en disco serán eliminadas y los campos identificadores (RUT, teléfono, nombres) serán sustituidos por códigos hash legales irreversibles.
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Filtrar por Temporada:</label>
+                                <select id="selectFiltroAnonimizar" class="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none font-medium">
+                                    <option value="">-- Todas las temporadas --</option>
+                                    {% for t in temporadas %}
+                                    <option value="{{ t.id }}">{{ t.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Días Mínimos de Antigüedad:</label>
+                                <input type="number" id="inputDiasAnonimizar" placeholder="Ej: {{ config_gral.dias_retencion_postulantes }}" value="{{ config_gral.dias_retencion_postulantes }}" class="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none font-bold">
+                            </div>
+                        </div>
+
+                        <!-- Resultado de la acción AJAX -->
+                        <div id="resultadoLegalPanel" class="hidden mt-4 p-4 rounded-xl border text-xs leading-relaxed"></div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 pt-4 mt-4 border-t border-slate-200">
+                        <button type="button" onclick="ejecutarAccionLegal(true)" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-300 shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-eye text-sky-600"></i> Simular (Dry Run)
+                        </button>
+                        <button type="button" onclick="ejecutarAccionLegal(false)" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-trash-can"></i> Ejecutar Purga Real
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: FAENAS OPERATIVAS POR TEMPORADA -->
+    <!-- ========================================================================= -->
+    <div id="secFaenas" class="{% if tab_activa != 'faenas' %}hidden{% endif %} space-y-6">
+
+        <!-- CABECERA Y ACCIONES DE FAENAS -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="border-l-4 border-[#001E3D] pl-3">
+                <h2 class="text-lg font-black text-[#001E3D] uppercase tracking-wide">Faenas Operativas</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Gestión de faenas y centros de operación por campaña agrícola.</p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
+                {% if temporadas|length > 1 %}
+                <button type="button" onclick="abrirModalCopiarFaenas()" class="flex-1 sm:flex-initial px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition">
+                    Clonar Faenas
+                </button>
+                {% endif %}
+                <button type="button" onclick="abrirModalFaena('{{ temporada_faena_seleccionada.id }}', '{{ temporada_faena_seleccionada.nombre|escapejs }}')" class="flex-1 sm:flex-initial px-4 py-2 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    <span>Nueva Faena</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- SELECTOR DE TEMPORADA Y MÉTRICAS -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-600 shrink-0">
+                        Campaña:
+                    </label>
+                    <form method="GET" action="{% url 'configuracion_temporadas' %}" class="inline-flex items-center gap-2">
+                        <input type="hidden" name="tab" value="faenas">
+                        <select name="temporada_faena" onchange="this.form.submit()" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none text-slate-800 transition">
+                            {% for t in temporadas %}
+                            <option value="{{ t.id }}" {% if temporada_faena_seleccionada.id == t.id %}selected{% endif %}>
+                                {{ t.nombre }}{% if t.fruta %} ({{ t.fruta }}){% endif %} &mdash; {{ t.get_estado_display }}{% if t.es_vigente_defecto %} [VIGENTE]{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                    <span>Estado:</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {% if temporada_faena_seleccionada.estado == 'EN_CURSO' %}bg-emerald-100 text-emerald-800{% elif temporada_faena_seleccionada.estado == 'PLANIFICADA' %}bg-sky-100 text-sky-800{% else %}bg-slate-100 text-slate-600{% endif %}">
+                        {{ temporada_faena_seleccionada.get_estado_display }}
+                    </span>
+                    {% if temporada_faena_seleccionada.es_vigente_defecto %}
+                    <span class="px-2 py-0.5 rounded-full bg-orange-100 text-[#FF5500] text-[10px] font-black uppercase border border-orange-200">
+                        Por Defecto
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- TARJETAS DE RESUMEN DE LA TEMPORADA SELECCIONADA -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                    <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Faenas</p>
+                    <p class="text-2xl font-black text-[#001E3D] mt-1">{{ faenas_listado|length }}</p>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                    <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Faenas Activas</p>
+                    <p class="text-2xl font-black text-emerald-700 mt-1">{{ faenas_activas_count }}</p>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                    <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Faenas Inactivas</p>
+                    <p class="text-2xl font-black text-slate-400 mt-1">{{ faenas_inactivas_count }}</p>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                    <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Solicitudes Vinculadas</p>
+                    <p class="text-2xl font-black text-[#0284c7] mt-1">{{ total_solicitudes_faenas }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLA PRINCIPAL DE FAENAS -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#FF5500]"></span>
+                    <h4 class="text-xs font-black uppercase tracking-wider text-slate-800">
+                        Catálogo de Faenas &mdash; {{ temporada_faena_seleccionada.nombre }}
+                    </h4>
+                </div>
+                <span class="text-xs text-slate-400 font-semibold">{{ faenas_listado|length }} faena{{ faenas_listado|length|pluralize }} configurada{{ faenas_listado|length|pluralize }}</span>
+            </div>
+
+            {% if faenas_listado %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-100 text-slate-500 uppercase font-black text-[10px] tracking-wider">
+                        <tr>
+                            <th class="py-3 px-4 w-16 text-center">Orden</th>
+                            <th class="py-3 px-4 w-28">Código</th>
+                            <th class="py-3 px-4">Nombre Faena / Planta</th>
+                            <th class="py-3 px-4">Descripción / Ubicación</th>
+                            <th class="py-3 px-4 text-center">Solicitudes</th>
+                            <th class="py-3 px-4 text-center w-28">Estado</th>
+                            <th class="py-3 px-4 text-right w-28">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for f in faenas_listado %}
+                        <tr class="hover:bg-slate-50/70 transition">
+                            <td class="py-3 px-4 text-center font-bold text-slate-400">#{{ f.orden }}</td>
+                            <td class="py-3 px-4">
+                                <span class="font-mono font-bold text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md border border-indigo-100">
+                                    {{ f.codigo|default:"-" }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="font-bold text-slate-900 text-xs">{{ f.nombre }}</span>
+                            </td>
+                            <td class="py-3 px-4 text-slate-500 text-xs">{{ f.descripcion|default:"-" }}</td>
+                            <td class="py-3 px-4 text-center">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {% if f.total_solicitudes > 0 %}bg-sky-50 text-sky-700 border border-sky-200{% else %}bg-slate-50 text-slate-400{% endif %}">
+                                    {{ f.total_solicitudes }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                <form method="POST" action="{% url 'configuracion_temporadas' %}" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_faena">
+                                    <input type="hidden" name="faena_id" value="{{ f.id }}">
+                                    <input type="hidden" name="tab_origen" value="faenas">
+                                    <button type="submit"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition {% if f.activo %}bg-emerald-100 text-emerald-800 hover:bg-emerald-200{% else %}bg-slate-100 text-slate-500 hover:bg-slate-200{% endif %}"
+                                        title="Clic para alternar estado activo/inactivo">
+                                        <span class="w-1.5 h-1.5 rounded-full {% if f.activo %}bg-emerald-500{% else %}bg-slate-400{% endif %}"></span>
+                                        {{ f.activo|yesno:"Activa,Inactiva" }}
+                                    </button>
+                                </form>
+                            </td>
+                            <td class="py-3 px-4 text-right">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <button type="button"
+                                        onclick="abrirModalFaena('{{ temporada_faena_seleccionada.id }}', '{{ temporada_faena_seleccionada.nombre|escapejs }}', '{{ f.id }}', '{{ f.nombre|escapejs }}', '{{ f.codigo|default:''|escapejs }}', '{{ f.descripcion|default:''|escapejs }}', '{{ f.orden }}', {{ f.activo|yesno:'true,false' }})"
+                                        class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition" title="Editar Faena">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    <button type="button"
+                                        onclick="abrirModalEliminarFaena('{{ f.id }}', '{{ f.nombre|escapejs }}', {{ f.total_solicitudes }})"
+                                        class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition" title="Eliminar Faena">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <!-- ESTADO VACÍO CUANDO NO HAY FAENAS EN LA TEMPORADA -->
+            <div class="p-12 text-center">
+                <h4 class="text-sm font-bold text-slate-900 mb-1">Sin faenas registradas para esta campaña</h4>
+                <p class="text-xs text-slate-500 mb-5 max-w-md mx-auto">
+                    Esta campaña no cuenta con faenas operativas configuradas. Agrega una nueva faena o clona las faenas desde otra temporada existente.
+                </p>
+                <div class="flex items-center justify-center gap-3">
+                    {% if temporadas|length > 1 %}
+                    <button type="button" onclick="abrirModalCopiarFaenas()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                        Clonar Faenas
+                    </button>
+                    {% endif %}
+                    <button type="button" onclick="abrirModalFaena('{{ temporada_faena_seleccionada.id }}', '{{ temporada_faena_seleccionada.nombre|escapejs }}')" class="px-4 py-2 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span>Nueva Faena</span>
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 1: CREAR / EDITAR TEMPORADA -->
+    <!-- ========================================================================= -->
+    <div id="modalTemporada" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 relative">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                <h3 id="modalTemporadaTitulo" class="text-base font-black text-slate-900 uppercase tracking-wide">
+                    Nueva Temporada
+                </h3>
+                <button type="button" onclick="cerrarModalTemporada()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form method="POST" action="{% url 'configuracion_temporadas' %}" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="guardar_temporada">
+                <input type="hidden" name="temporada_id" id="inputTemporadaId" value="">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre de la Temporada *</label>
+                    <input type="text" name="nombre" id="inputNombreTemp" required placeholder="Ej: Cerezas 2026 - 2027" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-bold">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha Inicio *</label>
+                        <input type="date" name="fecha_inicio" id="inputFechaInicioTemp" required class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha Fin (Opcional)</label>
+                        <input type="date" name="fecha_fin" id="inputFechaFinTemp" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-medium">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Estado Operativo</label>
+                    <select name="estado" id="selectEstadoTemp" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-semibold">
+                        <option value="PLANIFICADA">Planificada / Convocatoria</option>
+                        <option value="EN_CURSO" selected>En Curso / Cosecha Activa</option>
+                        <option value="FINALIZADA">Finalizada / Cierre de Temporada</option>
+                    </select>
+                </div>
+
+                <div class="pt-1">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="es_vigente_defecto" id="checkVigenteDefecto" class="rounded text-[#FF5500] focus:ring-[#FF5500]">
+                        <span class="text-xs font-bold text-slate-700">Fijar como Temporada Vigente por Defecto</span>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Notas u Observaciones</label>
+                    <textarea name="descripcion" id="textareaDescTemp" rows="2" placeholder="Detalles operativos de la temporada..." class="w-full p-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none"></textarea>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="cerrarModalTemporada()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-xl shadow transition">
+                        Guardar Temporada
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 2: CONFIRMAR FINALIZACIÓN DE TEMPORADA -->
+    <!-- ========================================================================= -->
+    <div id="modalFinalizar" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xl mx-auto mb-3">
+                    <i class="fa-solid fa-flag-checkered"></i>
+                </div>
+                <h3 class="text-base font-black text-slate-900">¿Finalizar Temporada?</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Marcar la temporada <strong id="lblTemporadaFinalizar" class="text-slate-800"></strong> como FINALIZADA concluirá las operaciones activas.
+                    {% if config_gral.anonimizar_al_finalizar_temporada %}
+                    <span class="block text-rose-600 font-bold mt-1">
+                        Aviso: Los postulantes no contratados serán anonimizados de forma irreversible según la política configurada.
+                    </span>
+                    {% endif %}
+                </p>
+            </div>
+
+            <form method="POST" action="{% url 'configuracion_temporadas' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="finalizar_temporada">
+                <input type="hidden" name="temporada_id" id="inputFinalizarTempId" value="">
+
+                <div class="flex items-center justify-center gap-3 mt-5">
+                    <button type="button" onclick="cerrarModalFinalizar()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-[#001E3D] hover:bg-[#002852] text-white text-xs font-bold rounded-xl shadow transition">
+                        Sí, Finalizar Temporada
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 3: AGREGAR / EDITAR FAENA PARA UNA TEMPORADA -->
+    <!-- ========================================================================= -->
+    <div id="modalFaena" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-orange-100 text-[#FF5500] flex items-center justify-center text-sm font-bold">
+                        <i class="fa-solid fa-industry"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-base font-black text-slate-900" id="lblModalFaenaTitulo">Nueva Faena</h3>
+                        <p class="text-xs text-slate-400 font-semibold" id="lblModalFaenaTemporada"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="cerrarModalFaena()" class="text-slate-400 hover:text-slate-700 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form method="POST" action="{% url 'configuracion_temporadas' %}" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="guardar_faena">
+                <input type="hidden" name="tab_origen" id="inputFaenaTabOrigen" value="faenas">
+                <input type="hidden" name="faena_id" id="inputFaenaId" value="">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Campaña / Temporada Asociada *</label>
+                    <select name="temporada_id" id="inputFaenaTempId" required class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-bold">
+                        {% for t in temporadas %}
+                        <option value="{{ t.id }}" {% if temporada_faena_seleccionada.id == t.id %}selected{% endif %}>
+                            {{ t.nombre }}{% if t.fruta %} ({{ t.fruta }}){% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre de la Faena / Planta *</label>
+                    <input type="text" name="nombre" id="inputFaenaNombre" required placeholder="Ej: PACKING CENTRAL o MANTENCIÓN" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-bold">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Código (Opcional)</label>
+                        <input type="text" name="codigo" id="inputFaenaCodigo" placeholder="Ej: PC" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Orden Visual</label>
+                        <input type="number" name="orden" id="inputFaenaOrden" value="0" min="0" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-medium">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Descripción / Ubicación (Opcional)</label>
+                    <textarea name="descripcion" id="textareaFaenaDesc" rows="2" placeholder="Ubicación física o detalles de la faena..." class="w-full p-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none"></textarea>
+                </div>
+
+                <div class="pt-1">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="activo" id="checkFaenaActivo" checked class="rounded text-[#FF5500] focus:ring-[#FF5500]">
+                        <span class="text-xs font-bold text-slate-700">Faena Activa para Nuevas Solicitudes</span>
+                    </label>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="cerrarModalFaena()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-xl shadow transition">
+                        Guardar Faena
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 4: CONFIRMAR ELIMINACIÓN DE FAENA -->
+    <!-- ========================================================================= -->
+    <div id="modalEliminarFaena" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl mx-auto mb-3">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-base font-black text-slate-900">¿Eliminar Faena?</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                    ¿Estás seguro de que deseas eliminar la faena <strong id="lblFaenaEliminar" class="text-slate-800"></strong> de esta temporada?
+                    <span class="block text-slate-400 mt-1">Si la faena posee solicitudes de dotación asociadas, el sistema impedirá su eliminación para resguardar la integridad histórica.</span>
+                </p>
+            </div>
+
+            <form method="POST" action="{% url 'configuracion_temporadas' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="eliminar_faena">
+                <input type="hidden" name="faena_id" id="inputEliminarFaenaId" value="">
+
+                <div class="flex items-center justify-center gap-3 mt-5">
+                    <button type="button" onclick="cerrarModalEliminarFaena()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow transition">
+                        Sí, Eliminar Faena
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- ========================================================================= -->
+    <!-- MODAL 5: CLONAR / COPIAR FAENAS ENTRE TEMPORADAS -->
+    <!-- ========================================================================= -->
+    <div id="modalCopiarFaenas" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-orange-100 text-[#FF5500] flex items-center justify-center text-sm font-bold">
+                        <i class="fa-solid fa-clone"></i>
+                    </span>
+                    <h3 class="text-base font-black text-slate-900 uppercase tracking-wide">Clonar Faenas</h3>
+                </div>
+                <button type="button" onclick="cerrarModalCopiarFaenas()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form method="POST" action="{% url 'configuracion_temporadas' %}" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="copiar_faenas">
+                <input type="hidden" name="tab_origen" value="faenas">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Copiar desde Campaña Origen *</label>
+                    <select name="temporada_origen_id" required class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-bold">
+                        {% for t in temporadas %}
+                        <option value="{{ t.id }}" {% if temporada_faena_seleccionada.id != t.id %}selected{% endif %}>
+                            {{ t.nombre }} ({{ t.faenas.count }} faena{{ t.faenas.count|pluralize }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Campaña Destino *</label>
+                    <select name="temporada_destino_id" required class="w-full p-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-[#FF5500] outline-none font-bold">
+                        {% for t in temporadas %}
+                        <option value="{{ t.id }}" {% if temporada_faena_seleccionada.id == t.id %}selected{% endif %}>
+                            {{ t.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <p class="text-xs text-slate-500 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    Se duplicarán las faenas activas de la campaña origen hacia la campaña destino. Las faenas que ya existan con el mismo nombre serán omitidas para evitar duplicados.
+                </p>
+
+                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="cerrarModalCopiarFaenas()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-xl shadow transition">
+                        Copiar Faenas
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+{{ kpis_json|json_script:"kpis-data" }}
+{% if comparativa_json %}
+{{ comparativa_json|json_script:"comparativa-data" }}
+{% endif %}
+
+<!-- CHART.JS LOCAL + DATALABELS PLUGIN -->
+<script src="{% static 'core/vendor/chart/chart.umd.min.js' %}"></script>
+<script src="{% static 'core/vendor/chart/chartjs-plugin-datalabels.min.js' %}"></script>
+<script>
+    if (window.Chart && window.ChartDataLabels) {
+        try {
+            Chart.register(ChartDataLabels);
+        } catch (e) {
+            console.warn('No se pudo registrar ChartDataLabels:', e);
+        }
+    }
+
+    let chartsInstancias = {};
+
+    const COLOR_NAVY = '#001E3D';
+    const COLOR_ORANGE = '#FF5500';
+    const COLOR_SKY = '#0284c7';
+    const COLOR_EMERALD = '#10B981';
+    const COLOR_SLATE = '#64748B';
+    const PALETA_CIRCULAR = ['#001E3D', '#FF5500', '#0284c7', '#10B981', '#64748B', '#f59e0b'];
+
+    const TABS_ORDEN = ['kpis', 'gestion', 'faenas'];
+
+    function cambiarTabTemporada(tab) {
+        const secKpis = document.getElementById('secKpis');
+        const secGestion = document.getElementById('secGestion');
+        const secFaenas = document.getElementById('secFaenas');
+        const btnKpis = document.getElementById('tabBtnKpis');
+        const btnGestion = document.getElementById('tabBtnGestion');
+        const btnFaenas = document.getElementById('tabBtnFaenas');
+
+        const activeClasses = "tab-btn px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 border-[#FF5500] text-[#001E3D]";
+        const inactiveClasses = "tab-btn px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-700";
+
+        if (secKpis) secKpis.classList.add('hidden');
+        if (secGestion) secGestion.classList.add('hidden');
+        if (secFaenas) secFaenas.classList.add('hidden');
+
+        if (btnKpis) btnKpis.className = inactiveClasses;
+        if (btnGestion) btnGestion.className = inactiveClasses;
+        if (btnFaenas) btnFaenas.className = inactiveClasses;
+
+        let contenedorActivo = null;
+        if (tab === 'gestion') {
+            if (secGestion) secGestion.classList.remove('hidden');
+            if (btnGestion) btnGestion.className = activeClasses;
+            contenedorActivo = secGestion;
+        } else if (tab === 'faenas') {
+            if (secFaenas) secFaenas.classList.remove('hidden');
+            if (btnFaenas) btnFaenas.className = activeClasses;
+            contenedorActivo = secFaenas;
+        } else {
+            if (secKpis) secKpis.classList.remove('hidden');
+            if (btnKpis) btnKpis.className = activeClasses;
+            contenedorActivo = secKpis;
+        }
+
+        const url = new URL(window.location);
+        url.searchParams.set('tab', tab);
+        window.history.replaceState({}, '', url);
+
+        // Posicionar cursor en el primer input interactivo de la pantalla
+        if (contenedorActivo) {
+            const primerInput = contenedorActivo.querySelector('input:not([type="hidden"]), select, textarea');
+            if (primerInput) primerInput.focus();
+        }
+    }
+
+    // Navegación por pestañas mediante teclado F1 / F2
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'F1' || e.key === 'F2') {
+            e.preventDefault();
+            const url = new URL(window.location);
+            const currentTab = url.searchParams.get('tab') || 'kpis';
+            let idx = TABS_ORDEN.indexOf(currentTab);
+            if (idx === -1) idx = 0;
+
+            if (e.key === 'F1') {
+                idx = (idx - 1 + TABS_ORDEN.length) % TABS_ORDEN.length;
+            } else if (e.key === 'F2') {
+                idx = (idx + 1) % TABS_ORDEN.length;
+            }
+            cambiarTabTemporada(TABS_ORDEN[idx]);
+        }
+    });
+
+    function iniciarDashboardTemporadaCore() {
+        const scriptKpis = document.getElementById('kpis-data');
+        const scriptComp = document.getElementById('comparativa-data');
+
+        let datosKpis = null;
+        let datosComp = null;
+        try {
+            datosKpis = scriptKpis && scriptKpis.textContent ? JSON.parse(scriptKpis.textContent) : null;
+        } catch (e) {
+            console.error('Error parseando kpis-data:', e);
+        }
+        try {
+            datosComp = scriptComp && scriptComp.textContent ? JSON.parse(scriptComp.textContent) : null;
+        } catch (e) {
+            console.error('Error parseando comparativa-data:', e);
+        }
+
+        if (window.Chart && datosKpis && Object.keys(datosKpis).length > 0) {
+            renderizarGraficos(datosKpis, datosComp);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciarDashboardTemporadaCore);
+    } else {
+        iniciarDashboardTemporadaCore();
+    }
+
+    function renderizarGraficos(datos, datosComp) {
+        destruirGraficosPrevios();
+
+        // 1. Gráfico Faenas
+        const ctxFaenas = document.getElementById('chartFaenas');
+        if (ctxFaenas && datos.faenas) {
+            const labels = datos.faenas.map(f => f.nombre);
+            const dataPostulantes = datos.faenas.map(f => f.postulantes);
+            const dataContratados = datos.faenas.map(f => f.contratados);
+
+            const maxPostulantes = Math.max(...dataPostulantes, 0);
+            const backgroundColores = dataPostulantes.map(v => (v === maxPostulantes && v > 0) ? COLOR_ORANGE : COLOR_NAVY);
+
+            chartsInstancias['chartFaenas'] = new Chart(ctxFaenas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Postulantes',
+                            data: dataPostulantes,
+                            backgroundColor: backgroundColores,
+                            borderRadius: 6,
+                        },
+                        {
+                            label: 'Contratados',
+                            data: dataContratados,
+                            backgroundColor: COLOR_EMERALD,
+                            borderRadius: 6,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { size: 11, weight: 'bold' } } },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            color: COLOR_NAVY,
+                            font: { weight: 'bold', size: 10 },
+                            formatter: (v) => v > 0 ? v : ''
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { font: { size: 10, weight: '600' } } }
+                    }
+                }
+            });
+        }
+
+        // 2. Gráfico Canales
+        const ctxCanales = document.getElementById('chartCanales');
+        if (ctxCanales && datos.canales) {
+            const labels = datos.canales.map(c => c.canal);
+            const dataValores = datos.canales.map(c => c.total);
+
+            chartsInstancias['chartCanales'] = new Chart(ctxCanales, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValores,
+                        backgroundColor: PALETA_CIRCULAR,
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { size: 11, weight: '600' } } },
+                        datalabels: {
+                            color: '#ffffff',
+                            font: { weight: 'bold', size: 11 },
+                            formatter: (v, ctx) => {
+                                const sum = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                if (!sum) return '';
+                                const pct = Math.round((v / sum) * 100);
+                                return pct > 5 ? `${pct}%` : '';
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. Gráfico Comunas
+        const ctxComunas = document.getElementById('chartComunas');
+        if (ctxComunas && datos.demografia && datos.demografia.comunas) {
+            const labels = datos.demografia.comunas.map(c => c.comuna);
+            const valores = datos.demografia.comunas.map(c => c.total);
+            const maxVal = Math.max(...valores, 0);
+            const bgColores = valores.map(v => (v === maxVal && v > 0) ? COLOR_ORANGE : COLOR_NAVY);
+
+            chartsInstancias['chartComunas'] = new Chart(ctxComunas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Postulantes',
+                        data: valores,
+                        backgroundColor: bgColores,
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            color: COLOR_NAVY,
+                            font: { weight: 'bold', size: 10 },
+                            formatter: (v) => v > 0 ? v : ''
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { font: { size: 10, weight: '600' } } }
+                    }
+                }
+            });
+        }
+
+        // 4. Gráfico Edades
+        const ctxEdades = document.getElementById('chartEdades');
+        if (ctxEdades && datos.demografia && datos.demografia.edades) {
+            const labels = Object.keys(datos.demografia.edades);
+            const valores = Object.values(datos.demografia.edades);
+            const maxVal = Math.max(...valores, 0);
+            const bgColores = valores.map(v => (v === maxVal && v > 0) ? COLOR_ORANGE : COLOR_NAVY);
+
+            chartsInstancias['chartEdades'] = new Chart(ctxEdades, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Postulantes',
+                        data: valores,
+                        backgroundColor: bgColores,
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            color: COLOR_NAVY,
+                            font: { weight: 'bold', size: 10 },
+                            formatter: (v) => v > 0 ? v : ''
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { font: { size: 10, weight: '600' } } }
+                    }
+                }
+            });
+        }
+    }
+
+    function destruirGraficosPrevios() {
+        Object.keys(chartsInstancias).forEach(k => {
+            if (chartsInstancias[k]) {
+                chartsInstancias[k].destroy();
+            }
+        });
+        chartsInstancias = {};
+    }
+
+    function abrirModalTemporada() {
+        document.getElementById('modalTemporadaTitulo').innerText = 'Nueva Temporada';
+        document.getElementById('inputTemporadaId').value = '';
+        document.getElementById('inputNombreTemp').value = '';
+        document.getElementById('inputFechaInicioTemp').value = new Date().toISOString().split('T')[0];
+        document.getElementById('inputFechaFinTemp').value = '';
+        document.getElementById('selectEstadoTemp').value = 'EN_CURSO';
+        document.getElementById('checkVigenteDefecto').checked = false;
+        document.getElementById('textareaDescTemp').value = '';
+        document.getElementById('modalTemporada').classList.remove('hidden');
+    }
+
+    function editarTemporada(id, nombre, fInicio, fFin, estado, esVigente, desc) {
+        document.getElementById('modalTemporadaTitulo').innerText = `Editar Temporada: ${nombre}`;
+        document.getElementById('inputTemporadaId').value = id;
+        document.getElementById('inputNombreTemp').value = nombre;
+        document.getElementById('inputFechaInicioTemp').value = fInicio;
+        document.getElementById('inputFechaFinTemp').value = fFin || '';
+        document.getElementById('selectEstadoTemp').value = estado;
+        document.getElementById('checkVigenteDefecto').checked = esVigente;
+        document.getElementById('textareaDescTemp').value = desc || '';
+        document.getElementById('modalTemporada').classList.remove('hidden');
+    }
+
+    function cerrarModalTemporada() {
+        document.getElementById('modalTemporada').classList.add('hidden');
+    }
+
+    function abrirModalFinalizar(id, nombre) {
+        document.getElementById('inputFinalizarTempId').value = id;
+        document.getElementById('lblTemporadaFinalizar').innerText = nombre;
+        document.getElementById('modalFinalizar').classList.remove('hidden');
+    }
+
+    function cerrarModalFinalizar() {
+        document.getElementById('modalFinalizar').classList.add('hidden');
+    }
+
+    function alternarFaenasTemporada(tempId) {
+        const fila = document.getElementById('filaFaenas_' + tempId);
+        const chevron = document.getElementById('chevronFaenas_' + tempId);
+        if (!fila) return;
+        if (fila.classList.contains('hidden')) {
+            fila.classList.remove('hidden');
+            if (chevron) chevron.style.transform = 'rotate(180deg)';
+        } else {
+            fila.classList.add('hidden');
+            if (chevron) chevron.style.transform = 'rotate(0deg)';
+        }
+    }
+
+    function abrirModalFaena(tempId, tempNombre, faenaId, nombre, codigo, desc, orden, activo) {
+        const modal = document.getElementById('modalFaena');
+        const inputTempId = document.getElementById('inputFaenaTempId');
+        const inputFaenaId = document.getElementById('inputFaenaId');
+        const lblTitulo = document.getElementById('lblModalFaenaTitulo');
+        const lblTemp = document.getElementById('lblModalFaenaTemporada');
+        const inputNombre = document.getElementById('inputFaenaNombre');
+        const inputCodigo = document.getElementById('inputFaenaCodigo');
+        const textareaDesc = document.getElementById('textareaFaenaDesc');
+        const inputOrden = document.getElementById('inputFaenaOrden');
+        const checkActivo = document.getElementById('checkFaenaActivo');
+
+        inputTempId.value = tempId || '';
+        inputFaenaId.value = faenaId || '';
+        lblTemp.textContent = 'Temporada: ' + (tempNombre || '');
+
+        if (faenaId) {
+            lblTitulo.textContent = 'Editar Faena';
+            inputNombre.value = nombre || '';
+            inputCodigo.value = codigo || '';
+            textareaDesc.value = desc || '';
+            inputOrden.value = orden || 0;
+            checkActivo.checked = (activo === true || activo === 'true');
+        } else {
+            lblTitulo.textContent = 'Nueva Faena';
+            inputNombre.value = '';
+            inputCodigo.value = '';
+            textareaDesc.value = '';
+            inputOrden.value = 0;
+            checkActivo.checked = true;
+        }
+        modal.classList.remove('hidden');
+        inputNombre.focus();
+    }
+
+    function cerrarModalFaena() {
+        const modal = document.getElementById('modalFaena');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function abrirModalEliminarFaena(faenaId, faenaNombre) {
+        document.getElementById('inputEliminarFaenaId').value = faenaId;
+        document.getElementById('lblFaenaEliminar').innerText = faenaNombre;
+        document.getElementById('modalEliminarFaena').classList.remove('hidden');
+    }
+
+    function cerrarModalEliminarFaena() {
+        document.getElementById('modalEliminarFaena').classList.add('hidden');
+    }
+
+    function abrirModalCopiarFaenas() {
+        const modal = document.getElementById('modalCopiarFaenas');
+        if (modal) modal.classList.remove('hidden');
+    }
+
+    function cerrarModalCopiarFaenas() {
+        const modal = document.getElementById('modalCopiarFaenas');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function copiarEnlacePostulacion(slug) {
+        const urlCompleta = `${window.location.origin}/postular/?temporada=${slug}`;
+        navigator.clipboard.writeText(urlCompleta).then(() => {
+            alert(`Enlace copiado al portapapeles:\n${urlCompleta}`);
+        }).catch(err => {
+            prompt('Copia este enlace de postulación:', urlCompleta);
+        });
+    }
+
+    async function ejecutarAccionLegal(dryRun) {
+        const tempId = document.getElementById('selectFiltroAnonimizar').value;
+        const dias = document.getElementById('inputDiasAnonimizar').value;
+
+        if (!dryRun) {
+            const seguro = confirm(
+                "ADVERTENCIA DE SEGURIDAD (LEY N° 21.719):\n\n" +
+                "Esta acción anonimizará de forma IRREVERSIBLE los datos personales (RUT, nombres, teléfonos, fotos y cuentas bancarias) " +
+                "de los postulantes no contratados que cumplan los criterios seleccionados.\n\n" +
+                "Los colaboradores contratados/finiquitados NO serán alterados (se resguardan 5 años por ley laboral).\n" +
+                "Las estadísticas y métricas históricas de las temporadas permanecerán intactas.\n\n" +
+                "¿Deseas continuar?"
+            );
+            if (!seguro) return;
+        }
+
+        const panel = document.getElementById('resultadoLegalPanel');
+        panel.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-sky-50', 'border-sky-200', 'text-sky-800', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
+        panel.classList.add('bg-slate-50', 'border-slate-200', 'text-slate-700');
+        panel.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i> Procesando evaluación de postulantes...`;
+
+        try {
+            const resp = await fetch("{% url 'configuracion_api_anonimizar_postulantes_legal' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken'),
+                },
+                body: JSON.stringify({
+                    dry_run: dryRun,
+                    dias: dias ? parseInt(dias) : null,
+                    temporada_id: tempId ? parseInt(tempId) : null,
+                })
+            });
+
+            const res = await resp.json();
+            if (res.status === 'success' && res.data) {
+                const d = res.data;
+                const estilo = dryRun ? 'bg-sky-50 border-sky-200 text-sky-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900';
+                panel.className = `mt-4 p-4 rounded-xl border text-xs leading-relaxed ${estilo}`;
+                panel.innerHTML = `
+                    <div class="font-bold flex items-center gap-2 mb-2 text-sm">
+                        <i class="fa-solid ${dryRun ? 'fa-eye text-sky-600' : 'fa-circle-check text-emerald-600'}"></i>
+                        <span>${dryRun ? 'Simulación Finalizada (Sin Modificaciones)' : 'Anonimización Irreversible Ejecutada'}</span>
+                    </div>
+                    <ul class="space-y-1 font-medium">
+                        <li><strong>Postulantes que califican:</strong> ${d.total_anonimizados}</li>
+                        <li><strong>Excluidos (con contrato / finiquito 5 años):</strong> ${d.ignorados_por_contrato}</li>
+                        <li><strong>Archivos de fotos eliminados de disco:</strong> ${d.fotos_eliminadas}</li>
+                        <li><strong>Modo:</strong> ${d.dry_run ? 'Dry-Run (Simulación de consulta)' : '<span class="text-emerald-700 font-bold">Datos disociados permanentemente</span>'}</li>
+                    </ul>
+                `;
+            } else {
+                panel.className = 'mt-4 p-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-800 text-xs';
+                panel.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-2"></i> Error: ${res.message || 'No se pudo completar la operación.'}`;
+            }
+        } catch (e) {
+            panel.className = 'mt-4 p-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-800 text-xs';
+            panel.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-2"></i> Error de conexión: ${e.message}`;
+        }
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

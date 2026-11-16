@@ -1,0 +1,73 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Espacio GDO | Aurora HR{% endblock %}
+{% block header_title %}Espacio GDO{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <section class="overflow-hidden rounded-[2rem] bg-[#000000] text-white shadow-2xl">
+        <div class="bg-[radial-gradient(circle_at_top_left,rgba(255,85,0,0.28),transparent_32%),radial-gradient(circle_at_84%_18%,rgba(77,208,225,0.22),transparent_20%),linear-gradient(135deg,rgba(0,0,0,0.98),rgba(66,66,66,0.94))] px-6 py-8 md:px-10 md:py-10">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.26em] text-cyan-100">Area exclusiva</p>
+                    <h2 class="mt-3 text-3xl font-black md:text-5xl">Espacio GDO</h2>
+                </div>
+                <div class="rounded-2xl bg-white px-4 py-3 shadow-lg shadow-black/20">
+                    <img src="{% static 'core/img/logo_aurora_oficial.png' %}" alt="Aurora Australis" class="h-12 w-auto md:h-14">
+                </div>
+            </div>
+            <p class="mt-4 max-w-3xl text-sm leading-7 text-stone-200 md:text-base">
+                Este hub concentra las herramientas operativas exclusivas de la Gerencia de Desarrollo Organizacional. No es visible para el resto de la organizacion.
+            </p>
+
+            {% if show_admin_editor_links %}
+            <div class="mt-6 flex flex-wrap gap-3">
+                <a href="{{ content_admin_links.manager }}" class="inline-flex items-center gap-2 rounded-xl bg-[#ff5500] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#d94800]">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    Gestionar intranet
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+        <article class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-[#0277bd]">Herramientas del area</p>
+            <h3 class="mt-2 text-2xl font-bold text-slate-900">Accesos operativos GDO</h3>
+            <div class="mt-6 grid gap-3">
+                {% for resource in gdo_resources %}
+                <a href="{{ resource.url }}" class="flex items-start gap-4 rounded-2xl border border-slate-200 p-4 transition hover:-translate-y-0.5 hover:bg-slate-50">
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0277bd] text-white shadow-lg shadow-sky-900/20">
+                        <i class="fa-solid {{ resource.icon }}"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900">{{ resource.label }}</p>
+                        <p class="mt-1 text-sm leading-6 text-slate-500">{{ resource.description }}</p>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Lineas de trabajo</p>
+            <h3 class="mt-2 text-2xl font-bold text-slate-900">Prioridades del espacio GDO</h3>
+            <div class="mt-6 space-y-4">
+                {% for item in gdo_workstreams %}
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <p class="font-semibold text-slate-900">{{ item.title }}</p>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">{{ item.description }}</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-6 rounded-2xl border border-[#4dd0e1]/30 bg-[#e0f7fa] p-4">
+                <p class="text-sm font-semibold text-[#0277bd]">Acceso restringido</p>
+                <p class="mt-2 text-sm leading-6 text-[#0277bd]">Este espacio solo debe ser visible para usuarios del grupo `GDO`, administradores y superusuarios.</p>
+            </div>
+        </article>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,759 @@
+{% extends 'core/base.html' %}
+{% comment %}
+Formulario de solicitudes por sección. Modos (variable `modo`):
+  crear           encabezado de la sección + líneas de cargo
+  agregar         sección existente (solo lectura) + líneas de cargo nuevas
+  editar_seccion  solo el encabezado de la sección
+  editar_cargo    sección (solo lectura) + datos de un cargo
+{% endcomment %}
+
+{% block title %}{% if modo == 'editar_cargo' %}Editar Cargo #{{ cargo_obj.id }}{% elif modo == 'editar_seccion' %}Editar Sección{% elif modo == 'agregar' %}Agregar Cargos{% else %}Solicitar Dotación{% endif %} | Aurora HR{% endblock %}
+{% block extra_head %}
+{# Formulario: sus parámetros (ej. ?solicitud_seccion=) son acciones, no filtros a recordar. #}
+<meta name="persistir-filtros" content="no">
+{% endblock %}
+{% block header_title %}{% if modo == 'editar_cargo' or modo == 'editar_seccion' %}Editar Solicitud de Personal{% else %}Nueva Solicitud de Personal{% endif %}{% endblock %}
+
+{% block content %}
+<div class="{% if modo == 'editar_cargo' or modo == 'editar_seccion' %}max-w-3xl{% else %}w-full max-w-none{% endif %} mx-auto py-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 overflow-hidden">
+
+        <!-- ENCABEZADO -->
+        <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white p-6 md:p-8">
+            <h2 class="text-2xl font-black tracking-tight">
+                {% if modo == 'editar_cargo' %}Editar Cargo #{{ cargo_obj.id }}
+                {% elif modo == 'editar_seccion' %}Editar Solicitud de la Sección
+                {% elif modo == 'agregar' %}Agregar Cargos a la Sección
+                {% else %}Requerimiento de Dotación por Sección{% endif %}
+            </h2>
+            <p class="text-xs md:text-sm text-slate-300 mt-0.5">
+                {% if modo == 'editar_cargo' %}Ajusta las vacantes y condiciones de este cargo. Los datos de la sección se editan desde la sección.
+                {% elif modo == 'editar_seccion' %}Los cambios se aplican a todos los cargos de la sección.
+                {% elif modo == 'agregar' %}Los cargos nuevos heredan la fecha, faena, responsable y citación de la sección.
+                {% else %}La sección es el mandante: elige la sección y agrega los cargos que necesita. Cada cargo tiene su propio link de postulación.{% endif %}
+            </p>
+        </div>
+
+        <form method="post" class="p-6 md:p-8 space-y-6" novalidate id="formSolicitud">
+            {% csrf_token %}
+
+            {% if modo == 'crear' or modo == 'editar_seccion' %}
+            <!-- TEMPORADA / CAMPAÑA ACTIVA -->
+            {% if temporada_activa %}
+            <input type="hidden" name="temporada" value="{{ temporada_activa.id }}">
+            <div class="p-3.5 bg-orange-50/70 border border-orange-200/80 rounded-xl flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Temporada / Campaña Activa</span>
+                    <span class="text-xs font-black text-[#001E3D]">
+                        {{ temporada_activa.nombre }}{% if temporada_activa.fruta %} ({{ temporada_activa.fruta }}){% endif %}
+                    </span>
+                </div>
+                <span class="text-[11px] font-medium text-orange-700 bg-orange-100/60 px-2.5 py-1 rounded-lg">Asignación automática</span>
+            </div>
+            {% endif %}
+            {% else %}
+            <!-- SECCIÓN MANDANTE (solo lectura) -->
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-start gap-3">
+                <div class="w-1.5 self-stretch bg-[#FF5500] rounded-full"></div>
+                <div class="flex-1 grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                    <div class="col-span-2">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Sección</span>
+                        <span class="font-black text-[#001E3D] uppercase">{{ seccion_obj.seccion|default:"SIN SECCIÓN" }}</span>
+                        <span class="block text-slate-500">{{ seccion_obj.area }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Faena</span>
+                        <span class="font-semibold text-slate-700">{{ seccion_obj.faena.nombre|default:"-" }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Ingreso requerido</span>
+                        <span class="font-semibold text-slate-700">{{ seccion_obj.fecha_necesidad|date:"d/m/Y" }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- MENSAJE DE ERRORES GENERALES -->
+            {% if form.errors or lineas.total_error_count %}
+            <div class="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-sm">
+                <p class="font-bold">Por favor corrige los siguientes errores:</p>
+                <ul class="list-disc list-inside mt-1 text-xs space-y-0.5 text-rose-700">
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            <li><strong>{{ field.label|default:field.name }}:</strong> {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                    {% for error in lineas.non_form_errors %}
+                        <li><strong>Cargos:</strong> {{ error }}</li>
+                    {% endfor %}
+                    {% for linea in lineas %}
+                        {% for field in linea %}
+                            {% for error in field.errors %}
+                                <li><strong>Cargo {{ forloop.parentloop.parentloop.counter }} &middot; {{ field.label|default:field.name }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in linea.non_field_errors %}
+                            <li><strong>Cargo {{ forloop.parentloop.counter }}:</strong> {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            {% if modo == 'crear' or modo == 'editar_seccion' %}
+            <!-- FAENA / PLANTA Y FECHA DE INGRESO -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="id_faena" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Faena / Planta Operativa</label>
+                    {{ form.faena }}
+                    <p class="text-[11px] text-slate-400 mt-1">Lugar de trabajo o faena donde se prestarán los servicios.</p>
+                    {% if form.faena.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.faena.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="id_fecha_necesidad" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Fecha de Ingreso Requerida <span class="text-rose-500">*</span></label>
+                    {{ form.fecha_necesidad }}
+                    {% if form.fecha_necesidad.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.fecha_necesidad.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <!-- GERENCIA / ÁREA Y SECCIÓN DEPENDIENTE -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="id_area" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">1. Gerencia / Área <span class="text-rose-500">*</span></label>
+                    {{ form.area }}
+                    {% if form.area.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.area.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="id_seccion" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">2. Sección <span class="text-rose-500">*</span></label>
+                    {{ form.seccion }}
+                    <p id="pistaSeccion" class="text-[11px] text-slate-400 mt-1">Selecciona una Gerencia primero.</p>
+                    {% if form.seccion.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.seccion.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if modo == 'crear' or modo == 'agregar' %}
+            <!-- CARGOS DE LA SECCIÓN: una línea por cargo -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-1.5 h-6 bg-[#FF5500] rounded-full"></div>
+                        <div>
+                            <h3 class="text-xs font-black uppercase tracking-wider text-[#001E3D]">{% if modo == 'crear' %}3. {% endif %}Cargos de la Sección <span class="text-rose-500">*</span></h3>
+                            <p id="pistaCargo" class="text-[11px] text-slate-400">{% if modo == 'crear' %}Selecciona una Sección primero.{% else %}Agrega los cargos que necesita la sección.{% endif %}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Total requerido</span>
+                        <span id="totalVacantesSeccion" class="text-2xl font-black text-[#FF5500] tabular-nums">0</span>
+                        <span class="block text-[11px] text-slate-500">Cupo de citación: <strong id="totalCupoSeccion" class="text-slate-700 tabular-nums">0</strong></span>
+                    </div>
+                </div>
+                <p id="avisoCargosHuerfanos" class="hidden text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 mb-2"></p>
+
+                {{ lineas.management_form }}
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="min-w-full text-xs">
+                        <thead class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="w-10 px-3 py-2.5">
+                                    <input type="checkbox" id="checkTodasLineas" class="w-4 h-4 text-sky-600 rounded border-slate-300 focus:ring-sky-500 cursor-pointer" aria-label="Seleccionar todas las líneas" onchange="seleccionarTodasLineas(this.checked)">
+                                </th>
+                                <th class="px-2 py-2.5 text-left min-w-[200px]">Cargo</th>
+                                <th class="px-2 py-2.5 text-left min-w-[150px]">Turno</th>
+                                <th class="px-2 py-2.5 text-left min-w-[150px]">Tipo de Contrato</th>
+                                <th class="px-2 py-2.5 text-left min-w-[170px]">Centro de Costo</th>
+                                <th class="px-2 py-2.5 text-left w-24" title="Cuántas personas se pueden citar y confirmar. Puede ser mayor al requerido para cubrir inasistencias.">Cupo citación</th>
+                                <th class="px-2 py-2.5 text-left w-24" title="Personas que realmente necesita el área. Es la meta del cumplimiento. Si queda vacío, se usa el cupo.">Requerido real</th>
+                                <th class="px-2 py-2.5 text-left min-w-[220px]">Observaciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoLineasCargo" class="divide-y divide-slate-100">
+                            {% for linea in lineas %}
+                            <tr class="linea-cargo align-top">
+                                <td class="px-3 py-2.5"><input type="checkbox" class="check-linea w-4 h-4 text-sky-600 rounded border-slate-300 focus:ring-sky-500 cursor-pointer" aria-label="Seleccionar línea" onchange="actualizarSeleccionLineas()"></td>
+                                <td class="px-2 py-2">{{ linea.cargo }}{% if linea.cargo.errors %}<p class="text-[11px] text-rose-600 font-semibold mt-1">{{ linea.cargo.errors.0 }}</p>{% endif %}{% if linea.non_field_errors %}<p class="text-[11px] text-rose-600 font-semibold mt-1">{{ linea.non_field_errors.0 }}</p>{% endif %}</td>
+                                <td class="px-2 py-2">{{ linea.turno }}{% if linea.turno.errors %}<p class="text-[11px] text-rose-600 font-semibold mt-1">{{ linea.turno.errors.0 }}</p>{% endif %}</td>
+                                <td class="px-2 py-2">{{ linea.tipo_contrato }}{% if linea.tipo_contrato.errors %}<p class="text-[11px] text-rose-600 font-semibold mt-1">{{ linea.tipo_contrato.errors.0 }}</p>{% endif %}</td>
+                                <td class="px-2 py-2">{{ linea.centro_costo }}{% if linea.centro_costo.errors %}<p class="text-[11px] text-rose-600 font-semibold mt-1">{{ linea.centro_costo.errors.0 }}</p>{% endif %}</td>
+                                <td class="px-2 py-2">{{ linea.cantidad }}{% if linea.cantidad.errors %}<p class="text-[11px] text-rose-600 font-semibold mt-1">{{ linea.cantidad.errors.0 }}</p>{% endif %}</td>
+                                <td class="px-2 py-2">{{ linea.cantidad_requerida }}{% if linea.cantidad_requerida.errors %}<p class="text-[11px] text-rose-600 font-semibold mt-1">{{ linea.cantidad_requerida.errors.0 }}</p>{% endif %}</td>
+                                <td class="px-2 py-2">{{ linea.observaciones }}{% if linea.observaciones.errors %}<p class="text-[11px] text-rose-600 font-semibold mt-1">{{ linea.observaciones.errors.0 }}</p>{% endif %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <template id="plantillaLineaCargo">
+                    <tr class="linea-cargo align-top">
+                        <td class="px-3 py-2.5"><input type="checkbox" class="check-linea w-4 h-4 text-sky-600 rounded border-slate-300 focus:ring-sky-500 cursor-pointer" aria-label="Seleccionar línea" onchange="actualizarSeleccionLineas()"></td>
+                        <td class="px-2 py-2">{{ lineas.empty_form.cargo }}</td>
+                        <td class="px-2 py-2">{{ lineas.empty_form.turno }}</td>
+                        <td class="px-2 py-2">{{ lineas.empty_form.tipo_contrato }}</td>
+                        <td class="px-2 py-2">{{ lineas.empty_form.centro_costo }}</td>
+                        <td class="px-2 py-2">{{ lineas.empty_form.cantidad }}</td>
+                        <td class="px-2 py-2">{{ lineas.empty_form.cantidad_requerida }}</td>
+                        <td class="px-2 py-2">{{ lineas.empty_form.observaciones }}</td>
+                    </tr>
+                </template>
+                <div class="flex items-center justify-between mt-2.5">
+                    <button type="button" onclick="agregarLineaCargo()" class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--aurora-sky)] hover:text-[var(--aurora-navy)] py-1.5 px-2.5 rounded-lg hover:bg-sky-50 transition">
+                        + Agregar cargo
+                    </button>
+                    <button type="button" id="btnQuitarLineas" onclick="quitarLineasSeleccionadas()" class="hidden items-center gap-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 py-1.5 px-2.5 rounded-lg hover:bg-rose-50 transition">
+                        Quitar seleccionadas (<span id="contadorLineasSeleccionadas">0</span>)
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if modo == 'editar_cargo' %}
+            <!-- DATOS PROPIOS DEL CARGO -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="id_cargo" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Cargo <span class="text-rose-500">*</span></label>
+                    {{ form.cargo }}
+                    {% if form.cargo.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.cargo.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="id_turno" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Turno de Trabajo <span class="text-rose-500">*</span></label>
+                    {{ form.turno }}
+                    {% if form.turno.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.turno.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="id_tipo_contrato" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tipo de Contrato <span class="text-rose-500">*</span></label>
+                    {{ form.tipo_contrato }}
+                    {% if form.tipo_contrato.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.tipo_contrato.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="id_centro_costo" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Centro de Costo <span class="text-rose-500">*</span></label>
+                    {{ form.centro_costo }}
+                    {% if form.centro_costo.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.centro_costo.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="id_cantidad" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Cupo de Citación <span class="text-rose-500">*</span></label>
+                    {{ form.cantidad }}
+                    <p class="text-[11px] text-slate-400 mt-1">Cuántas personas se pueden citar y confirmar. Puede ser mayor al requerido para cubrir inasistencias.</p>
+                    {% if form.cantidad.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.cantidad.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="{{ form.cantidad_requerida.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Requerido Real</label>
+                    {{ form.cantidad_requerida }}
+                    <p class="text-[11px] text-slate-400 mt-1">Personas que realmente necesita el área; es la meta del cumplimiento. Si queda vacío, se usa el cupo.</p>
+                    {% if form.cantidad_requerida.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.cantidad_requerida.errors.0 }}</p>{% endif %}
+                </div>
+                <div class="md:col-span-2">
+                    <label for="{{ form.observaciones.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Observaciones del cargo</label>
+                    {{ form.observaciones }}
+                    <p class="text-[11px] text-slate-400 mt-1">Solo para este cargo. Las observaciones generales del requerimiento se editan en la sección.</p>
+                    {% if form.observaciones.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.observaciones.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if modo == 'crear' or modo == 'editar_seccion' %}
+            <!-- RESPONSABLE DE LA CHARLA / INDUCCIÓN -->
+            <div class="p-4 bg-slate-50 border border-slate-200/90 rounded-2xl">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="id_responsable_charla" class="block text-xs font-bold uppercase tracking-wider text-slate-700">Responsable de la Charla / Inducción</label>
+                    <button type="button" onclick="abrirModalNuevoResponsable()" class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:text-sky-800 transition py-0.5 px-2 rounded-lg hover:bg-sky-50">
+                        + Nuevo Relator
+                    </button>
+                </div>
+                {{ form.responsable_charla }}
+                <p class="text-[11px] text-slate-500 mt-1">Se aplica a todos los cargos de la sección y a las fichas de sus postulantes, y se imprime en las hojas oficiales de inducción.</p>
+                {% if form.responsable_charla.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.responsable_charla.errors.0 }}</p>{% endif %}
+            </div>
+
+            <!-- RECLUTADOR RESPONSABLE DE LA SECCIÓN -->
+            <div>
+                <label for="id_reclutador" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Reclutador Responsable</label>
+                {{ form.reclutador }}
+                <p class="text-[11px] text-slate-400 mt-1">Queda a cargo de todos los postulantes de la sección, incluidos los que se agreguen después.</p>
+                {% if form.reclutador.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.reclutador.errors.0 }}</p>{% endif %}
+            </div>
+
+            <!-- MOTIVO U OBSERVACIONES -->
+            <div>
+                <label for="id_motivo" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Motivo / Observaciones del Requerimiento</label>
+                {{ form.motivo }}
+                <p class="text-[11px] text-slate-400 mt-1">Especifique si corresponde a reemplazo (indicar nombre de colaborador saliente) o aumento de dotación.</p>
+                {% if form.motivo.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.motivo.errors.0 }}</p>{% endif %}
+            </div>
+            {% endif %}
+
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100">
+                <a href="{% url 'lista_solicitudes' %}" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-sm transition-colors">
+                    Cancelar
+                </a>
+                <button type="submit" id="btnGuardarSolicitud" class="bg-[#001E3D] hover:bg-[#002e5d] text-white font-bold py-2.5 px-6 rounded-xl transition-all shadow-md text-sm">
+                    {% if modo == 'editar_cargo' or modo == 'editar_seccion' %}Guardar Cambios{% elif modo == 'agregar' %}Agregar Cargos{% else %}Crear Solicitud{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- SELECTOR EN CASCADA GERENCIA -> SECCION -> CARGO -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectArea = document.getElementById('id_area');
+    const selectSeccion = document.getElementById('id_seccion');
+    const pistaSeccion = document.getElementById('pistaSeccion');
+    const pistaCargo = document.getElementById('pistaCargo');
+    const avisoCargosHuerfanos = document.getElementById('avisoCargosHuerfanos');
+
+    // En edición hay un solo cargo (id_cargo); en el ingreso por sección hay
+    // un select de cargo por cada línea, incluidas las que se agregan después.
+    const esIngresoPorSeccion = !document.getElementById('id_cargo');
+    const plantillaLinea = document.getElementById('plantillaLineaCargo');
+    function selectsCargo() {
+        if (!esIngresoPorSeccion) return [document.getElementById('id_cargo')];
+        return Array.from(document.querySelectorAll('#cuerpoLineasCargo select[data-campo-linea="cargo"]'));
+    }
+    const muestraCargo = esIngresoPorSeccion
+        ? (plantillaLinea ? plantillaLinea.content.querySelector('[data-campo-linea="cargo"]') : null)
+        : document.getElementById('id_cargo');
+
+    if (!selectArea || !selectSeccion) return;
+    // Con catalogos vacios el formulario cae a inputs de texto libre: ahi no hay
+    // jerarquia que aplicar y la cascada debe abstenerse.
+    if (selectSeccion.tagName !== 'SELECT') return;
+    // Al editar solo la seccion no hay cargos que ordenar.
+    const hayCargos = !!(muestraCargo && muestraCargo.tagName === 'SELECT');
+
+    const estructura = {{ estructura_json|safe|default:"{}" }};
+    const gerencias = estructura.gerencias || [];
+    const secciones = estructura.secciones || [];
+    const cargos = estructura.cargos || [];
+    const totalCargosSinSeccion = estructura.cargos_sin_seccion || 0;
+
+    // Valores guardados: solo se rescatan al abrir el formulario, nunca cuando
+    // el usuario cambia de nivel a mano. Rescatarlos siempre era lo que dejaba
+    // seleccionada una seccion de la gerencia anterior.
+    const valorInicialSeccion = selectSeccion.value;
+
+    // El nombre de gerencia es unico en el catalogo, el de seccion no: por eso
+    // la seccion se resuelve por id a traves del dataset de cada opcion.
+    const idPorGerencia = {};
+    gerencias.forEach(function(g) { idPorGerencia[g.nombre] = g.id; });
+
+    if (avisoCargosHuerfanos) {
+        avisoCargosHuerfanos.classList.add('hidden');
+    }
+
+    function crearOpcion(texto, valor, id) {
+        const opt = document.createElement('option');
+        opt.value = valor;
+        opt.textContent = texto;
+        if (id !== undefined && id !== null) opt.dataset.id = id;
+        return opt;
+    }
+
+    function seccionSeleccionadaId() {
+        const opcion = selectSeccion.selectedOptions[0];
+        if (!opcion || !opcion.dataset.id) return null;
+        return parseInt(opcion.dataset.id, 10);
+    }
+
+    // Rellena un select de cargo segun la seccion elegida. Solo rescata el
+    // valor indicado; en edicion, cambiar de seccion a mano descarta el cargo.
+    function poblarCargo(selectCargo, valorARescatar) {
+        const seccionId = seccionSeleccionadaId();
+        selectCargo.innerHTML = '';
+
+        if (!seccionId) {
+            selectCargo.disabled = true;
+            selectCargo.appendChild(crearOpcion('-- Selecciona una Sección primero --', ''));
+            if (pistaCargo) pistaCargo.textContent = 'Los cargos disponibles se habilitan al elegir una sección.';
+            return;
+        }
+
+        const propiosSeccion = cargos.filter(function(c) { return c.seccion_id === seccionId; });
+        const otrosCargos = cargos.filter(function(c) { return c.seccion_id !== seccionId; });
+
+        selectCargo.disabled = false;
+        selectCargo.appendChild(crearOpcion(
+            cargos.length > 0 ? 'Selecciona un Cargo' : 'Sin cargos registrados en el catálogo',
+            ''
+        ));
+
+        let rescatado = false;
+        const agregados = new Set();
+
+        // 1. Cargos propios de la sección (se presentan primero como sugeridos)
+        propiosSeccion.forEach(function(c) {
+            if (agregados.has(c.nombre)) return;
+            agregados.add(c.nombre);
+            const opt = crearOpcion(c.nombre, c.nombre, c.id);
+            if (valorARescatar && valorARescatar === c.nombre) {
+                opt.selected = true;
+                rescatado = true;
+            }
+            selectCargo.appendChild(opt);
+        });
+
+        // 2. Todos los demás cargos activos del catálogo (liberados para solicitudes transversales)
+        otrosCargos.forEach(function(c) {
+            if (agregados.has(c.nombre)) return;
+            agregados.add(c.nombre);
+            const opt = crearOpcion(c.nombre, c.nombre, c.id);
+            if (valorARescatar && valorARescatar === c.nombre) {
+                opt.selected = true;
+                rescatado = true;
+            }
+            selectCargo.appendChild(opt);
+        });
+
+        if (valorARescatar && !rescatado) {
+            const opt = crearOpcion(valorARescatar, valorARescatar);
+            opt.selected = true;
+            selectCargo.appendChild(opt);
+        }
+
+        if (pistaCargo) {
+            pistaCargo.textContent = propiosSeccion.length > 0
+                ? `${propiosSeccion.length} cargo(s) sugeridos de esta sección (${cargos.length} disponibles en total).`
+                : `${cargos.length} cargo(s) disponibles en el catálogo.`;
+        }
+    }
+
+    // `rescatar` conserva el cargo que ya tenia cada select. En el ingreso por
+    // seccion se conserva siempre: el catalogo ofrece todos los cargos de forma
+    // transversal y perder lo ya digitado en cada linea seria un retroceso.
+    function actualizarCargos(rescatar) {
+        if (!hayCargos) return;
+        selectsCargo().forEach(function(sel) {
+            poblarCargo(sel, rescatar ? sel.value : null);
+        });
+    }
+
+    // Las lineas nuevas nacen con el catalogo completo: se ordenan segun la
+    // seccion actual igual que las demas.
+    window.prepararCargoLineaNueva = function(sel) {
+        poblarCargo(sel, null);
+    };
+
+    function actualizarSecciones(valorSeccionARescatar, rescatarCargos) {
+        const gerenciaNombre = selectArea.value;
+        const gerenciaId = idPorGerencia[gerenciaNombre];
+        selectSeccion.innerHTML = '';
+
+        if (!gerenciaNombre) {
+            selectSeccion.disabled = true;
+            selectSeccion.appendChild(crearOpcion('-- Selecciona una Gerencia primero --', ''));
+            if (pistaSeccion) pistaSeccion.textContent = 'Las secciones disponibles dependen de la gerencia elegida.';
+            actualizarCargos(rescatarCargos);
+            return;
+        }
+
+        const propias = secciones.filter(function(s) { return s.gerencia_id === gerenciaId; });
+        const huerfanas = secciones.filter(function(s) { return !s.gerencia_id; });
+
+        selectSeccion.disabled = false;
+        selectSeccion.appendChild(crearOpcion(
+            propias.length > 0 || huerfanas.length > 0 ? 'Selecciona una Sección' : 'Sin secciones registradas',
+            ''
+        ));
+
+        let rescatada = false;
+        propias.forEach(function(s) {
+            const opt = crearOpcion(s.nombre, s.nombre, s.id);
+            if (valorSeccionARescatar && valorSeccionARescatar === s.nombre) {
+                opt.selected = true;
+                rescatada = true;
+            }
+            selectSeccion.appendChild(opt);
+        });
+
+        // Secciones sin gerencia: visibles y utilizables, agrupadas aparte para
+        // que no queden registros inalcanzables en el catalogo.
+        if (huerfanas.length > 0) {
+            const grupo = document.createElement('optgroup');
+            grupo.label = 'Sin gerencia asignada';
+            huerfanas.forEach(function(s) {
+                const opt = crearOpcion(s.nombre, s.nombre, s.id);
+                if (valorSeccionARescatar && !rescatada && valorSeccionARescatar === s.nombre) {
+                    opt.selected = true;
+                    rescatada = true;
+                }
+                grupo.appendChild(opt);
+            });
+            selectSeccion.appendChild(grupo);
+        }
+
+        if (valorSeccionARescatar && !rescatada) {
+            const opt = crearOpcion(`${valorSeccionARescatar} (fuera de la jerarquía actual)`, valorSeccionARescatar);
+            opt.selected = true;
+            selectSeccion.appendChild(opt);
+        }
+
+        if (pistaSeccion) {
+            const detalle = huerfanas.length > 0 ? ` (+${huerfanas.length} sin gerencia asignada)` : '';
+            pistaSeccion.textContent = `${propias.length} sección(es) en ${gerenciaNombre}${detalle}.`;
+        }
+
+        actualizarCargos(rescatarCargos);
+    }
+
+    selectArea.addEventListener('change', function() {
+        // Cambiar de gerencia invalida la seccion (y en edicion, el cargo) elegidos antes.
+        actualizarSecciones(null, esIngresoPorSeccion);
+    });
+
+    selectSeccion.addEventListener('change', function() {
+        actualizarCargos(esIngresoPorSeccion);
+    });
+
+    actualizarSecciones(valorInicialSeccion, true);
+});
+
+// --- Lineas de cargo del ingreso por seccion ---
+const PREFIJO_LINEAS = 'cargos';
+
+function filasLineas() {
+    return Array.from(document.querySelectorAll('#cuerpoLineasCargo tr.linea-cargo'));
+}
+
+// Reasigna los indices del formset (cargos-0-..., cargos-1-...) despues de
+// agregar o quitar lineas, para que Django los lea en orden y sin huecos.
+function renumerarLineas() {
+    const patron = new RegExp(`^${PREFIJO_LINEAS}-(\\d+|__prefix__)-`);
+    const patronId = new RegExp(`^id_${PREFIJO_LINEAS}-(\\d+|__prefix__)-`);
+    const filas = filasLineas();
+    filas.forEach(function(fila, i) {
+        fila.querySelectorAll('[name]').forEach(function(el) {
+            el.name = el.name.replace(patron, `${PREFIJO_LINEAS}-${i}-`);
+        });
+        fila.querySelectorAll('[id]').forEach(function(el) {
+            el.id = el.id.replace(patronId, `id_${PREFIJO_LINEAS}-${i}-`);
+        });
+    });
+    const total = document.getElementById(`id_${PREFIJO_LINEAS}-TOTAL_FORMS`);
+    if (total) total.value = filas.length;
+    actualizarTotalVacantes();
+}
+
+function agregarLineaCargo() {
+    const plantilla = document.getElementById('plantillaLineaCargo');
+    const cuerpo = document.getElementById('cuerpoLineasCargo');
+    if (!plantilla || !cuerpo) return;
+
+    const fragmento = plantilla.content.cloneNode(true);
+    const fila = fragmento.querySelector('tr');
+    cuerpo.appendChild(fragmento);
+    renumerarLineas();
+
+    const selectCargo = fila.querySelector('select[data-campo-linea="cargo"]');
+    if (selectCargo && window.prepararCargoLineaNueva) window.prepararCargoLineaNueva(selectCargo);
+    if (window.inicializarSelectsBuscables) window.inicializarSelectsBuscables(fila);
+
+    const primerCampo = fila.querySelector('.searchable-select-wrapper input, select, input[type="number"]');
+    if (primerCampo) primerCampo.focus();
+}
+
+function seleccionarTodasLineas(marcar) {
+    document.querySelectorAll('#cuerpoLineasCargo .check-linea').forEach(function(cb) { cb.checked = marcar; });
+    actualizarSeleccionLineas();
+}
+
+function actualizarSeleccionLineas() {
+    const checks = Array.from(document.querySelectorAll('#cuerpoLineasCargo .check-linea'));
+    const marcadas = checks.filter(function(cb) { return cb.checked; }).length;
+    const boton = document.getElementById('btnQuitarLineas');
+    const contador = document.getElementById('contadorLineasSeleccionadas');
+    const checkTodas = document.getElementById('checkTodasLineas');
+    if (contador) contador.textContent = marcadas;
+    if (boton) {
+        boton.classList.toggle('hidden', marcadas === 0);
+        boton.classList.toggle('inline-flex', marcadas > 0);
+    }
+    if (checkTodas) {
+        checkTodas.checked = checks.length > 0 && marcadas === checks.length;
+        checkTodas.indeterminate = marcadas > 0 && marcadas < checks.length;
+    }
+    filasLineas().forEach(function(fila) {
+        const cb = fila.querySelector('.check-linea');
+        fila.classList.toggle('bg-sky-50', !!(cb && cb.checked));
+    });
+}
+
+function quitarLineasSeleccionadas() {
+    const seleccionadas = filasLineas().filter(function(fila) {
+        const cb = fila.querySelector('.check-linea');
+        return cb && cb.checked;
+    });
+    if (seleccionadas.length === 0) return;
+    // Siempre queda al menos una linea: una solicitud sin cargos no tiene sentido.
+    if (seleccionadas.length >= filasLineas().length) {
+        alert('Debe quedar al menos un cargo en la sección.');
+        return;
+    }
+    seleccionadas.forEach(function(fila) {
+        fila.querySelectorAll('select').forEach(function(sel) {
+            if (sel._searchableInstance && sel._searchableInstance.destruir) sel._searchableInstance.destruir();
+        });
+        fila.remove();
+    });
+    renumerarLineas();
+    actualizarSeleccionLineas();
+}
+
+function actualizarTotalVacantes() {
+    // Total requerido: el requerido real de cada línea o, si está vacío, su cupo.
+    const total = document.getElementById('totalVacantesSeccion');
+    if (!total) return;
+    let requerido = 0;
+    let cupo = 0;
+    filasLineas().forEach(function(fila) {
+        const inpCupo = fila.querySelector('input[data-campo-linea="cantidad"]');
+        const inpReq = fila.querySelector('input[data-campo-linea="cantidad_requerida"]');
+        const valorCupo = inpCupo ? (parseInt(inpCupo.value, 10) || 0) : 0;
+        const valorReq = inpReq ? (parseInt(inpReq.value, 10) || 0) : 0;
+        cupo += valorCupo;
+        requerido += valorReq || valorCupo;
+    });
+    total.textContent = requerido;
+    const totalCupo = document.getElementById('totalCupoSeccion');
+    if (totalCupo) totalCupo.textContent = cupo;
+}
+
+document.addEventListener('input', function(e) {
+    if (e.target && e.target.matches && e.target.matches('input[data-campo-linea="cantidad"], input[data-campo-linea="cantidad_requerida"]')) {
+        actualizarTotalVacantes();
+    }
+});
+document.addEventListener('DOMContentLoaded', actualizarTotalVacantes);
+
+// Modal y Gestión Rápida de Responsable de Charla
+function abrirModalNuevoResponsable() {
+    document.getElementById('modalNuevoResponsable').classList.remove('hidden');
+    document.getElementById('modalNuevoResponsable').classList.add('flex');
+    document.getElementById('resp_nombre').focus();
+}
+
+function cerrarModalNuevoResponsable() {
+    document.getElementById('modalNuevoResponsable').classList.add('hidden');
+    document.getElementById('modalNuevoResponsable').classList.remove('flex');
+    document.getElementById('formNuevoResponsable').reset();
+    document.getElementById('resp_error').classList.add('hidden');
+}
+
+async function guardarNuevoResponsable() {
+    const nombre = document.getElementById('resp_nombre').value.trim();
+    const cargo = document.getElementById('resp_cargo').value.trim();
+    const rut = document.getElementById('resp_rut').value.trim();
+    const errorEl = document.getElementById('resp_error');
+
+    if (!nombre) {
+        errorEl.textContent = 'El nombre del responsable es obligatorio.';
+        errorEl.classList.remove('hidden');
+        return;
+    }
+
+    errorEl.classList.add('hidden');
+    const btn = document.getElementById('btnGuardarResp');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Guardando...';
+
+    try {
+        const formData = new FormData();
+        formData.append('nombre', nombre);
+        formData.append('cargo', cargo);
+        formData.append('rut', rut);
+        formData.append('activo', 'on');
+
+        const response = await fetch("{% url 'api_responsables_charla' %}", {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        });
+
+        const data = await response.json();
+        if (data.ok) {
+            const selectResp = document.getElementById('id_responsable_charla');
+            if (selectResp) {
+                const opt = document.createElement('option');
+                opt.value = data.id;
+                opt.textContent = data.texto;
+                opt.selected = true;
+                selectResp.appendChild(opt);
+            }
+            cerrarModalNuevoResponsable();
+        } else {
+            errorEl.textContent = Object.values(data.errores || {}).join(' ') || 'Error al guardar el responsable.';
+            errorEl.classList.remove('hidden');
+        }
+    } catch (e) {
+        errorEl.textContent = 'Error de conexión al servidor.';
+        errorEl.classList.remove('hidden');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-check mr-1.5"></i> Guardar Relator';
+    }
+}
+</script>
+
+<!-- MODAL NUEVO RESPONSABLE DE CHARLA -->
+<div id="modalNuevoResponsable" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+        <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-base">Nuevo Responsable de Charla</h3>
+                    <p class="text-xs text-slate-400">Registra un relator de inducción</p>
+                </div>
+            </div>
+            <button type="button" onclick="cerrarModalNuevoResponsable()" class="text-slate-400 hover:text-white p-1 transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <form id="formNuevoResponsable" onsubmit="event.preventDefault(); guardarNuevoResponsable();" class="p-6 space-y-4">
+            <div id="resp_error" class="hidden p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl"></div>
+
+            <div>
+                <label for="resp_nombre" class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                    Nombre Completo <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="resp_nombre" placeholder="Ej: JUAN PÉREZ" required
+                       class="w-full p-2.5 border border-slate-300 rounded-xl uppercase text-sm font-medium focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+            </div>
+
+            <div>
+                <label for="resp_cargo" class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                    Cargo / Rol en la Empresa
+                </label>
+                <input type="text" id="resp_cargo" placeholder="Ej: JEFE DE PREVENCIÓN DE RIESGOS"
+                       class="w-full p-2.5 border border-slate-300 rounded-xl uppercase text-sm font-medium focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+            </div>
+
+            <div>
+                <label for="resp_rut" class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                    RUT (Opcional)
+                </label>
+                <input type="text" id="resp_rut" placeholder="Ej: 12.345.678-9" data-rut-input="true"
+                       class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                <button type="button" onclick="cerrarModalNuevoResponsable()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                    Cancelar
+                </button>
+                <button type="submit" id="btnGuardarResp" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-md shadow-sky-600/20 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-check mr-1"></i> Guardar Relator
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

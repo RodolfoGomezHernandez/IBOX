@@ -1,0 +1,278 @@
+{% extends 'core/base.html' %}
+{% load static auth_extras %}
+
+{% block header_title %}Centro de Notificaciones{% endblock %}
+
+{% block content %}
+<div class="space-y-6 pb-16">
+    <!-- Encabezado Ejecutivo -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="border-l-4 border-[#FF5500] pl-4">
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5500]">Centro de Alertas</p>
+            <h1 class="text-2xl font-bold text-[var(--aurora-charcoal)]">Historial de Notificaciones</h1>
+            <p class="text-xs text-slate-500 mt-1">Revisa todas las actividades, menciones y asignaciones dirigidas a tu usuario.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-4 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
+                <div class="text-center">
+                    <span class="block text-[10px] font-bold uppercase text-slate-400">Total</span>
+                    <span class="text-lg font-black text-[var(--aurora-navy)]">{{ total_notificaciones }}</span>
+                </div>
+                <div class="h-7 w-px bg-slate-200"></div>
+                <div class="text-center">
+                    <span class="block text-[10px] font-bold uppercase text-[#FF5500]">No Leídas</span>
+                    <span class="text-lg font-black text-[#FF5500]">{{ conteo_no_leidas }}</span>
+                </div>
+            </div>
+            {% if conteo_no_leidas > 0 %}
+            <button
+                type="button"
+                id="btnMarcarTodasCentro"
+                class="inline-flex items-center gap-2 rounded-xl bg-[var(--aurora-navy)] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--aurora-navy-soft)] shadow-sm"
+            >
+                <i class="fa-solid fa-check-double text-xs text-[#FF5500]"></i>
+                Marcar todas leídas
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Barra de Filtros y Búsqueda -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <form method="get" class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <!-- Pestañas Estado (Todas / No leídas) -->
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 shrink-0">
+                <a
+                    href="?estado=todas{% if modulo_filtro %}&modulo={{ modulo_filtro }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                    class="px-4 py-2 text-xs font-bold rounded-lg transition {% if estado_filtro != 'no_leidas' %}bg-white text-[var(--aurora-navy)] shadow-sm{% else %}text-slate-500 hover:text-slate-900{% endif %}"
+                >
+                    Todas las alertas
+                </a>
+                <a
+                    href="?estado=no_leidas{% if modulo_filtro %}&modulo={{ modulo_filtro }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                    class="px-4 py-2 text-xs font-bold rounded-lg transition flex items-center gap-1.5 {% if estado_filtro == 'no_leidas' %}bg-white text-[#FF5500] shadow-sm{% else %}text-slate-500 hover:text-slate-900{% endif %}"
+                >
+                    <span>Solo no leídas</span>
+                    {% if conteo_no_leidas > 0 %}
+                    <span class="px-1.5 py-0.2 bg-[#FF5500] text-white text-[10px] font-black rounded-full">{{ conteo_no_leidas }}</span>
+                    {% endif %}
+                </a>
+            </div>
+
+            <!-- Filtro Módulo y Buscador -->
+            <div class="flex flex-1 flex-col sm:flex-row items-center gap-3 justify-end">
+                <input type="hidden" name="estado" value="{{ estado_filtro }}">
+                <div class="w-full sm:w-48">
+                    <select
+                        name="modulo"
+                        onchange="this.form.submit()"
+                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-[var(--aurora-orange)] focus:outline-none shadow-sm"
+                    >
+                        <option value="">Todos los módulos</option>
+                        {% for valor, etiqueta in modulos_choices %}
+                        <option value="{{ valor }}" {% if modulo_filtro == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="relative w-full sm:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                    <input
+                        type="text"
+                        name="q"
+                        value="{{ query }}"
+                        placeholder="Buscar por texto..."
+                        class="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs font-medium text-slate-700 placeholder-slate-400 focus:border-[var(--aurora-orange)] focus:outline-none shadow-sm"
+                    >
+                </div>
+                <button
+                    type="submit"
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 px-4 py-2 text-xs font-bold text-slate-700 transition"
+                >
+                    Filtrar
+                </button>
+                {% if modulo_filtro or query %}
+                <a
+                    href="?estado={{ estado_filtro }}"
+                    class="text-xs font-semibold text-slate-400 hover:text-red-600 transition"
+                    title="Limpiar filtros"
+                >
+                    Limpiar
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Lista de Notificaciones -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        {% if pagina_notificaciones %}
+        <div class="divide-y divide-slate-100">
+            {% for notif in pagina_notificaciones %}
+            <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-start justify-between gap-4 transition {% if not notif.leida %}bg-orange-50/25 border-l-4 border-[#FF5500]{% else %}hover:bg-slate-50/70 border-l-4 border-transparent{% endif %}">
+                <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                    <!-- Avatar del emisor -->
+                    <div class="shrink-0">
+                        {% if notif.emisor %}
+                            {% with photo_url=notif.emisor|user_photo_url %}
+                                {% if photo_url %}
+                                    <img src="{{ photo_url }}" alt="{{ notif.emisor.username }}" class="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200">
+                                {% else %}
+                                    <div class="w-10 h-10 rounded-full bg-[var(--aurora-navy)] text-white text-xs font-bold flex items-center justify-center ring-1 ring-white/50">
+                                        {{ notif.emisor|user_initials }}
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        {% else %}
+                            <div class="w-10 h-10 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center justify-center ring-1 ring-white/50">
+                                SYS
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Contenido -->
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-[var(--aurora-navy)]">
+                                {{ notif.get_modulo_display }}
+                            </span>
+                            <span class="text-[11px] text-slate-400">
+                                {{ notif.fecha_creacion|date:"d/m/Y H:i" }}
+                            </span>
+                            {% if not notif.leida %}
+                            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-[#FF5500]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#FF5500]"></span>
+                                No leída
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <h3 class="text-sm font-bold text-[var(--aurora-charcoal)]">{{ notif.titulo }}</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">{{ notif.mensaje }}</p>
+
+                        {% if notif.emisor %}
+                        <p class="text-[11px] text-slate-400 mt-2">
+                            Generada por <span class="font-semibold text-slate-600">{{ notif.emisor|user_display_name }}</span>
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Acciones directas -->
+                <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    {% if not notif.leida %}
+                    <button
+                        type="button"
+                        onclick="marcarLeidaIndividual('{{ notif.id }}')"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-[var(--aurora-navy)] hover:bg-slate-50 transition"
+                        title="Marcar como leída"
+                    >
+                        <i class="fa-solid fa-check text-slate-400"></i>
+                        Leída
+                    </button>
+                    {% endif %}
+
+                    {% if notif.enlace %}
+                    <a
+                        href="{{ notif.enlace }}"
+                        onclick="marcarLeidaIndividual('{{ notif.id }}', false)"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--aurora-orange)] hover:bg-[var(--aurora-orange-deep)] px-3 py-1.5 text-xs font-bold text-white transition shadow-sm"
+                    >
+                        Ver recurso
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Paginación -->
+        {% if pagina_notificaciones.has_other_pages %}
+        <div class="px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex items-center justify-between">
+            <p class="text-xs text-slate-500">
+                Página <span class="font-bold text-slate-800">{{ pagina_notificaciones.number }}</span> de <span class="font-bold text-slate-800">{{ pagina_notificaciones.paginator.num_pages }}</span>
+            </p>
+            <div class="flex items-center gap-1">
+                {% if pagina_notificaciones.has_previous %}
+                <a
+                    href="?pagina={{ pagina_notificaciones.previous_page_number }}&estado={{ estado_filtro }}{% if modulo_filtro %}&modulo={{ modulo_filtro }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                    class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+                >
+                    Anterior
+                </a>
+                {% endif %}
+
+                {% if pagina_notificaciones.has_next %}
+                <a
+                    href="?pagina={{ pagina_notificaciones.next_page_number }}&estado={{ estado_filtro }}{% if modulo_filtro %}&modulo={{ modulo_filtro }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                    class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+                >
+                    Siguiente
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <!-- Estado Vacío -->
+        <div class="p-12 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4 text-slate-300">
+                <i class="fa-regular fa-bell-slash text-2xl"></i>
+            </div>
+            <h3 class="text-base font-bold text-[var(--aurora-charcoal)]">No se encontraron notificaciones</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                No hay notificaciones disponibles con los filtros aplicados actualmente.
+            </p>
+            {% if modulo_filtro or query or estado_filtro == 'no_leidas' %}
+            <a
+                href="?estado=todas"
+                class="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition"
+            >
+                Restablecer filtros
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function marcarLeidaIndividual(notifId, recargar = true) {
+    fetch(`/notificaciones/api/${notifId}/leer/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (recargar && data.ok) {
+            window.location.reload();
+        }
+    })
+    .catch(err => console.error(err));
+}
+
+const btnMarcarTodasCentro = document.getElementById('btnMarcarTodasCentro');
+if (btnMarcarTodasCentro) {
+    btnMarcarTodasCentro.addEventListener('click', function () {
+        fetch("{% url 'notificaciones_leer_todas_api' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.ok) {
+                window.location.reload();
+            }
+        })
+        .catch(err => console.error(err));
+    });
+}
+</script>
+{% endblock %}

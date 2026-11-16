@@ -1,0 +1,158 @@
+{% load l10n %}
+<div class="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm transition" data-question-card data-question-id="{{ question_row.question.id }}" data-question-type="{{ question_row.question.question_type }}">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" data-drag-handle="question" title="Reordenar pregunta">
+                <i class="fa-solid fa-grip-lines"></i>
+            </button>
+            <select data-question-field="question_type" class="text-xs font-semibold uppercase tracking-[0.1em] text-[#0277bd] bg-transparent border-none p-0 focus:ring-0 cursor-pointer outline-none hover:text-[#025f95] transition">
+                <option value="CHOICE" {% if question_row.question.question_type == 'CHOICE' %}selected{% endif %}>Opcion multiple</option>
+                <option value="TEXT" {% if question_row.question.question_type == 'TEXT' %}selected{% endif %}>Texto</option>
+                <option value="RATING" {% if question_row.question.question_type == 'RATING' %}selected{% endif %}>Calificacion</option>
+                <option value="LIKERT" {% if question_row.question.question_type == 'LIKERT' %}selected{% endif %}>Likert</option>
+            </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700">
+                <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500" data-question-field="is_required" {% if question_row.editor.is_required %}checked{% endif %}>
+                Obligatoria
+            </label>
+            <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-[#0277bd] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#025f95]" data-action="duplicate-question">
+                <i class="fa-solid fa-copy"></i>
+                Duplicar
+            </button>
+            <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100" data-entity-action-trigger data-action-name="delete_question" data-action-id-field="question_id" data-action-id-value="{{ question_row.question.id }}" data-action-confirm-message="Se eliminara esta pregunta. Esta accion no se puede deshacer.">
+                <i class="fa-solid fa-trash"></i>
+                Eliminar
+            </button>
+        </div>
+    </div>
+
+    <div class="mt-4 grid gap-4">
+        <div>
+            <label class="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500" for="question-prompt-{{ question_row.question.id }}">Pregunta</label>
+            <div class="rounded-xl border border-slate-300 bg-white overflow-hidden shadow-sm transition focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-200">
+                <div id="quill-editor-{{ question_row.question.id }}" class="min-h-[80px] bg-white text-sm text-slate-700 ql-editor-custom" data-quill-editor></div>
+            </div>
+            <textarea id="question-prompt-{{ question_row.question.id }}" rows="3" class="hidden w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200" data-question-field="prompt">{{ question_row.editor.prompt }}</textarea>
+        </div>
+
+        <div data-weight-block>
+            <label class="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500" for="question-weight-{{ question_row.question.id }}">Ponderacion pregunta (%)</label>
+            <input id="question-weight-{{ question_row.question.id }}" type="number" min="0" max="100" step="0.01" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200" value="{{ question_row.editor.weight_percentage|unlocalize }}" data-question-field="weight_percentage">
+        </div>
+
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4" data-param-types="CHOICE,RATING,NPS,LIKERT">
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Configuracion KPI calculable</p>
+            <p class="mt-1 text-xs text-emerald-700/80">El esperado se calcula automaticamente desde el valor maximo configurado en la pregunta.</p>
+            <div class="mt-3 grid gap-2 md:grid-cols-2">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">
+                    <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" data-question-field="use_in_score" {% if question_row.editor.use_in_score %}checked{% endif %}>
+                    Incluir en KPI calculable
+                </label>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4" data-param-types="CHOICE,RANKING" data-list-editor data-list-delimiter="newline" data-score-value-field="option_scores_text" data-score-enabled-types="CHOICE" data-score-label="Puntaje">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">Opciones</label>
+                <button type="button" class="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100" data-list-add>
+                    <i class="fa-solid fa-plus"></i>
+                    Agregar opcion
+                </button>
+            </div>
+            <textarea id="question-options-{{ question_row.question.id }}" class="hidden" data-question-field="options_text" data-list-source>{{ question_row.editor.options_text }}</textarea>
+            <textarea id="question-option-scores-{{ question_row.question.id }}" class="hidden" data-question-field="option_scores_text">{{ question_row.editor.option_scores_text }}</textarea>
+            <div class="mt-2 space-y-2" data-list-items></div>
+        </div>
+
+        <div data-param-types="CHOICE">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">
+                <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500" data-question-field="allow_multiple" {% if question_row.editor.allow_multiple %}checked{% endif %}>
+                Permite multiples respuestas
+            </label>
+        </div>
+
+        <div class="grid gap-3 md:grid-cols-2" data-param-types="CHOICE">
+            <div data-choice-score-mode-block {% if not question_row.editor.allow_multiple %}style="display:none"{% endif %}>
+                <label class="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500" for="question-choice-score-mode-{{ question_row.question.id }}">Modo calculo opciones multiples</label>
+                <select id="question-choice-score-mode-{{ question_row.question.id }}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200" data-question-field="choice_score_mode">
+                    <option value="average" {% if question_row.editor.choice_score_mode == 'average' %}selected{% endif %}>Promedio</option>
+                    <option value="max" {% if question_row.editor.choice_score_mode == 'max' %}selected{% endif %}>Maximo</option>
+                </select>
+            </div>
+        </div>
+
+        <div data-param-types="TEXT">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">
+                <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500" data-question-field="text_multiline" {% if question_row.editor.text_multiline %}checked{% endif %}>
+                Respuesta larga
+            </label>
+        </div>
+
+        <div class="grid gap-3 md:grid-cols-2" data-param-types="RATING">
+            <div>
+                <label class="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500" for="question-rating-shape-{{ question_row.question.id }}">Estilo de rating</label>
+                <select id="question-rating-shape-{{ question_row.question.id }}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200" data-question-field="rating_shape">
+                    <option value="stars" {% if question_row.editor.rating_shape == 'stars' %}selected{% endif %}>Estrellas</option>
+                    <option value="numbers" {% if question_row.editor.rating_shape == 'numbers' %}selected{% endif %}>Numeros</option>
+                </select>
+            </div>
+            <div>
+                <label class="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500" for="question-rating-max-{{ question_row.question.id }}">Valor maximo</label>
+                <input id="question-rating-max-{{ question_row.question.id }}" type="number" min="2" max="10" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200" value="{{ question_row.editor.rating_max }}" data-question-field="rating_max">
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-sky-100 bg-sky-50/60 p-4" data-param-types="LIKERT">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-sky-700">Matriz Likert</p>
+                <p class="text-xs text-sky-700/80">1 opcion por linea</p>
+            </div>
+            <div class="mt-3 grid gap-3 xl:grid-cols-2">
+                <div class="rounded-xl border border-slate-200 bg-white p-3" data-likert-editor>
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">Afirmaciones</label>
+                        <button type="button" class="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-100" data-likert-add>
+                            <i class="fa-solid fa-plus"></i>
+                            Agregar
+                        </button>
+                    </div>
+                    <textarea id="question-likert-rows-{{ question_row.question.id }}" class="hidden" data-question-field="likert_rows" data-likert-source>{{ question_row.editor.likert_rows }}</textarea>
+                    <div class="mt-2 space-y-2" data-likert-list></div>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-white p-3" data-likert-editor data-score-value-field="likert_column_scores_text" data-score-enabled-types="LIKERT" data-score-label="Puntaje">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">Escala</label>
+                        <button type="button" class="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-100" data-likert-add>
+                            <i class="fa-solid fa-plus"></i>
+                            Agregar
+                        </button>
+                    </div>
+                    <textarea id="question-likert-columns-{{ question_row.question.id }}" class="hidden" data-question-field="likert_columns" data-likert-source>{{ question_row.editor.likert_columns }}</textarea>
+                    <textarea id="question-likert-score-map-{{ question_row.question.id }}" class="hidden" data-question-field="likert_column_scores_text">{{ question_row.editor.likert_column_scores_text }}</textarea>
+                    <div class="mt-2 space-y-2" data-likert-list></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid gap-3 md:grid-cols-2" data-param-types="FILE_UPLOAD">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4" data-list-editor data-list-delimiter="comma">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">Tipos permitidos</label>
+                    <button type="button" class="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100" data-list-add>
+                        <i class="fa-solid fa-plus"></i>
+                        Agregar tipo
+                    </button>
+                </div>
+                <input id="question-file-types-{{ question_row.question.id }}" type="hidden" value="{{ question_row.editor.file_types }}" data-question-field="file_types" data-list-source>
+                <div class="mt-2 space-y-2" data-list-items></div>
+            </div>
+            <div>
+                <label class="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500" for="question-file-max-{{ question_row.question.id }}">Maximo de archivos</label>
+                <input id="question-file-max-{{ question_row.question.id }}" type="number" min="1" max="10" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200" value="{{ question_row.editor.file_max_files }}" data-question-field="file_max_files">
+            </div>
+        </div>
+    </div>
+</div>

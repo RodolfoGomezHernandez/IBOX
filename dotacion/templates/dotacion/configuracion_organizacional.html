@@ -1,0 +1,1835 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Configuración Organizacional | Aurora HR{% endblock %}
+{% block header_title %}Configuración Organizacional{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Encabezado Principal -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800">Catálogo Maestro Organizacional</h2>
+            <p class="text-sm text-slate-500 mt-1">Base única de verdad para Dotación, Asistencia (Turnos) y Reclutamiento.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 sm:gap-3">
+            <a
+                href="{% url 'dotacion_configuracion_plantilla' %}"
+                class="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100"
+                title="Descargar plantilla Excel con 12 pestañas preconfiguradas para importación"
+            >
+                <i class="fa-solid fa-file-excel text-xs"></i> Plantilla Excel
+            </a>
+            <!-- Botón Exportar Catálogo a Excel Oficial -->
+            <div class="relative inline-block text-left" id="dropdownExportarContainer">
+                <div class="inline-flex rounded-xl shadow-sm">
+                    <a
+                        href="{% url 'dotacion_configuracion_exportar' %}"
+                        class="inline-flex items-center justify-center gap-2 rounded-l-xl bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-sm font-semibold transition shadow-sm"
+                        title="Exportar todo el catálogo organizacional en formato oficial Excel (.xlsx)"
+                    >
+                        <i class="fa-solid fa-file-arrow-down text-xs"></i> Exportar Excel
+                    </a>
+                    <button
+                        type="button"
+                        onclick="toggleDropdownExportar(event)"
+                        class="inline-flex items-center justify-center rounded-r-xl bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-2 text-sm font-semibold border-l border-emerald-600 transition shadow-sm"
+                        title="Opciones de exportación"
+                    >
+                        <i class="fa-solid fa-chevron-down text-xs"></i>
+                    </button>
+                </div>
+                <!-- Menú Desplegable de Exportación -->
+                <div id="menuDropdownExportar" class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-white shadow-2xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95">
+                    <a href="{% url 'dotacion_configuracion_exportar' %}" class="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition">
+                        <div class="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-table-cells text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900">Exportar Todo el Catálogo</p>
+                            <p class="text-[11px] text-slate-400 font-normal">12 pestañas maestras con formato oficial</p>
+                        </div>
+                    </a>
+                    <a href="{% url 'dotacion_configuracion_exportar' %}?tab={{ tab }}&solo_tab=1{% if query %}&q={{ query }}{% endif %}" class="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition border-t border-slate-100">
+                        <div class="h-8 w-8 rounded-lg bg-slate-100 text-[#001E3D] flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-filter text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900">Exportar Pestaña Actual ({{ tab|capfirst }})</p>
+                            <p class="text-[11px] text-slate-400 font-normal">Solo registros{% if query %} filtrados por "{{ query }}"{% else %} de {{ tab }}{% endif %}</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            <form method="post" action="{% url 'dotacion_sincronizar_accesos_intranet' %}" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button
+                    type="submit"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100"
+                    title="Sincronizar accesos de dotación con la intranet"
+                >
+                    <i class="fa-solid fa-rotate text-xs"></i> Sync Intranet
+                </button>
+            </form>
+            <button
+                type="button"
+                onclick="abrirModalCargaMasiva('{{ tab }}')"
+                class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            >
+                <i class="fa-solid fa-cloud-arrow-up text-xs text-[#FF5500]"></i> Carga Masiva
+            </button>
+            <button
+                type="button"
+                onclick="abrirModalNuevo('{{ tab }}')"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#001E3D] hover:bg-[#002e5d] px-4 py-2 text-sm font-bold text-white shadow-sm transition"
+            >
+                <i class="fa-solid fa-plus text-xs text-[#FF5500]"></i> 
+                <span id="btnNuevoTexto">
+                    {% if tab == 'gerencias' %}Nueva Gerencia / Área
+                    {% elif tab == 'secciones' %}Nueva Sección
+                    {% elif tab == 'turnos' %}Nuevo Turno
+                    {% elif tab == 'centros' %}Nuevo Centro de Costo
+                    {% elif tab == 'contratos' %}Nuevo Tipo de Contrato
+                    {% elif tab == 'regiones' %}Nueva Región
+                    {% elif tab == 'ciudades' %}Nueva Ciudad
+                    {% elif tab == 'comunas' %}Nueva Comuna
+                    {% elif tab == 'sectores' %}Nuevo Sector
+                    {% elif tab == 'tallas' %}Nueva Talla de Ropa
+                    {% else %}Nuevo Cargo
+                    {% endif %}
+                </span>
+            </button>
+        </div>
+    </div>
+
+    <!-- KPIs Resumen de Configuración -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 lg:grid-cols-12 gap-2.5">
+        <a href="?tab=cargos" class="bg-white rounded-xl shadow-sm border {% if tab == 'cargos' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Cargos</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_cargos }}</p>
+        </a>
+        <a href="?tab=gerencias" class="bg-white rounded-xl shadow-sm border {% if tab == 'gerencias' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Gerencias</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_gerencias }}</p>
+        </a>
+        <a href="?tab=secciones" class="bg-white rounded-xl shadow-sm border {% if tab == 'secciones' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Secciones</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_secciones }}</p>
+        </a>
+        <a href="?tab=turnos" class="bg-white rounded-xl shadow-sm border {% if tab == 'turnos' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Turnos</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_turnos }}</p>
+        </a>
+        <a href="?tab=centros" class="bg-white rounded-xl shadow-sm border {% if tab == 'centros' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Centros</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_centros }}</p>
+        </a>
+        <a href="?tab=contratos" class="bg-white rounded-xl shadow-sm border {% if tab == 'contratos' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Contratos</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_contratos }}</p>
+        </a>
+        <a href="?tab=regiones" class="bg-white rounded-xl shadow-sm border {% if tab == 'regiones' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Regiones</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_regiones }}</p>
+        </a>
+        <a href="?tab=ciudades" class="bg-white rounded-xl shadow-sm border {% if tab == 'ciudades' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Ciudades</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_ciudades }}</p>
+        </a>
+        <a href="?tab=comunas" class="bg-white rounded-xl shadow-sm border {% if tab == 'comunas' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Comunas</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_comunas }}</p>
+        </a>
+        <a href="?tab=sectores" class="bg-white rounded-xl shadow-sm border {% if tab == 'sectores' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Sectores</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_sectores }}</p>
+        </a>
+        <a href="?tab=tallas" class="bg-white rounded-xl shadow-sm border {% if tab == 'tallas' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Tallas</p>
+            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_tallas }}</p>
+        </a>
+    </div>
+
+    {% if tab == 'cargos' %}
+    <!-- Subnavegación Contextual: Cargos Estándar / Perfiles de Cargo -->
+    <div class="flex items-center gap-2 border-b border-slate-200 pb-3">
+        <a href="?tab=cargos" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl bg-indigo-600 text-white shadow-sm transition">
+            <i class="fa-solid fa-id-badge text-xs"></i>
+            <span>Cargos Estándar</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-white/20 text-white font-mono font-bold">{{ total_cargos }}</span>
+        </a>
+        <a href="{% url 'dotacion_perfiles' %}" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:text-indigo-600 transition shadow-sm">
+            <i class="fa-solid fa-briefcase text-xs text-slate-400"></i>
+            <span>Perfiles de Cargo</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-bold">{{ total_perfiles }}</span>
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Barra de Búsqueda y Título de Catálogo Activo -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">
+                    {% if tab == 'cargos' %}Cargos Estándar
+                    {% elif tab == 'gerencias' %}Gerencias / Áreas
+                    {% elif tab == 'secciones' %}Secciones
+                    {% elif tab == 'turnos' %}Turnos
+                    {% elif tab == 'centros' %}Centros de Costo
+                    {% elif tab == 'contratos' %}Tipos de Contrato
+                    {% elif tab == 'regiones' %}Regiones
+                    {% elif tab == 'ciudades' %}Ciudades
+                    {% elif tab == 'comunas' %}Comunas
+                    {% elif tab == 'sectores' %}Sectores
+                    {% elif tab == 'tallas' %}Tallas de Ropa
+                    {% else %}{{ tab|capfirst }}
+                    {% endif %}
+                </h3>
+                <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold font-mono">
+                    {% if tab == 'cargos' %}{{ total_cargos }}
+                    {% elif tab == 'gerencias' %}{{ total_gerencias }}
+                    {% elif tab == 'secciones' %}{{ total_secciones }}
+                    {% elif tab == 'turnos' %}{{ total_turnos }}
+                    {% elif tab == 'centros' %}{{ total_centros }}
+                    {% elif tab == 'contratos' %}{{ total_contratos }}
+                    {% elif tab == 'regiones' %}{{ total_regiones }}
+                    {% elif tab == 'ciudades' %}{{ total_ciudades }}
+                    {% elif tab == 'comunas' %}{{ total_comunas }}
+                    {% elif tab == 'sectores' %}{{ total_sectores }}
+                    {% elif tab == 'tallas' %}{{ total_tallas }}
+                    {% endif %}
+                </span>
+            </div>
+
+            <form method="get" class="flex items-center gap-2">
+                <input type="hidden" name="tab" value="{{ tab }}">
+                <div class="relative w-full sm:w-64">
+                    <input
+                        type="search"
+                        name="q"
+                        value="{{ query }}"
+                        placeholder="Buscar en {{ tab }}..."
+                        class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                    >
+                    <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+                </div>
+                {% if query %}
+                <a href="?tab={{ tab }}" class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1">Limpiar</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <!-- Aviso de jerarquía incompleta -->
+        {% if tab == 'cargos' and cargos_sin_seccion %}
+        <div class="mx-5 mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+            <span class="font-bold">{{ cargos_sin_seccion }} cargo(s) sin sección asignada.</span>
+            Un cargo sin sección no tiene gerencia y no se puede pedir en una solicitud de dotación.
+            Selecciónalos en la tabla y usa <span class="font-semibold">Asignar Sección</span> en la barra inferior.
+        </div>
+        {% endif %}
+        {% if tab == 'secciones' and secciones_sin_gerencia %}
+        <div class="mx-5 mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+            <span class="font-bold">{{ secciones_sin_gerencia }} sección(es) sin gerencia asignada.</span>
+            Selecciónalas y usa <span class="font-semibold">Asignar Gerencia</span> en la barra inferior para completar la jerarquía.
+        </div>
+        {% endif %}
+
+        <!-- 1. TABLA: CARGOS -->
+        {% if tab == 'cargos' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Nombre Oficial</th>
+                        <th class="py-3 px-4">Perfil de Cargo</th>
+                        <th class="py-3 px-4">Sección Asociada</th>
+                        <th class="py-3 px-4">Alias de Importación (Excel)</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in cargos %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-seccion="{{ item.seccion.pk|default:'' }}" data-aliases="{{ item.aliases|default:'' }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
+                        <td class="py-3 px-4">
+                            {% with perfiles_lista=item.perfiles.all %}
+                                {% if perfiles_lista %}
+                                    {% for p in perfiles_lista %}
+                                        <a href="{% url 'dotacion_perfil_editar' p.pk %}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition mr-1 mb-1" title="Ver / Editar descriptor de perfil: {{ p.nombre_cargo }}">
+                                            <i class="fa-solid fa-file-lines text-[10px] text-emerald-600"></i> {{ p.nombre_cargo }}
+                                        </a>
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="text-xs text-slate-300 italic">Sin perfil</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td class="py-3 px-4 text-xs font-medium text-slate-700">
+                            {% if item.seccion %}
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                <i class="fa-solid fa-network-wired text-[10px]"></i> {{ item.seccion.nombre }}
+                            </span>
+                            {% else %}
+                            <span class="text-slate-400 italic">Transversal / Sin sección</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-500">
+                            {% if item.aliases %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                {{ item.aliases|truncatechars:50 }}
+                            </span>
+                            {% else %}
+                            <span class="text-slate-300 italic">Sin alias adicionales</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 text-sm">No se encontraron cargos.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 2. TABLA: GERENCIAS / ÁREAS -->
+        {% if tab == 'gerencias' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Orden</th>
+                        <th class="py-3 px-4">Gerencia / Área Oficial</th>
+                        <th class="py-3 px-4">Código</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in gerencias %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-codigo="{{ item.codigo|default:'' }}" data-orden="{{ item.orden }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 text-xs font-mono text-slate-400">{{ item.orden }}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
+                        <td class="py-3 px-4 text-xs font-mono text-slate-600">{{ item.codigo|default:"-" }}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-400 text-sm">No se encontraron gerencias.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 3. TABLA: SECCIONES -->
+        {% if tab == 'secciones' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Sección</th>
+                        <th class="py-3 px-4">Gerencia Perteneciente</th>
+                        <th class="py-3 px-4">Código</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in secciones %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-gerencia="{{ item.gerencia_id|default:'' }}" data-codigo="{{ item.codigo|default:'' }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
+                        <td class="py-3 px-4 text-xs text-slate-600">{{ item.gerencia.nombre|default:"Sin Gerencia Asignada" }}</td>
+                        <td class="py-3 px-4 text-xs font-mono text-slate-600">{{ item.codigo|default:"-" }}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-400 text-sm">No se encontraron secciones.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 4. TABLA: TURNOS & ASISTENCIA -->
+        {% if tab == 'turnos' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Nombre de Turno (Match Excel)</th>
+                        <th class="py-3 px-4">Horario Teórico</th>
+                        <th class="py-3 px-4">Colación</th>
+                        <th class="py-3 px-4">Holgura Atraso</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in turnos %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre_turno }}" data-entrada="{{ item.entrada_teorica|time:'H:i'|default:'' }}" data-salida="{{ item.salida_teorica|time:'H:i'|default:'' }}" data-colacion="{{ item.minutos_colacion }}" data-holgura="{{ item.holgura_atraso }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre_turno }}</td>
+                        <td class="py-3 px-4 font-mono text-xs text-slate-600">
+                            {{ item.entrada_teorica|time:"H:i" }} - {{ item.salida_teorica|time:"H:i" }}
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">{{ item.minutos_colacion }} min</td>
+                        <td class="py-3 px-4 text-xs text-slate-600">{{ item.holgura_atraso }} min</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 text-sm">No se encontraron turnos.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 5. TABLA: CENTROS DE COSTO -->
+        {% if tab == 'centros' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Código</th>
+                        <th class="py-3 px-4">Nombre / Ubicación</th>
+                        <th class="py-3 px-4">Gerencias Asociadas</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in centros %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-codigo="{{ item.codigo }}" data-nombre="{{ item.nombre }}" data-gerencias="{% for g in item.gerencias.all %}{{ g.pk }}{% if not forloop.last %},{% endif %}{% endfor %}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-mono font-bold text-slate-900">{{ item.codigo }}</td>
+                        <td class="py-3 px-4 text-slate-800">{{ item.nombre }}</td>
+                        <td class="py-3 px-4 text-xs text-slate-600">
+                            {% with g_list=item.gerencias.all %}
+                                {% if g_list %}
+                                    <div class="flex flex-wrap gap-1 items-center">
+                                        {% for g in g_list %}
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium border border-slate-200">
+                                            {{ g.nombre }}
+                                        </span>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <span class="text-slate-400 italic">Sin gerencias</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-400 text-sm">No se encontraron centros de costo.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 6. TABLA: TIPOS DE CONTRATO -->
+        {% if tab == 'contratos' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Tipo de Contrato</th>
+                        <th class="py-3 px-4">Código</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in contratos %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-codigo="{{ item.codigo|default:'' }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
+                        <td class="py-3 px-4 font-mono text-xs text-slate-600">{{ item.codigo|default:"-" }}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="py-8 text-center text-slate-400 text-sm">No se encontraron tipos de contrato.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 7. TABLA: REGIONES -->
+        {% if tab == 'regiones' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Orden</th>
+                        <th class="py-3 px-4">Región Oficial</th>
+                        <th class="py-3 px-4">Código / Romano</th>
+                        <th class="py-3 px-4">Ciudades Vinculadas</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in regiones %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-codigo="{{ item.codigo|default:'' }}" data-orden="{{ item.orden }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-bold text-slate-400">#{{ item.orden }}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
+                        <td class="py-3 px-4 font-mono text-xs text-indigo-700 font-bold">{{ item.codigo|default:"-" }}</td>
+                        <td class="py-3 px-4 text-xs text-slate-600">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                {{ item.ciudades.count }} ciudad{{ item.ciudades.count|pluralize:"es" }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 text-sm">No se encontraron regiones.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 8. TABLA: CIUDADES -->
+        {% if tab == 'ciudades' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Ciudad</th>
+                        <th class="py-3 px-4">Región Perteneciente</th>
+                        <th class="py-3 px-4">Comunas Vinculadas</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in ciudades %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-region="{{ item.region_id|default:'' }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
+                        <td class="py-3 px-4 text-slate-600">
+                            {% if item.region %}
+                                <span class="font-medium text-slate-800">{{ item.region.nombre }}</span>
+                                {% if item.region.codigo %}<span class="text-xs text-slate-400 font-mono">({{ item.region.codigo }})</span>{% endif %}
+                            {% else %}
+                                <span class="text-slate-400 italic">Sin región</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                {{ item.comunas.count }} comuna{{ item.comunas.count|pluralize:"s" }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-400 text-sm">No se encontraron ciudades.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 9. TABLA: COMUNAS -->
+        {% if tab == 'comunas' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Comuna</th>
+                        <th class="py-3 px-4">Ciudad / Región</th>
+                        <th class="py-3 px-4">Código Postal/INE</th>
+                        <th class="py-3 px-4">Sectores Vinculados</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in comunas %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-ciudad="{{ item.ciudad_id|default:'' }}" data-codigo="{{ item.codigo|default:'' }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
+                        <td class="py-3 px-4 text-slate-600">
+                            {% if item.ciudad %}
+                                <span class="font-medium text-slate-800">{{ item.ciudad.nombre }}</span>
+                                {% if item.ciudad.region %}<span class="text-xs text-slate-400">· {{ item.ciudad.region.nombre }}</span>{% endif %}
+                            {% else %}
+                                <span class="text-slate-400 italic">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-4 font-mono text-xs text-slate-500">{{ item.codigo|default:"-" }}</td>
+                        <td class="py-3 px-4 text-xs text-slate-600">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                {{ item.sectores.count }} sector{{ item.sectores.count|pluralize:"es" }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 text-sm">No se encontraron comunas.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 10. TABLA: SECTORES -->
+        {% if tab == 'sectores' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Sector / Población / Villa</th>
+                        <th class="py-3 px-4">Comuna Perteneciente</th>
+                        <th class="py-3 px-4">Ciudad / Región</th>
+                        <th class="py-3 px-4">Código</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in sectores %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-comuna="{{ item.comuna_id|default:'' }}" data-codigo="{{ item.codigo|default:'' }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
+                        <td class="py-3 px-4 text-slate-700 font-medium">{{ item.comuna.nombre|default:"-" }}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500">
+                            {% if item.comuna and item.comuna.ciudad %}
+                                {{ item.comuna.ciudad.nombre }}{% if item.comuna.ciudad.region %} · {{ item.comuna.ciudad.region.codigo|default:item.comuna.ciudad.region.nombre }}{% endif %}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-4 font-mono text-xs text-slate-500">{{ item.codigo|default:"-" }}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 text-sm">No se encontraron sectores.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 11. TABLA: TALLAS DE ROPA -->
+        {% if tab == 'tallas' %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-500">
+                    <tr>
+                        <th class="w-10 px-4 py-3 text-center">
+                            <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                        </th>
+                        <th class="py-3 px-4">Orden</th>
+                        <th class="py-3 px-4">Talla (Letra o Número)</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in tallas %}
+                    <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.item-config-select'); if(cb){ cb.checked = !cb.checked; actualizarBarraConfiguracion(); } }">
+                        <td class="w-10 px-4 py-3 text-center" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-orden="{{ item.orden }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
+                        </td>
+                        <td class="py-3 px-4 font-bold text-slate-400">#{{ item.orden }}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {% if item.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                {% if item.activo %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="py-8 text-center text-slate-400 text-sm">No se encontraron tallas de ropa.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 12. TABLA: FAENAS (REDIRECCIÓN A TEMPORADAS) -->
+        {% if tab == 'faenas' %}
+        <div class="p-10 text-center bg-white rounded-2xl border border-slate-200 shadow-sm my-6 max-w-xl mx-auto">
+            <div class="w-16 h-16 rounded-2xl bg-orange-100 text-[#FF5500] flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm shadow-orange-500/10">
+                <i class="fa-solid fa-industry"></i>
+            </div>
+            <h4 class="text-base font-black text-slate-900 mb-1">Las Faenas ahora se configuran en Temporadas</h4>
+            <p class="text-xs text-slate-500 max-w-md mx-auto mb-6 leading-relaxed">
+                El catálogo de Faenas ha sido transferido al módulo de Temporadas para reflejar la relación de dependencia directa: <strong>cada temporada define sus propias faenas</strong>.
+            </p>
+            <a href="{% url 'configuracion_temporadas' %}?tab=faenas" class="inline-flex items-center gap-2 px-6 py-3 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-xl shadow-lg shadow-orange-500/20 transition">
+                <span>Ir a Gestión de Faenas por Temporada</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- MODAL GENÉRICO PARA CREACIÓN / EDICIÓN -->
+<div id="modalConfiguracion" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-100 max-w-lg w-full p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 id="modalTitulo" class="text-lg font-bold text-slate-800">Elemento de Configuración</h3>
+            <button type="button" onclick="cerrarModal()" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+        </div>
+
+        <!-- Formulario Cargo -->
+        <form id="formCargo" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="cargo">
+            <input type="hidden" name="item_id" id="cargo_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre del Cargo</label>
+                {{ form_cargo.nombre }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Sección Organizacional</label>
+                {{ form_cargo.seccion }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Alias de Homologación (Excel)</label>
+                {{ form_cargo.aliases }}
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_cargo.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Cargo</button>
+            </div>
+        </form>
+
+        <!-- Formulario Gerencia -->
+        <form id="formGerencia" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="gerencia">
+            <input type="hidden" name="item_id" id="gerencia_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre de Gerencia / Área</label>
+                {{ form_gerencia.nombre }}
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Código</label>
+                    {{ form_gerencia.codigo }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Orden</label>
+                    {{ form_gerencia.orden }}
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_gerencia.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Gerencia</button>
+            </div>
+        </form>
+
+        <!-- Formulario Sección -->
+        <form id="formSeccion" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="seccion">
+            <input type="hidden" name="item_id" id="seccion_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre de Sección</label>
+                {{ form_seccion.nombre }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Gerencia Perteneciente</label>
+                {{ form_seccion.gerencia }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Código</label>
+                {{ form_seccion.codigo }}
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_seccion.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Sección</button>
+            </div>
+        </form>
+
+        <!-- Formulario Turno -->
+        <form id="formTurno" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="turno">
+            <input type="hidden" name="item_id" id="turno_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre del Turno (Match Excel)</label>
+                {{ form_turno.nombre_turno }}
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Entrada Teórica</label>
+                    {{ form_turno.entrada_teorica }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Salida Teórica</label>
+                    {{ form_turno.salida_teorica }}
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Colación (Minutos)</label>
+                    {{ form_turno.minutos_colacion }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Holgura Atraso (Minutos)</label>
+                    {{ form_turno.holgura_atraso }}
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_turno.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Turno</button>
+            </div>
+        </form>
+
+        <!-- Formulario Centro de Costo -->
+        <form id="formCentro" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="centro">
+            <input type="hidden" name="item_id" id="centro_id">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Código</label>
+                    {{ form_centro.codigo }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre</label>
+                    {{ form_centro.nombre }}
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Gerencias Asociadas</label>
+                <div class="max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/50 p-2.5 space-y-1.5 divide-y divide-slate-100">
+                    {% for choice in form_centro.gerencias %}
+                    <label class="flex items-center gap-2.5 pt-1.5 first:pt-0 cursor-pointer hover:bg-white p-1 rounded-md transition text-xs font-medium text-slate-700">
+                        {{ choice.tag }}
+                        <span>{{ choice.choice_label }}</span>
+                    </label>
+                    {% empty %}
+                    <p class="text-xs text-slate-400 italic">No hay gerencias activas registradas.</p>
+                    {% endfor %}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Marca una o más gerencias asociadas a este centro de costo.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_centro.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Centro</button>
+            </div>
+        </form>
+
+        <!-- Formulario Tipo de Contrato -->
+        <form id="formContrato" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="contrato">
+            <input type="hidden" name="item_id" id="contrato_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre del Tipo de Contrato</label>
+                {{ form_contrato.nombre }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Código (Ej: IND, PF, OF)</label>
+                {{ form_contrato.codigo }}
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_contrato.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Contrato</button>
+            </div>
+        </form>
+
+        <!-- Formulario Región -->
+        <form id="formRegion" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="region">
+            <input type="hidden" name="item_id" id="region_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre de la Región</label>
+                {{ form_region.nombre }}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Código / Romano (Ej: X, RM, 10)</label>
+                    {{ form_region.codigo }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Orden Geográfico</label>
+                    {{ form_region.orden }}
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_region.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Región</button>
+            </div>
+        </form>
+
+        <!-- Formulario Ciudad -->
+        <form id="formCiudad" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="ciudad">
+            <input type="hidden" name="item_id" id="ciudad_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre de la Ciudad</label>
+                {{ form_ciudad.nombre }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Región Perteneciente</label>
+                {{ form_ciudad.region }}
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_ciudad.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Ciudad</button>
+            </div>
+        </form>
+
+        <!-- Formulario Comuna -->
+        <form id="formComuna" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="comuna">
+            <input type="hidden" name="item_id" id="comuna_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre de la Comuna</label>
+                {{ form_comuna.nombre }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Ciudad Perteneciente</label>
+                {{ form_comuna.ciudad }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Código Postal / INE</label>
+                {{ form_comuna.codigo }}
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_comuna.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Comuna</button>
+            </div>
+        </form>
+
+        <!-- Formulario Sector -->
+        <form id="formSector" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="sector">
+            <input type="hidden" name="item_id" id="sector_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre del Sector / Población / Villa</label>
+                {{ form_sector.nombre }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Comuna Perteneciente</label>
+                {{ form_sector.comuna }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Código Sector (Opcional)</label>
+                {{ form_sector.codigo }}
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_sector.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Sector</button>
+            </div>
+        </form>
+
+        <!-- Formulario Talla de Ropa -->
+        <form id="formTalla" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="talla">
+            <input type="hidden" name="item_id" id="talla_id">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Talla (Ej: XL, 46, M)</label>
+                    {{ form_talla.nombre }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Orden Visual</label>
+                    {{ form_talla.orden }}
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_talla.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Talla</button>
+            </div>
+        </form>
+
+        <!-- Formulario Faena -->
+        <form id="formFaena" method="post" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_item" value="faena">
+            <input type="hidden" name="item_id" id="faena_id">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Temporada / Campaña Asociada *</label>
+                {{ form_faena.temporada }}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre de la Faena / Planta *</label>
+                {{ form_faena.nombre }}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Código (Opcional)</label>
+                    {{ form_faena.codigo }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Orden Visual</label>
+                    {{ form_faena.orden }}
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Descripción / Ubicación</label>
+                {{ form_faena.descripcion }}
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form_faena.activo }}
+                <label class="text-sm font-medium text-slate-700">Activo</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Faena</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Carga Masiva (Excel / Pegado Rápido) -->
+<div id="modalCargaMasiva" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm hidden p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-100 max-w-2xl w-full p-6 space-y-5 animate-in fade-in zoom-in duration-150 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Carga Masiva de Catálogos</h3>
+                    <p class="text-xs text-slate-500">Carga múltiples cargos, gerencias, secciones, turnos, regiones, ciudades, comunas, sectores, etc. de una sola vez.</p>
+                </div>
+            </div>
+            <button type="button" onclick="cerrarModalCargaMasiva()" class="text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Selector de Modo: Archivo Excel vs Pegado Rápido -->
+        <div class="flex rounded-xl bg-slate-100 p-1">
+            <button type="button" id="tabModoArchivo" onclick="cambiarModoCarga('archivo')" class="flex-1 py-2 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm">
+                <i class="fa-solid fa-file-excel mr-1.5"></i> 1. Archivo Excel (.xlsx)
+            </button>
+            <button type="button" id="tabModoPegado" onclick="cambiarModoCarga('pegado')" class="flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900">
+                <i class="fa-solid fa-paste mr-1.5"></i> 2. Pegado Rápido (Texto)
+            </button>
+        </div>
+
+        <!-- Opción 1: Archivo Excel -->
+        <form id="formCargaArchivo" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="metodo_carga" value="archivo">
+            <input type="hidden" name="tab_origen" value="{{ tab }}">
+
+            <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-indigo-900 uppercase">Plantilla Oficial Multiórgano</span>
+                    <a href="{% url 'dotacion_configuracion_plantilla' %}" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 underline inline-flex items-center gap-1">
+                        <i class="fa-solid fa-download"></i> Descargar Plantilla .xlsx
+                    </a>
+                </div>
+                <p class="text-xs text-indigo-700">
+                    El archivo contiene 11 pestañas: <strong>Cargos</strong>, <strong>Gerencias</strong>, <strong>Secciones</strong>, <strong>Turnos</strong>, <strong>CentrosCosto</strong>, <strong>TiposContrato</strong>, <strong>Regiones</strong>, <strong>Ciudades</strong>, <strong>Comunas</strong>, <strong>Sectores</strong> y <strong>TallasRopa</strong>. Puedes completar todas o solo las que necesites.
+                </p>
+            </div>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-bold text-slate-700 uppercase">Selecciona el archivo Excel (.xlsx)</label>
+                <input
+                    type="file"
+                    name="archivo_configuracion"
+                    accept=".xlsx, .xls"
+                    required
+                    class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer border border-slate-200 rounded-xl p-1 focus:outline-none"
+                >
+            </div>
+
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModalCargaMasiva()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-2">
+                    <i class="fa-solid fa-upload text-xs"></i> Procesar Archivo Excel
+                </button>
+            </div>
+        </form>
+
+        <!-- Opción 2: Pegado Rápido -->
+        <form id="formCargaPegado" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" class="space-y-4 hidden">
+            {% csrf_token %}
+            <input type="hidden" name="metodo_carga" value="pegado">
+            <input type="hidden" name="tab_origen" value="{{ tab }}">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Catálogo a Cargar</label>
+                <select name="tipo_item" id="selectTipoPegado" onchange="actualizarAyudaPegado()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+                    <option value="cargos" {% if tab == 'cargos' %}selected{% endif %}>Cargos Estándar</option>
+                    <option value="gerencias" {% if tab == 'gerencias' %}selected{% endif %}>Gerencias / Áreas</option>
+                    <option value="secciones" {% if tab == 'secciones' %}selected{% endif %}>Secciones</option>
+                    <option value="turnos" {% if tab == 'turnos' %}selected{% endif %}>Turnos</option>
+                    <option value="centros" {% if tab == 'centros' %}selected{% endif %}>Centros de Costo</option>
+                    <option value="contratos" {% if tab == 'contratos' %}selected{% endif %}>Tipos de Contrato</option>
+                    <option value="regiones" {% if tab == 'regiones' %}selected{% endif %}>Regiones</option>
+                    <option value="ciudades" {% if tab == 'ciudades' %}selected{% endif %}>Ciudades</option>
+                    <option value="comunas" {% if tab == 'comunas' %}selected{% endif %}>Comunas</option>
+                    <option value="sectores" {% if tab == 'sectores' %}selected{% endif %}>Sectores</option>
+                    <option value="tallas" {% if tab == 'tallas' %}selected{% endif %}>Tallas de Ropa</option>
+                    <option value="faenas" {% if tab == 'faenas' %}selected{% endif %}>Faenas / Plantas</option>
+                </select>
+            </div>
+
+            <div id="boxAyudaPegado" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+                <p class="font-bold text-slate-700" id="ayudaTitulo">Formato sugerido (copiar columnas desde Excel):</p>
+                <p id="ayudaTexto" class="font-mono text-[11px] text-slate-800 bg-white p-2 rounded border border-slate-100 whitespace-pre-line"></p>
+            </div>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-bold text-slate-700 uppercase">Pega las filas aquí (una por línea o tabuladas desde Excel)</label>
+                <textarea
+                    name="texto_masivo"
+                    id="textoMasivo"
+                    rows="6"
+                    placeholder="Pega aquí las filas copiadas desde Excel..."
+                    class="w-full rounded-xl border border-slate-200 p-3 text-xs font-mono text-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                ></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" onclick="cerrarModalCargaMasiva()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-2">
+                    <i class="fa-solid fa-check text-xs"></i> Procesar Texto Pegado
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function ocultarFormularios() {
+        ['formCargo', 'formGerencia', 'formSeccion', 'formTurno', 'formCentro', 'formContrato', 'formRegion', 'formCiudad', 'formComuna', 'formSector', 'formTalla', 'formFaena'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.add('hidden');
+                el.reset();
+            }
+        });
+    }
+
+    function abrirModalNuevo(tab) {
+        ocultarFormularios();
+        const modal = document.getElementById('modalConfiguracion');
+        const titulo = document.getElementById('modalTitulo');
+
+        if (tab === 'gerencias') {
+            titulo.textContent = 'Nueva Gerencia / Área';
+            document.getElementById('gerencia_id').value = '';
+            document.getElementById('formGerencia').classList.remove('hidden');
+        } else if (tab === 'secciones') {
+            titulo.textContent = 'Nueva Sección';
+            document.getElementById('seccion_id').value = '';
+            document.getElementById('formSeccion').classList.remove('hidden');
+        } else if (tab === 'turnos') {
+            titulo.textContent = 'Nuevo Turno';
+            document.getElementById('turno_id').value = '';
+            document.getElementById('formTurno').classList.remove('hidden');
+        } else if (tab === 'centros') {
+            titulo.textContent = 'Nuevo Centro de Costo';
+            document.getElementById('centro_id').value = '';
+            document.getElementById('formCentro').classList.remove('hidden');
+        } else if (tab === 'contratos') {
+            titulo.textContent = 'Nuevo Tipo de Contrato';
+            document.getElementById('contrato_id').value = '';
+            document.getElementById('formContrato').classList.remove('hidden');
+        } else if (tab === 'regiones') {
+            titulo.textContent = 'Nueva Región Oficial';
+            document.getElementById('region_id').value = '';
+            document.getElementById('formRegion').classList.remove('hidden');
+        } else if (tab === 'ciudades') {
+            titulo.textContent = 'Nueva Ciudad';
+            document.getElementById('ciudad_id').value = '';
+            document.getElementById('formCiudad').classList.remove('hidden');
+        } else if (tab === 'comunas') {
+            titulo.textContent = 'Nueva Comuna';
+            document.getElementById('comuna_id').value = '';
+            document.getElementById('formComuna').classList.remove('hidden');
+        } else if (tab === 'sectores') {
+            titulo.textContent = 'Nuevo Sector / Villa';
+            document.getElementById('sector_id').value = '';
+            document.getElementById('formSector').classList.remove('hidden');
+        } else if (tab === 'tallas') {
+            titulo.textContent = 'Nueva Talla de Ropa';
+            document.getElementById('talla_id').value = '';
+            document.getElementById('formTalla').classList.remove('hidden');
+        } else if (tab === 'faenas') {
+            titulo.textContent = 'Nueva Faena / Planta';
+            document.getElementById('faena_id').value = '';
+            document.getElementById('formFaena').classList.remove('hidden');
+        } else {
+            titulo.textContent = 'Nuevo Cargo Estándar';
+            document.getElementById('cargo_id').value = '';
+            document.getElementById('formCargo').classList.remove('hidden');
+        }
+        modal.classList.remove('hidden');
+    }
+
+    function abrirModalCargaMasiva(tab) {
+        const modal = document.getElementById('modalCargaMasiva');
+        const select = document.getElementById('selectTipoPegado');
+        if (select && tab) {
+            select.value = tab;
+        }
+        cambiarModoCarga('archivo');
+        actualizarAyudaPegado();
+        modal.classList.remove('hidden');
+    }
+
+    function cerrarModalCargaMasiva() {
+        document.getElementById('modalCargaMasiva').classList.add('hidden');
+    }
+
+    function cambiarModoCarga(modo) {
+        const btnArchivo = document.getElementById('tabModoArchivo');
+        const btnPegado = document.getElementById('tabModoPegado');
+        const formArchivo = document.getElementById('formCargaArchivo');
+        const formPegado = document.getElementById('formCargaPegado');
+
+        if (modo === 'archivo') {
+            btnArchivo.className = 'flex-1 py-2 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm';
+            btnPegado.className = 'flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900';
+            formArchivo.classList.remove('hidden');
+            formPegado.classList.add('hidden');
+        } else {
+            btnPegado.className = 'flex-1 py-2 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm';
+            btnArchivo.className = 'flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900';
+            formPegado.classList.remove('hidden');
+            formArchivo.classList.add('hidden');
+            actualizarAyudaPegado();
+        }
+    }
+
+    function actualizarAyudaPegado() {
+        const tipo = document.getElementById('selectTipoPegado').value;
+        const texto = document.getElementById('ayudaTexto');
+        const textarea = document.getElementById('textoMasivo');
+
+        if (tipo === 'cargos') {
+            texto.textContent = "CARGO_OFICIAL [TAB] SECCION [TAB] ALIAS_1, ALIAS_2 [TAB] DESCRIPCIÓN\nLa sección es obligatoria: es la jerarquía superior del cargo.\nEjemplo: OPERARIO DE PLANTA\tPACKING\tOP. PLANTA, OPERARIO PLANTA\tOperario general";
+            textarea.placeholder = "OPERARIO DE PLANTA\tPACKING\tOP. PLANTA, OPERARIO PLANTA\nSUPERVISOR PACKING\tPACKING\tSUP. PACKING";
+        } else if (tipo === 'gerencias') {
+            texto.textContent = "NOMBRE_GERENCIA_O_AREA [TAB] CODIGO\nEjemplo: GERENCIA DE OPERACIONES\tGOP\nGERENCIA GENERAL\tGG";
+            textarea.placeholder = "GERENCIA DE OPERACIONES\tGOP\nGERENCIA DE PERSONAS\tGPC";
+        } else if (tipo === 'secciones') {
+            texto.textContent = "NOMBRE_SECCION [TAB] GERENCIA_ASOCIADA\nLa gerencia es obligatoria: es la jerarquía superior de la sección.\nEjemplo: PACKING\tGERENCIA DE OPERACIONES\nLABORATORIO\tGERENCIA DE CALIDAD";
+            textarea.placeholder = "PACKING\tGERENCIA DE OPERACIONES\nFRIGORIFICO\tGERENCIA DE OPERACIONES";
+        } else if (tipo === 'turnos') {
+            texto.textContent = "NOMBRE_TURNO [TAB] ENTRADA (08:00) [TAB] SALIDA (18:00) [TAB] COLACION (60) [TAB] HOLGURA (10)\nEjemplo: TURNO DIA\t08:00\t18:00\t60\t10";
+            textarea.placeholder = "TURNO DIA\t08:00\t18:00\t60\t10\nTURNO NOCHE\t20:00\t06:00\t60\t10";
+        } else if (tipo === 'centros') {
+            texto.textContent = "CODIGO [TAB] NOMBRE\nEjemplo: CC-100\tOPERACIONES PACKING\nCC-200\tADMINISTRACION CENTRAL";
+            textarea.placeholder = "CC-100\tOPERACIONES PACKING\nCC-200\tADMINISTRACION CENTRAL";
+        } else if (tipo === 'contratos') {
+            texto.textContent = "TIPO_CONTRATO [TAB] CODIGO\nEjemplo: INDEFINIDO\tIND\nPLAZO FIJO\tPF";
+            textarea.placeholder = "INDEFINIDO\tIND\nPLAZO FIJO\tPF\nOBRA O FAENA\tOF";
+        } else if (tipo === 'regiones') {
+            texto.textContent = "NOMBRE_REGION [TAB] CODIGO [TAB] ORDEN\nEjemplo: REGION DE LOS LAGOS\tX\t14\nREGION METROPOLITANA DE SANTIAGO\tRM\t7";
+            textarea.placeholder = "REGION DE LOS LAGOS\tX\t14\nREGION METROPOLITANA\tRM\t7";
+        } else if (tipo === 'ciudades') {
+            texto.textContent = "CIUDAD [TAB] REGION_ASOCIADA\nEjemplo: PUERTO MONTT\tREGION DE LOS LAGOS\nSANTIAGO\tREGION METROPOLITANA DE SANTIAGO";
+            textarea.placeholder = "PUERTO MONTT\tREGION DE LOS LAGOS\nSANTIAGO\tREGION METROPOLITANA DE SANTIAGO";
+        } else if (tipo === 'comunas') {
+            texto.textContent = "COMUNA [TAB] CIUDAD_ASOCIADA [TAB] CODIGO\nEjemplo: LLANQUIHUE\tPUERTO MONTT\t10107\nPUERTO VARAS\tPUERTO MONTT\t10109";
+            textarea.placeholder = "LLANQUIHUE\tPUERTO MONTT\t10107\nPUERTO VARAS\tPUERTO MONTT\t10109";
+        } else if (tipo === 'sectores') {
+            texto.textContent = "NOMBRE_SECTOR [TAB] COMUNA_ASOCIADA [TAB] CODIGO\nEjemplo: ALERCE\tPUERTO MONTT\tSEC-PM-01\nMIRASOL\tPUERTO MONTT\tSEC-PM-02";
+            textarea.placeholder = "ALERCE\tPUERTO MONTT\tSEC-PM-01\nMIRASOL\tPUERTO MONTT\tSEC-PM-02";
+        } else if (tipo === 'tallas') {
+            texto.textContent = "TALLA [TAB] ORDEN\nEjemplo: XL\t4\n46\t12";
+            textarea.placeholder = "S\t1\nM\t2\nL\t3\nXL\t4";
+        } else if (tipo === 'faenas') {
+            texto.textContent = "NOMBRE_FAENA [TAB] CODIGO [TAB] DESCRIPCION [TAB] ORDEN\nEjemplo: PLANTA CENTRAL\tPC\tPlanta principal de procesos\t1\nPLANTA PACKING\tPP\tLínea de packing\t2";
+            textarea.placeholder = "PLANTA CENTRAL\tPC\tPlanta principal de procesos\t1\nPLANTA PACKING\tPP\tLínea de packing\t2";
+        }
+    }
+
+    function editarCargo(id, nombre, seccionId, aliases, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Cargo Estándar';
+        document.getElementById('cargo_id').value = id;
+        document.querySelector('#formCargo input[name="nombre"]').value = nombre;
+        const selSec = document.querySelector('#formCargo select[name="seccion"]');
+        if (selSec) selSec.value = seccionId || '';
+        document.querySelector('#formCargo textarea[name="aliases"]').value = aliases;
+        document.querySelector('#formCargo input[name="activo"]').checked = activo;
+        document.getElementById('formCargo').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarGerencia(id, nombre, codigo, orden, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Gerencia / Área';
+        document.getElementById('gerencia_id').value = id;
+        document.querySelector('#formGerencia input[name="nombre"]').value = nombre;
+        document.querySelector('#formGerencia input[name="codigo"]').value = codigo;
+        document.querySelector('#formGerencia input[name="orden"]').value = orden;
+        document.querySelector('#formGerencia input[name="activo"]').checked = activo;
+        document.getElementById('formGerencia').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarSeccion(id, nombre, gerenciaId, codigo, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Sección';
+        document.getElementById('seccion_id').value = id;
+        document.querySelector('#formSeccion input[name="nombre"]').value = nombre;
+        document.querySelector('#formSeccion select[name="gerencia"]').value = gerenciaId;
+        document.querySelector('#formSeccion input[name="codigo"]').value = codigo;
+        document.querySelector('#formSeccion input[name="activo"]').checked = activo;
+        document.getElementById('formSeccion').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarTurno(id, nombre, entrada, salida, colacion, holgura, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Turno';
+        document.getElementById('turno_id').value = id;
+        document.querySelector('#formTurno input[name="nombre_turno"]').value = nombre;
+        document.querySelector('#formTurno input[name="entrada_teorica"]').value = entrada;
+        document.querySelector('#formTurno input[name="salida_teorica"]').value = salida;
+        document.querySelector('#formTurno input[name="minutos_colacion"]').value = colacion;
+        document.querySelector('#formTurno input[name="holgura_atraso"]').value = holgura;
+        document.querySelector('#formTurno input[name="activo"]').checked = activo;
+        document.getElementById('formTurno').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarCentro(id, codigo, nombre, gerenciasIds, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Centro de Costo';
+        document.getElementById('centro_id').value = id;
+        document.querySelector('#formCentro input[name="codigo"]').value = codigo;
+        document.querySelector('#formCentro input[name="nombre"]').value = nombre;
+        const arrIds = (gerenciasIds || '').split(',').map(s => s.trim()).filter(Boolean);
+        document.querySelectorAll('#formCentro input[name="gerencias"]').forEach(cb => {
+            cb.checked = arrIds.includes(cb.value);
+        });
+        document.querySelector('#formCentro input[name="activo"]').checked = activo;
+        document.getElementById('formCentro').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarContrato(id, nombre, codigo, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Tipo de Contrato';
+        document.getElementById('contrato_id').value = id;
+        document.querySelector('#formContrato input[name="nombre"]').value = nombre;
+        document.querySelector('#formContrato input[name="codigo"]').value = codigo;
+        document.querySelector('#formContrato input[name="activo"]').checked = activo;
+        document.getElementById('formContrato').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarRegion(id, nombre, codigo, orden, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Región Oficial';
+        document.getElementById('region_id').value = id;
+        document.querySelector('#formRegion input[name="nombre"]').value = nombre;
+        document.querySelector('#formRegion input[name="codigo"]').value = codigo;
+        document.querySelector('#formRegion input[name="orden"]').value = orden;
+        document.querySelector('#formRegion input[name="activo"]').checked = activo;
+        document.getElementById('formRegion').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarCiudad(id, nombre, regionId, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Ciudad';
+        document.getElementById('ciudad_id').value = id;
+        document.querySelector('#formCiudad input[name="nombre"]').value = nombre;
+        const selReg = document.querySelector('#formCiudad select[name="region"]');
+        if (selReg) selReg.value = regionId || '';
+        document.querySelector('#formCiudad input[name="activo"]').checked = activo;
+        document.getElementById('formCiudad').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarComuna(id, nombre, ciudadId, codigo, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Comuna';
+        document.getElementById('comuna_id').value = id;
+        document.querySelector('#formComuna input[name="nombre"]').value = nombre;
+        document.querySelector('#formComuna select[name="ciudad"]').value = ciudadId || '';
+        document.querySelector('#formComuna input[name="codigo"]').value = codigo;
+        document.querySelector('#formComuna input[name="activo"]').checked = activo;
+        document.getElementById('formComuna').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarSector(id, nombre, comunaId, codigo, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Sector / Villa';
+        document.getElementById('sector_id').value = id;
+        document.querySelector('#formSector input[name="nombre"]').value = nombre;
+        document.querySelector('#formSector select[name="comuna"]').value = comunaId || '';
+        document.querySelector('#formSector input[name="codigo"]').value = codigo;
+        document.querySelector('#formSector input[name="activo"]').checked = activo;
+        document.getElementById('formSector').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarTalla(id, nombre, orden, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Talla de Ropa';
+        document.getElementById('talla_id').value = id;
+        document.querySelector('#formTalla input[name="nombre"]').value = nombre;
+        document.querySelector('#formTalla input[name="orden"]').value = orden;
+        document.querySelector('#formTalla input[name="activo"]').checked = activo;
+        document.getElementById('formTalla').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function editarFaena(id, nombre, codigo, descripcion, orden, temporadaId, activo) {
+        ocultarFormularios();
+        document.getElementById('modalTitulo').textContent = 'Editar Faena / Planta';
+        document.getElementById('faena_id').value = id;
+        const selTemp = document.querySelector('#formFaena select[name="temporada"]');
+        if (selTemp && temporadaId) selTemp.value = temporadaId;
+        document.querySelector('#formFaena input[name="nombre"]').value = nombre;
+        document.querySelector('#formFaena input[name="codigo"]').value = codigo;
+        document.querySelector('#formFaena input[name="descripcion"]').value = descripcion;
+        document.querySelector('#formFaena input[name="orden"]').value = orden;
+        document.querySelector('#formFaena input[name="activo"]').checked = activo;
+        document.getElementById('formFaena').classList.remove('hidden');
+        document.getElementById('modalConfiguracion').classList.remove('hidden');
+    }
+
+    function cerrarModal() {
+        document.getElementById('modalConfiguracion').classList.add('hidden');
+    }
+
+    // ==========================================
+    // SELECCIÓN Y BARRA PUSH INFERIOR
+    // ==========================================
+    const CURRENT_TAB = "{{ tab }}";
+
+    function toggleSelectAllConfig(masterCheckbox) {
+        const checkboxes = document.querySelectorAll('.item-config-select');
+        checkboxes.forEach(cb => {
+            cb.checked = masterCheckbox.checked;
+            const row = cb.closest('tr');
+            if (row) {
+                row.classList.toggle('bg-indigo-50/50', masterCheckbox.checked);
+            }
+        });
+        actualizarBarraConfiguracion();
+    }
+
+    function actualizarBarraConfiguracion() {
+        const checkboxes = document.querySelectorAll('.item-config-select:checked');
+        const total = checkboxes.length;
+        const barra = document.getElementById('barraSeleccionConfiguracion');
+        const badge = document.getElementById('badgeSeleccionadosConfig');
+        const texto = document.getElementById('textoSeleccionadosConfig');
+        const selectAll = document.getElementById('selectAllConfig');
+        const btnEditar = document.getElementById('btnEditarConfig');
+
+        // Highlight rows
+        document.querySelectorAll('.item-config-select').forEach(cb => {
+            const row = cb.closest('tr');
+            if (row) {
+                row.classList.toggle('bg-indigo-50/50', cb.checked);
+            }
+        });
+
+        if (total > 0) {
+            if (badge) badge.textContent = total;
+            if (texto) texto.textContent = `${total} elemento${total > 1 ? 's' : ''} seleccionado${total > 1 ? 's' : ''}`;
+            
+            if (btnEditar) {
+                btnEditar.classList.toggle('hidden', total !== 1);
+            }
+
+            if (barra) {
+                barra.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+                barra.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+            }
+        } else {
+            if (btnEditar) btnEditar.classList.add('hidden');
+            if (barra) {
+                barra.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+                barra.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+            }
+            if (selectAll) selectAll.checked = false;
+        }
+    }
+
+    function limpiarSeleccionConfig() {
+        document.querySelectorAll('.item-config-select').forEach(cb => {
+            cb.checked = false;
+            const row = cb.closest('tr');
+            if (row) row.classList.remove('bg-indigo-50/50');
+        });
+        const selectAll = document.getElementById('selectAllConfig');
+        if (selectAll) selectAll.checked = false;
+        actualizarBarraConfiguracion();
+    }
+
+    function ejecutarEdicionSeleccionado() {
+        const checked = document.querySelectorAll('.item-config-select:checked');
+        if (checked.length !== 1) return;
+        const cb = checked[0];
+        const ds = cb.dataset;
+        const id = ds.id;
+        const activo = ds.activo === '1';
+
+        if (CURRENT_TAB === 'cargos') {
+            editarCargo(id, ds.nombre, ds.seccion, ds.aliases, activo);
+        } else if (CURRENT_TAB === 'gerencias') {
+            editarGerencia(id, ds.nombre, ds.codigo, parseInt(ds.orden) || 0, activo);
+        } else if (CURRENT_TAB === 'secciones') {
+            editarSeccion(id, ds.nombre, ds.gerencia, ds.codigo, activo);
+        } else if (CURRENT_TAB === 'turnos') {
+            editarTurno(id, ds.nombre, ds.entrada, ds.salida, ds.colacion, ds.holgura, activo);
+        } else if (CURRENT_TAB === 'centros') {
+            editarCentro(id, ds.codigo, ds.nombre, ds.gerencias, activo);
+        } else if (CURRENT_TAB === 'contratos') {
+            editarContrato(id, ds.nombre, ds.codigo, activo);
+        } else if (CURRENT_TAB === 'regiones') {
+            editarRegion(id, ds.nombre, ds.codigo, parseInt(ds.orden) || 0, activo);
+        } else if (CURRENT_TAB === 'ciudades') {
+            editarCiudad(id, ds.nombre, ds.region, activo);
+        } else if (CURRENT_TAB === 'comunas') {
+            editarComuna(id, ds.nombre, ds.ciudad, ds.codigo, activo);
+        } else if (CURRENT_TAB === 'sectores') {
+            editarSector(id, ds.nombre, ds.comuna, ds.codigo, activo);
+        } else if (CURRENT_TAB === 'tallas') {
+            editarTalla(id, ds.nombre, parseInt(ds.orden) || 0, activo);
+        } else if (CURRENT_TAB === 'faenas') {
+            editarFaena(id, ds.nombre, ds.codigo, ds.descripcion, parseInt(ds.orden) || 0, ds.temporada, activo);
+        }
+    }
+
+    function ejecutarToggleSeleccionado() {
+        const checked = document.querySelectorAll('.item-config-select:checked');
+        if (checked.length === 0) return;
+        enviarAccionMasivaConfig('toggle', Array.from(checked).map(cb => cb.dataset.id));
+    }
+
+    // --- COMPLETAR JERARQUIA (seccion de un cargo / gerencia de una seccion) ---
+    function abrirModalAsignarPadre() {
+        if (document.querySelectorAll('.item-config-select:checked').length === 0) return;
+        const error = document.getElementById('errorAsignarPadre');
+        if (error) error.classList.add('hidden');
+        const modal = document.getElementById('modalAsignarPadre');
+        if (modal) modal.classList.remove('hidden');
+    }
+
+    function cerrarModalAsignarPadre() {
+        const modal = document.getElementById('modalAsignarPadre');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmarAsignarPadre() {
+        const checked = document.querySelectorAll('.item-config-select:checked');
+        const select = document.getElementById('selectPadreAsignar');
+        const error = document.getElementById('errorAsignarPadre');
+        if (checked.length === 0 || !select) return;
+
+        if (!select.value) {
+            if (error) {
+                error.textContent = 'Debes elegir una opción antes de asignar.';
+                error.classList.remove('hidden');
+            }
+            return;
+        }
+
+        enviarAccionMasivaConfig('asignar_padre', Array.from(checked).map(cb => cb.dataset.id), select.value);
+    }
+
+    // Envia la accion masiva como formulario POST tradicional.
+    function enviarAccionMasivaConfig(accion, ids, padreId) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/dotacion/configuracion/${encodeURIComponent(CURRENT_TAB)}/accion-masiva/`;
+
+        const campos = { csrfmiddlewaretoken: '{{ csrf_token }}', accion: accion };
+        if (padreId) campos.padre_id = padreId;
+
+        Object.entries(campos).forEach(([nombre, valor]) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = nombre;
+            input.value = valor;
+            form.appendChild(input);
+        });
+
+        ids.forEach(id => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'ids';
+            input.value = id;
+            form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    function ejecutarEliminarSeleccionado() {
+        const checked = document.querySelectorAll('.item-config-select:checked');
+        if (checked.length === 0) return;
+        const total = checked.length;
+        const nombre = total === 1 ? `"${checked[0].dataset.nombre || 'este elemento'}"` : `los ${total} elementos seleccionados`;
+        if (!confirm(`¿Confirmas eliminar ${nombre} del catálogo? Esta acción no se puede deshacer.`)) return;
+        enviarAccionMasivaConfig('eliminar', Array.from(checked).map(cb => cb.dataset.id));
+    }
+
+    function toggleDropdownExportar(e) {
+        e.stopPropagation();
+        const menu = document.getElementById('menuDropdownExportar');
+        if (menu) {
+            menu.classList.toggle('hidden');
+        }
+    }
+
+    document.addEventListener('click', function(e) {
+        const container = document.getElementById('dropdownExportarContainer');
+        const menu = document.getElementById('menuDropdownExportar');
+        if (menu && !menu.classList.contains('hidden')) {
+            if (!container || !container.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        }
+    });
+</script>
+
+<!-- Barra Flotante de Selección (Push abajo) para Configuración Organizacional -->
+<div id="barraSeleccionConfiguracion" class="fixed bottom-6 inset-x-0 mx-auto max-w-xl z-40 bg-slate-900/95 backdrop-blur text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700/80 flex flex-wrap items-center justify-between gap-3 transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none">
+    <div class="flex items-center gap-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black font-mono shadow-md" id="badgeSeleccionadosConfig">0</span>
+        <div>
+            <p class="text-xs font-bold text-slate-200"><span id="textoSeleccionadosConfig">0 elementos seleccionados</span></p>
+            <p class="text-[10px] text-slate-400">Acciones sobre el catálogo</p>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+        <!-- Editar (Visible cuando 1 elemento seleccionado) -->
+        <button type="button" id="btnEditarConfig" onclick="ejecutarEdicionSeleccionado()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow transition">
+            <i class="fa-solid fa-pen"></i> Editar
+        </button>
+
+        <!-- Asignar jerarquía superior (solo cargos y secciones) -->
+        {% if tab == 'cargos' or tab == 'secciones' %}
+        <button type="button" id="btnAsignarPadreConfig" onclick="abrirModalAsignarPadre()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs shadow transition">
+            {% if tab == 'cargos' %}Asignar Sección{% else %}Asignar Gerencia{% endif %}
+        </button>
+        {% endif %}
+
+        <!-- Toggle Activo / Inactivo -->
+        <button type="button" id="btnToggleConfig" onclick="ejecutarToggleSeleccionado()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow transition">
+            <i class="fa-solid fa-power-off"></i> Cambiar Estado
+        </button>
+
+        <!-- Eliminar -->
+        <button type="button" id="btnEliminarConfig" onclick="ejecutarEliminarSeleccionado()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow transition">
+            <i class="fa-solid fa-trash"></i> Eliminar
+        </button>
+
+        <!-- Limpiar -->
+        <button type="button" onclick="limpiarSeleccionConfig()" class="ml-1 text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition" title="Limpiar selección">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+</div>
+
+<!-- Modal para completar la jerarquía de cargos y secciones -->
+{% if tab == 'cargos' or tab == 'secciones' %}
+<div id="modalAsignarPadre" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center px-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6">
+        <h3 class="text-base font-bold text-slate-900">
+            {% if tab == 'cargos' %}Asignar sección a los cargos seleccionados{% else %}Asignar gerencia a las secciones seleccionadas{% endif %}
+        </h3>
+        <p class="text-xs text-slate-500 mt-1.5">
+            {% if tab == 'cargos' %}
+            El cargo quedará bajo esta sección y heredará su gerencia.
+            {% else %}
+            La sección quedará bajo esta gerencia y sus cargos la heredarán.
+            {% endif %}
+        </p>
+
+        <select id="selectPadreAsignar" class="w-full mt-4 p-2.5 border border-slate-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-indigo-500">
+            <option value="">{% if tab == 'cargos' %}Selecciona una Sección{% else %}Selecciona una Gerencia / Área{% endif %}</option>
+            {% if tab == 'cargos' %}
+                {% for seccion in secciones_para_asignar %}
+                <option value="{{ seccion.pk }}">{{ seccion.nombre }}{% if seccion.gerencia %} — {{ seccion.gerencia.nombre }}{% endif %}</option>
+                {% endfor %}
+            {% else %}
+                {% for gerencia in gerencias_para_asignar %}
+                <option value="{{ gerencia.pk }}">{{ gerencia.nombre }}</option>
+                {% endfor %}
+            {% endif %}
+        </select>
+        <p id="errorAsignarPadre" class="hidden text-xs text-rose-600 font-semibold mt-2"></p>
+
+        <div class="flex items-center justify-end gap-3 mt-6">
+            <button type="button" onclick="cerrarModalAsignarPadre()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs transition">
+                Cancelar
+            </button>
+            <button type="button" onclick="confirmarAsignarPadre()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow transition">
+                Asignar
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

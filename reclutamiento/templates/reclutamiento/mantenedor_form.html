@@ -1,0 +1,2550 @@
+{% extends "core/base.html" %}
+
+{% block title %}{% if form.instance.pk %}Editar Candidato: {{ form.instance.nombre_completo }}{% else %}Inscribir Candidato{% endif %} - Reclutamiento{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4 sm:p-6 max-w-5xl">
+    
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3">
+            <a href="{% if request.GET.next %}{{ request.GET.next }}{% else %}{% url 'lista_candidatos' %}{% endif %}" class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:border-slate-300 transition shadow-sm" title="Volver">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+                    {% if form.instance.pk %}{{ form.instance.nombre_completo }}{% else %}Inscribir Nuevo Candidato{% endif %}
+                </h1>
+                <p class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    {% if form.instance.pk %}
+                        <span>RUT: <strong class="font-mono font-bold text-slate-700">{{ form.instance.rut }}</strong></span>
+                        <span>&bull;</span>
+                        <span>Origen: <strong class="text-slate-700">{{ form.instance.origen_visible|default:form.instance.get_origen_postulacion_display|default:"-" }}</strong></span>
+                        <span>&bull;</span>
+                        <span>Postulación: <strong class="text-slate-700">{{ form.instance.fecha_postulacion|date:"d/m/Y H:i"|default:"-" }}</strong></span>
+                        <span>&bull;</span>
+                        <span class="inline-flex items-center gap-1 text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200" title="Fecha y hora del último guardado / edición">
+                            <i class="fa-regular fa-clock text-sky-600"></i> Última modificación: <strong class="text-slate-900 font-bold">{% if form.instance.fecha_actualizacion %}{{ form.instance.fecha_actualizacion|date:"d/m/Y H:i:s" }}{% elif form.instance.fecha_postulacion %}{{ form.instance.fecha_postulacion|date:"d/m/Y H:i:s" }}{% else %}-{% endif %}</strong>
+                        </span>
+                    {% else %}
+                        Formulario de registro manual en Base General
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- Badges de Historial / Bloqueo y Acciones Rápidas -->
+        <div class="flex flex-wrap items-center gap-2">
+            {% if solo_lectura %}
+                <span class="px-3 py-1 bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-eye"></i> Solo Lectura
+                </span>
+                {% if form.instance.pk %}
+                    <a href="{% url 'editar_candidato' form.instance.id %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-pen-to-square"></i> Editar Candidato
+                    </a>
+                {% endif %}
+            {% endif %}
+            {% if form.instance.pk %}
+                <a href="{% url 'descargar_fichas_pdf' %}?ids={{ form.instance.pk }}" target="_blank" class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow transition" title="Descargar Ficha para Contratación en PDF">
+                    <i class="fa-solid fa-file-pdf"></i> Ficha PDF
+                </a>
+                <button type="button" onclick="llamarCandidatoFicha()" class="px-3.5 py-1.5 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-md hover:shadow-orange-500/25 transition" title="Llamar al candidato vía Softphone Web">
+                    <i class="fa-solid fa-phone"></i> Llamar
+                </button>
+                {% if form.instance.estado == 'CONTRATADO' %}
+                    <a href="{% url 'dotacion_index' %}?rut={{ form.instance.rut }}" class="px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:bg-emerald-700 transition" title="Ver ficha en Dotación">
+                        <i class="fa-solid fa-file-signature"></i> Contratado (Ver en Dotación)
+                    </a>
+                {% endif %}
+
+                {% if form.instance.estado_ficha_calculado == 'FINIQUITADO' %}
+                    <span class="px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm" title="Ex colaborador finiquitado en Base General. No cuenta como postulante activo hasta ser editado o reabierto.">
+                        <i class="fa-solid fa-user-clock text-amber-600"></i> Ex Colaborador Finiquitado
+                    </span>
+                    <button type="button" onclick="reactivarFichaActual({{ form.instance.id }})" class="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow transition" title="Abrir y reactivar como Postulante activo en la Base General">
+                        <i class="fa-solid fa-user-check"></i> Abrir como Postulante
+                    </button>
+                {% elif form.instance.estado_ficha_calculado == 'POSTULANTE' %}
+                    <span class="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-user-check text-emerald-600"></i> Postulante Activo (Base General)
+                    </span>
+                {% elif form.instance.estado_ficha_calculado == 'CANDIDATO' %}
+                    {% if form.instance.es_ex_colaborador %}
+                    <span class="px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-user-clock text-amber-600"></i> Ex Colaborador
+                    </span>
+                    {% else %}
+                    <span class="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-user-check text-emerald-600"></i> Postulante Nuevo
+                    </span>
+                    {% endif %}
+                {% endif %}
+
+                {% if form.instance.recomendable %}
+                    <span class="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-circle-check text-emerald-500"></i> Recomendable
+                    </span>
+                    <button type="button" onclick="abrirModalBloqueoFicha()" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs font-bold rounded-xl flex items-center gap-1.5 transition shadow-sm" title="Bloquear o registrar como no recomendable">
+                        <i class="fa-solid fa-user-slash text-rose-600"></i> Bloquear
+                    </button>
+                {% else %}
+                    <span class="px-3 py-1 bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm" title="{% if form.instance.responsable_bloqueo %}Solicitado por: {{ form.instance.responsable_bloqueo }} | {% endif %}{{ form.instance.motivo_bloqueo }}">
+                        <i class="fa-solid fa-circle-xmark text-rose-500"></i> {{ form.instance.motivo_bloqueo|default:"Bloqueado" }}
+                        {% if form.instance.responsable_bloqueo %}<span class="text-[10px] text-rose-500 font-normal">({{ form.instance.responsable_bloqueo }})</span>{% endif %}
+                    </span>
+                    <button type="button" onclick="abrirModalDesbloqueoFicha()" class="px-3.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition shadow-sm" title="Desbloquear y rehabilitar candidato">
+                        <i class="fa-solid fa-lock-open"></i> Desbloquear
+                    </button>
+                {% endif %}
+
+                {% if historial_laboral and historial_laboral.es_ex_colaborador %}
+                    <span class="px-3 py-1 bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-building-user text-sky-500"></i> {{ historial_laboral.veces_trabajadas }} Temporada{{ historial_laboral.veces_trabajadas|pluralize:"s" }}
+                    </span>
+                {% endif %}
+
+                <!-- Botón Expirar Enlace Individual -->
+                <button type="button" onclick="expirarLinkFichaIndividual({{ form.instance.id }})" class="px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold rounded-xl flex items-center gap-1.5 transition shadow-sm" title="Invalida y expira el enlace público de fotos/citación">
+                    <i class="fa-solid fa-link-slash text-amber-600"></i> Expirar Enlace
+                </button>
+                {% if tiene_foto_selfie %}
+                <button type="button" onclick="eliminarFotoCandidatoIndividual({{ form.instance.id }})" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs font-bold rounded-xl flex items-center gap-1.5 transition shadow-sm" title="Elimina la fotografía para que el sistema vuelva a solicitarla al candidato">
+                    <i class="fa-solid fa-trash-can text-rose-500"></i> Eliminar Foto
+                </button>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if form.instance.estado_ficha_calculado == 'FINIQUITADO' %}
+        <div class="mb-5 p-4 bg-amber-50/90 border border-amber-200 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-amber-900 uppercase tracking-wide">Ficha en Estado Finiquitado (Base General)</h4>
+                    <p class="text-xs text-amber-700">Esta persona es un ex colaborador. Permanece en la Base General pero <strong>no cuenta como postulante activo</strong>. Pasará a ser Postulante si editas y guardas su ficha, o al hacer clic en "Abrir como Postulante".</p>
+                </div>
+            </div>
+            <button type="button" onclick="reactivarFichaActual({{ form.instance.id }})" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition shrink-0 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-arrow-rotate-right"></i> Abrir como Postulante
+            </button>
+        </div>
+    {% endif %}
+
+    <!-- Navegación por Pestañas -->
+    <div class="flex border-b border-slate-200 mb-6 gap-2">
+        <button type="button" onclick="cambiarTab('ficha')" id="tab-btn-ficha" class="tab-btn px-5 py-3 text-xs sm:text-sm font-bold border-b-2 border-sky-600 text-sky-600 flex items-center gap-2 transition" title="F1 / F2 para alternar">
+            <i class="fa-solid fa-id-card"></i> Ficha del Candidato
+        </button>
+        <button type="button" onclick="cambiarTab('historial')" id="tab-btn-historial" class="tab-btn px-5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition">
+            <i class="fa-solid fa-timeline"></i> Historial en la Empresa
+            {% if historial_laboral and historial_laboral.veces_trabajadas %}
+            <span class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-mono font-bold">{{ historial_laboral.veces_trabajadas }}</span>
+            {% endif %}
+        </button>
+        <button type="button" onclick="cambiarTab('observaciones')" id="tab-btn-observaciones" class="tab-btn px-5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition">
+            <i class="fa-solid fa-comments"></i> Comentarios y Observaciones
+            <span id="badge-contador-observaciones-tab" class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-mono font-bold">
+                {{ historial_laboral.eventos_manuales|length|default:"0" }}
+            </span>
+        </button>
+    </div>
+
+    <!-- TAB 1: FICHA DE POSTULACIÓN / EDICIÓN -->
+    <div id="tab-content-ficha" class="space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+            <form method="POST" enctype="multipart/form-data" id="formCandidato">
+                {% csrf_token %}
+                
+                <fieldset {% if solo_lectura %}disabled{% endif %}>
+
+                {% if form.errors %}
+                <div id="resumen-errores-formulario" class="mb-6 p-4 sm:p-5 bg-rose-50 border-2 border-rose-300 rounded-2xl shadow-sm">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-sm font-bold text-rose-900">
+                                Atención: No se pudo guardar la información del postulante
+                            </h3>
+                            <p class="text-xs text-rose-700 mt-0.5 mb-2">
+                                Por favor revisa y corrige los campos señalados a continuación para poder continuar:
+                            </p>
+                            <ul class="list-disc list-inside text-xs text-rose-800 space-y-1 font-medium">
+                                {% if form.non_field_errors %}
+                                    {% for error in form.non_field_errors %}
+                                        <li><strong>General:</strong> {{ error }}</li>
+                                    {% endfor %}
+                                {% endif %}
+                                {% for field in form %}
+                                    {% if field.errors %}
+                                        <li>
+                                            <strong>{{ field.label|default:field.name }}:</strong>
+                                            {% for error in field.errors %}
+                                                {{ error }}{% if not forloop.last %}, {% endif %}
+                                            {% endfor %}
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    
+                    <!-- 0. Origen / Punto de Captación Manual (Obligatorio) -->
+                    {% if form.canal_origen %}
+                    <div class="col-span-full pb-4 mb-1">
+                        <div class="bg-gradient-to-r from-sky-50 to-indigo-50/40 border border-sky-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+                                <label for="{{ form.canal_origen.id_for_label }}" class="text-xs font-bold uppercase text-slate-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-location-dot text-sky-600"></i>
+                                    Origen de Inscripción Presencial / Captación <span class="text-rose-500">*</span>
+                                </label>
+                                <span class="text-[11px] text-slate-500 font-medium">Lugar o evento donde se presenta el postulante (Feria Laboral, Control de Acceso, etc.)</span>
+                            </div>
+                            <div class="max-w-xl">
+                                {{ form.canal_origen }}
+                                {% if form.canal_origen.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.canal_origen.errors.0 }}</p>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- 1. Información Personal -->
+                    <div class="col-span-full pb-2 border-b border-slate-100 mb-2">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-user text-sky-500"></i> Información Personal
+                        </h2>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">RUT <span class="text-rose-500">*</span></label>
+                        {{ form.rut }}
+                        {% if form.rut.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.rut.errors.0 }}</p>{% endif %}
+                        <div id="rut-warning" class="hidden mt-2 p-3 bg-red-50 text-red-700 text-xs font-bold rounded-xl border border-red-200">
+                            <i class="fa-solid fa-triangle-exclamation mr-1 text-red-500"></i>
+                            <span id="rut-warning-text">¡Atención! Este RUT se encuentra BLOQUEADO en el sistema.</span>
+                        </div>
+                        <div id="rut-success" class="hidden mt-2 p-3 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200">
+                            <i class="fa-solid fa-circle-check mr-1 text-emerald-500"></i>
+                            <span id="rut-success-text">¡Colaborador encontrado! Se han auto-completado sus datos.</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombres <span class="text-rose-500">*</span></label>
+                        {{ form.nombres }}
+                        {% if form.nombres.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.nombres.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Primer Apellido <span class="text-rose-500">*</span></label>
+                        {{ form.primer_apellido }}
+                        {% if form.primer_apellido.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.primer_apellido.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Segundo Apellido</label>
+                        {{ form.segundo_apellido }}
+                        {% if form.segundo_apellido.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.segundo_apellido.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Fecha Nacimiento</label>
+                        {{ form.fecha_nacimiento }}
+                        {% if form.fecha_nacimiento.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.fecha_nacimiento.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Sexo</label>
+                        {{ form.sexo }}
+                        {% if form.sexo.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.sexo.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Teléfono / WhatsApp <span class="text-rose-500">*</span></label>
+                        <div class="flex gap-2">
+                            <div class="flex-1">
+                                {{ form.telefono }}
+                            </div>
+                            <button type="button" onclick="llamarCandidatoFicha()" class="px-3 py-2 bg-orange-50 hover:bg-orange-100 text-[#FF5500] border border-orange-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 shadow-sm" title="Llamar a este número vía Softphone">
+                                <i class="fa-solid fa-phone"></i>
+                            </button>
+                        </div>
+                        {% if form.telefono.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.telefono.errors.0 }}</p>{% endif %}
+                        <!-- Alerta interactiva de teléfono duplicado -->
+                        <div id="alerta-telefono-duplicado" class="hidden mt-2 p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 shadow-sm animate-fade-in">
+                            <div class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 text-base shrink-0"></i>
+                                <div class="flex-1">
+                                    <p class="font-bold text-amber-950 text-xs uppercase tracking-wide">Teléfono ya registrado en el sistema</p>
+                                    <p id="alerta-telefono-detalle" class="mt-1 text-slate-800 font-medium leading-relaxed"></p>
+                                    <div class="mt-2.5 pt-2 border-t border-amber-200/80 flex items-center gap-2">
+                                        <input type="checkbox" id="id_confirmar_telefono_duplicado" name="confirmar_telefono_duplicado" value="1" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer">
+                                        <label for="id_confirmar_telefono_duplicado" class="text-[11px] text-amber-900 font-semibold cursor-pointer select-none">
+                                            Confirmar excepción: el postulante comparte justificadamente este número (ej. familiar directo)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Email</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.email.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Estado Civil</label>
+                        {{ form.estado_civil }}
+                        {% if form.estado_civil.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.estado_civil.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Nacionalidad</label>
+                        {{ form.nacionalidad }}
+                        {% if form.nacionalidad.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.nacionalidad.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Nivel de Escolaridad</label>
+                        {{ form.escolaridad }}
+                        {% if form.escolaridad.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.escolaridad.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Título Profesional</label>
+                        {{ form.titulo_profesional }}
+                        {% if form.titulo_profesional.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.titulo_profesional.errors.0 }}</p>{% endif %}
+                    </div>
+
+                    <!-- 2. Dirección y Residencia -->
+                    <div class="col-span-full pt-4 pb-2 border-b border-slate-100 mb-2 mt-2">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-location-dot text-sky-500"></i> Dirección y Residencia
+                        </h2>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Región</label>
+                        {{ form.region }}
+                        {% if form.region.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.region.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Ciudad</label>
+                        {{ form.ciudad }}
+                        {% if form.ciudad.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.ciudad.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Comuna</label>
+                        {{ form.comuna }}
+                        {% if form.comuna.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.comuna.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Sector</label>
+                        {{ form.sector }}
+                        {% if form.sector.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.sector.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div class="md:col-span-2 grid grid-cols-3 gap-3">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Dirección (Calle)</label>
+                            {{ form.direccion }}
+                            {% if form.direccion.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.direccion.errors.0 }}</p>{% endif %}
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Número</label>
+                            {{ form.numero }}
+                            {% if form.numero.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.numero.errors.0 }}</p>{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- 3. Tallas para Uniformes y EPP -->
+                    <div class="col-span-full pt-4 pb-2 border-b border-slate-100 mb-2 mt-2">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-shirt text-sky-500"></i> Tallas para Uniformes y EPP
+                        </h2>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Talla de Ropa / EPP</label>
+                        {{ form.talla_ropa }}
+                        {% if form.talla_ropa.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.talla_ropa.errors }}</div>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Número de Calzado</label>
+                        {{ form.numero_calzado }}
+                        {% if form.numero_calzado.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.numero_calzado.errors }}</div>{% endif %}
+                    </div>
+
+                    <!-- 4. Previsión, Salud e Inclusión -->
+                    <div class="col-span-full pt-4 pb-2 border-b border-slate-100 mb-2 mt-2">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-heart-pulse text-sky-500"></i> Previsión, Salud e Inclusión
+                        </h2>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Previsión de Salud</label>
+                        {{ form.prevision_salud }}
+                        {% if form.prevision_salud.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.prevision_salud.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div id="isapreContainer" class="hidden">
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">¿Cuál Isapre?</label>
+                        {{ form.isapre }}
+                        {% if form.isapre.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.isapre.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">AFP</label>
+                        {{ form.afp }}
+                        {% if form.afp.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.afp.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Condición Previsional / Jubilación</label>
+                        {{ form.tipo_pension }}
+                        {% if form.tipo_pension.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.tipo_pension.errors.0 }}</p>{% endif %}
+                    </div>
+
+                    <!-- Alerta Dinámica Exención AFP para Pensionados -->
+                    <div id="alertaPensionAfp" class="{% if form.instance.tipo_pension == 'NO' or not form.instance.tipo_pension %}hidden{% endif %} col-span-full p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs flex items-start gap-3 shadow-xs">
+                        <i class="fa-solid fa-circle-exclamation text-amber-600 text-lg mt-0.5 shrink-0"></i>
+                        <div>
+                            <strong class="font-bold text-amber-900 block text-xs">Aviso Requerido para Pensionados:</strong>
+                            <p class="mt-0.5 text-amber-800 leading-relaxed">Al encontrarse en condición de jubilado/pensionado, debe presentar en su proceso de contratación el <span class="font-bold">Certificado de Exención de Cotizaciones</span>, el cual debe ser solicitado en su respectiva AFP.</p>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Inclusión Laboral (Ley 21.015)</label>
+                        {{ form.tipo_discapacidad }}
+                        {% if form.tipo_discapacidad.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.tipo_discapacidad.errors.0 }}</p>{% endif %}
+                    </div>
+
+                    <!-- 5. Contacto de Emergencia -->
+                    <div class="col-span-full pt-4 pb-2 border-b border-slate-100 mb-2 mt-2">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-phone-flip text-rose-500"></i> Contacto de Emergencia
+                        </h2>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre Completo del Contacto</label>
+                        {{ form.contacto_emergencia_nombre }}
+                        {% if form.contacto_emergencia_nombre.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.contacto_emergencia_nombre.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Parentesco</label>
+                        {{ form.contacto_emergencia_parentesco }}
+                        {% if form.contacto_emergencia_parentesco.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.contacto_emergencia_parentesco.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Teléfono de Emergencia</label>
+                        {{ form.contacto_emergencia_telefono }}
+                        {% if form.contacto_emergencia_telefono.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.contacto_emergencia_telefono.errors.0 }}</p>{% endif %}
+                    </div>
+
+                    <!-- 6. Datos Bancarios -->
+                    <div class="col-span-full pt-4 pb-2 border-b border-slate-100 mb-2 mt-2">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-building-columns text-emerald-500"></i> Datos Bancarios (Pago de Sueldo)
+                        </h2>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Banco</label>
+                        {{ form.banco }}
+                        {% if form.banco.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.banco.errors.0 }}</p>{% endif %}
+                        <p id="msgServipag" class="hidden text-[11px] text-slate-600 font-medium mt-1">Servipag es pago presencial: el tipo y el número de cuenta quedan vacíos.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Tipo de Cuenta</label>
+                        {{ form.tipo_cuenta }}
+                        {% if form.tipo_cuenta.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.tipo_cuenta.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Número de Cuenta</label>
+                        {{ form.numero_cuenta }}
+                        {% if form.numero_cuenta.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.numero_cuenta.errors.0 }}</p>{% endif %}
+                        <div id="msgCuentaRut" class="hidden text-xs text-emerald-700 font-medium flex items-center gap-1.5 mt-1.5 bg-emerald-50 border border-emerald-200 rounded-lg p-2">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                            <span>Cuenta RUT detectada: El número de cuenta se autocompletó con los primeros dígitos del RUT (sin dígito verificador ni guión) y BancoEstado.</span>
+                        </div>
+                    </div>
+
+                    <!-- 7. Preferencia y Experiencias Declaradas -->
+                    <div class="col-span-full pt-4 pb-2 border-b border-slate-100 mb-2 mt-2">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-briefcase text-sky-500"></i> Preferencia y Oficios Declarados
+                        </h2>
+                    </div>
+                    <div class="col-span-full">
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Preferencia de Turno</label>
+                        {{ form.preferencia_turno }}
+                        {% if form.preferencia_turno.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.preferencia_turno.errors.0 }}</p>{% endif %}
+                    </div>
+
+                    <div class="col-span-full">
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-2">Oficios y Experiencias Catalogadas</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                            {% for exp in form.fields.experiencias.queryset %}
+                            <label class="flex items-center gap-2 p-2.5 bg-white rounded-xl border border-slate-200 hover:border-sky-300 text-xs font-semibold text-slate-700 cursor-pointer select-none transition">
+                                <input type="checkbox" name="experiencias" value="{{ exp.id }}" class="rounded text-sky-600 focus:ring-sky-500 h-4 w-4"
+                                    {% if exp in form.instance.experiencias.all %}checked{% endif %}>
+                                <span>{{ exp.nombre }}</span>
+                            </label>
+                            {% empty %}
+                            <p class="text-xs text-slate-400 col-span-full">No hay experiencias catalogadas.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 8. Fotografía del Candidato -->
+                {% if form.instance.pk %}
+                <div class="mt-8 pt-6 border-t border-slate-100">
+                    <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-camera text-sky-500"></i> Fotografía del Candidato
+                    </h2>
+                    
+                    <div class="max-w-xs">
+                        <!-- Selfie / Foto Perfil -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center text-center">
+                            <span class="text-xs font-bold text-slate-700 mb-2">Fotografía de Perfil</span>
+                            <div class="w-32 h-32 rounded-2xl overflow-hidden bg-white border border-slate-200 mb-3 flex items-center justify-center shadow-inner">
+                                {% if tiene_foto_selfie %}
+                                    <div class="relative group/selfie w-full h-full cursor-pointer" onclick="abrirVisorDirecto('{% url 'descargar_foto_candidato' form.instance.id 'selfie' %}', 'Fotografía de Perfil', 'Fotografía oficial de {{ form.instance.nombre_completo|escapejs }}', 'Postulante', '{{ form.instance.fecha_postulacion|date:'d/m/Y H:i' }}')" title="Ver en visor embebido">
+                                        <img src="{% url 'descargar_foto_candidato' form.instance.id 'selfie' %}" alt="Foto Perfil" class="w-full h-full object-cover">
+                                        <div class="absolute inset-0 bg-slate-900/0 group-hover/selfie:bg-slate-900/35 flex items-center justify-center transition">
+                                            <span class="opacity-0 group-hover/selfie:opacity-100 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow flex items-center gap-1 backdrop-blur-xs">
+                                                <i class="fa-solid fa-expand text-[9px]"></i> Ver
+                                            </span>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <i class="fa-solid fa-user text-slate-300 text-4xl"></i>
+                                {% endif %}
+                            </div>
+                            {% if tiene_foto_selfie %}
+                            <div class="flex items-center justify-center gap-3 w-full">
+                                <a href="{% url 'descargar_foto_candidato' form.instance.id 'selfie' %}" download class="inline-flex items-center gap-1 text-xs text-sky-600 hover:underline font-bold">
+                                    <i class="fa-solid fa-download"></i> Descargar Foto
+                                </a>
+                                <button type="button" onclick="eliminarFotoCandidatoIndividual({{ form.instance.id }})" class="inline-flex items-center gap-1 text-xs text-rose-600 hover:text-rose-800 font-bold transition">
+                                    <i class="fa-solid fa-trash-can"></i> Eliminar Foto
+                                </button>
+                            </div>
+                            {% else %}
+                            <span class="text-xs text-slate-400 font-medium">Sin foto registrada</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+
+                <!-- 9. Consentimiento Legal -->
+                {% if form.instance.pk and form.instance.acepta_politica_privacidad %}
+                <div class="mt-6 p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl flex items-center gap-3">
+                    <i class="fa-solid fa-shield-check text-emerald-600 text-xl shrink-0"></i>
+                    <div class="text-xs text-emerald-900">
+                        <strong class="font-bold">Consentimiento Legal Registrado (Ley N° 21.719):</strong>
+                        <p class="text-emerald-800 mt-0.5">Aceptó términos y política de privacidad (versión {{ form.instance.version_politica_privacidad|default:'v1.0' }}) el {{ form.instance.fecha_consentimiento_privacidad|date:"d/m/Y H:i"|default:"-" }}.</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 10. Acceso Rápido a Comentarios y Observaciones -->
+                {% if form.instance.pk %}
+                <div class="mt-6 p-4 bg-gradient-to-r from-slate-50 to-sky-50/70 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-2xs">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-comments text-lg"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-900 uppercase">Comentarios y Observaciones de la Ficha</h4>
+                            <p class="text-xs text-slate-500">Bitácora de llamadas, seguimiento, notas con archivos de imágenes y visor interactivo.</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="cambiarTab('observaciones')" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-xs transition shrink-0 flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-arrow-right"></i> Ver / Agregar Comentarios
+                        <span id="badge-contador-banner-obs" class="ml-1 px-1.5 py-0.5 rounded-full bg-white/25 text-white text-[10px] font-mono">
+                            {{ historial_laboral.eventos_manuales|length|default:"0" }}
+                        </span>
+                    </button>
+                </div>
+                {% endif %}
+
+                </fieldset>
+
+                <div class="mt-8 pt-6 border-t border-slate-100 flex flex-wrap items-center justify-end gap-3">
+                    {% if solo_lectura %}
+                        <a href="{% if request.GET.next %}{{ request.GET.next }}{% else %}{% url 'lista_candidatos' %}{% endif %}" class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrow-left"></i> Volver a la Lista
+                        </a>
+                        {% if form.instance.pk %}
+                        <a href="{% url 'editar_candidato' form.instance.id %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-lg transition flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square"></i> Editar Candidato
+                        </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% if request.GET.next %}{{ request.GET.next }}{% else %}{% url 'lista_candidatos' %}{% endif %}" class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                            Cancelar
+                        </a>
+                        {% if form.instance.pk and form.instance.estado != 'CONTRATADO' %}
+                        <button type="button" onclick="abrirModalContratarForm()" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-lg transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-signature"></i> Guardar y Contratar a Dotación
+                        </button>
+                        {% endif %}
+                        <button type="submit" name="accion" value="guardar" class="px-8 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-lg transition">
+                            Guardar Cambios
+                        </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- TAB 2: HISTORIAL EN LA EMPRESA -->
+    <div id="tab-content-historial" class="hidden space-y-6">
+        
+        <!-- Tarjetas Resumen -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-500 uppercase">Temporadas / Veces</span>
+                    <i class="fa-solid fa-calendar-check text-sky-500 text-lg"></i>
+                </div>
+                <div class="text-3xl font-extrabold text-slate-900">
+                    {{ historial_laboral.veces_trabajadas|default:"0" }}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">{% if historial_laboral.es_ex_colaborador %}Registrado en Dotación{% else %}Nuevo postulante{% endif %}</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-500 uppercase">Último Cargo</span>
+                    <i class="fa-solid fa-user-tie text-emerald-500 text-lg"></i>
+                </div>
+                <div class="text-lg font-extrabold text-slate-900 truncate" title="{{ historial_laboral.ultimo_cargo }}">
+                    {{ historial_laboral.ultimo_cargo|default:"Sin registro previo" }}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">{{ historial_laboral.ultima_area|default:"Área no especificada" }}</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-500 uppercase">Estado en Dotación</span>
+                    <i class="fa-solid fa-shield-halved text-purple-500 text-lg"></i>
+                </div>
+                <div class="text-lg font-extrabold text-slate-900">
+                    {{ historial_laboral.estado_dotacion|default:"NUEVO" }}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">
+                    {% if historial_laboral.colaborador %}Ficha activa vinculada{% else %}Sin ficha activa{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- Temporadas de Asistencia Histórica -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Temporadas y Años de Asistencia</h3>
+                    <p class="text-xs text-slate-500">Periodos en los cuales prestó servicios con marcajes de asistencia.</p>
+                </div>
+                <span class="px-2.5 py-1 bg-sky-100 text-sky-800 font-bold text-xs rounded-lg">
+                    {{ historial_laboral.asistencias_resumen|length }} años registrados
+                </span>
+            </div>
+            <div class="p-5">
+                {% if historial_laboral.asistencias_resumen %}
+                <div class="flex flex-wrap gap-2">
+                    {% for anio in historial_laboral.asistencias_resumen %}
+                    <span class="px-3.5 py-1.5 bg-slate-100 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-day text-sky-500"></i> Temporada {{ anio }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-slate-400">No se registran asistencias históricas previas en el sistema.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Procesos y Postulaciones de Reclutamiento Previas -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                <h3 class="text-sm font-bold text-slate-900">Procesos de Reclutamiento y Solicitudes</h3>
+                <p class="text-xs text-slate-500">Registro de todas las solicitudes a las que ha sido asignado o postulado.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-xs text-left">
+                    <thead class="bg-slate-50 text-slate-500 font-semibold uppercase">
+                        <tr>
+                            <th class="px-5 py-3">Fecha Postulación</th>
+                            <th class="px-5 py-3">Solicitud / Cargo</th>
+                            <th class="px-5 py-3">Área</th>
+                            <th class="px-5 py-3">Estado</th>
+                            <th class="px-5 py-3 text-center">Seguimiento</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-700">
+                        {% for cand in historial_laboral.solicitudes_previas %}
+                        <tr class="hover:bg-slate-50/60 transition">
+                            <td class="px-5 py-3.5 font-mono text-slate-500">
+                                {{ cand.fecha_postulacion|date:"d/m/Y H:i"|default:"-" }}
+                            </td>
+                            <td class="px-5 py-3.5 font-bold text-slate-900">
+                                {% if cand.solicitud_asociada %}
+                                    {{ cand.solicitud_asociada.cargo }} (Sol #{{ cand.solicitud_asociada.id }})
+                                {% else %}
+                                    <span class="text-slate-500 font-medium">Base General (Sin solicitud)</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-3.5 text-slate-600">
+                                {{ cand.solicitud_asociada.area|default:cand.area|default:"-" }}
+                            </td>
+                            <td class="px-5 py-3.5">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {% if cand.estado == 'CONTRATADO' %}bg-emerald-100 text-emerald-800{% elif cand.estado == 'DESCARTADO' %}bg-rose-100 text-rose-800{% else %}bg-slate-100 text-slate-700{% endif %}">
+                                    {{ cand.estado }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-3.5 text-center">
+                                <div class="flex items-center justify-center gap-1.5 text-xs">
+                                    <span title="Llamado" class="{% if cand.fue_llamado %}text-emerald-600 font-bold{% else %}text-slate-300{% endif %}">📞</span>
+                                    <span title="Confirmó" class="{% if cand.confirmo_asistencia %}text-sky-600 font-bold{% else %}text-slate-300{% endif %}">✅</span>
+                                    <span title="Se presentó" class="{% if cand.se_presento %}text-purple-600 font-bold{% else %}text-slate-300{% endif %}">👤</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="px-5 py-6 text-center text-slate-400">
+                                No se encontraron procesos previos.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Línea de Tiempo del Flujo de Vida Laboral -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Línea de Tiempo del Flujo de Vida</h3>
+                    <p class="text-xs text-slate-500">Historial unificado de llamados, confirmaciones, citaciones, asistencias, eventos manuales y cambios de estado.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-1 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-lg border border-indigo-100">
+                        <span id="contador-eventos-flujo">{{ historial_laboral.eventos_flujo|length|default:"0" }}</span> eventos
+                    </span>
+                    {% if form.instance.pk %}
+                    <button type="button" onclick="abrirModalNuevoEvento()" class="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-plus"></i> Agregar Evento Manual
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="p-6">
+                {% if historial_laboral.eventos_flujo %}
+                <div id="contenedor-timeline" class="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+                    {% for ev in historial_laboral.eventos_flujo %}
+                    <div class="relative group">
+                        <div class="absolute -left-6 top-1 w-5 h-5 rounded-full bg-white border-2 border-indigo-500 flex items-center justify-center shadow-sm">
+                            <div class="w-2 h-2 rounded-full bg-indigo-600"></div>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 hover:border-slate-300 transition shadow-2xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <h4 class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                                    <i class="{{ ev.icono }} text-indigo-600"></i>
+                                    {{ ev.titulo }}
+                                    {% if ev.es_manual %}
+                                    <span class="ml-1 px-2 py-0.5 text-[10px] rounded-md font-bold uppercase
+                                        {% if ev.tipo == 'LLAMADO' %}bg-emerald-100 text-emerald-800
+                                        {% elif ev.tipo == 'SIN_RESPUESTA' %}bg-amber-100 text-amber-800
+                                        {% elif ev.tipo == 'CITADO_ENTREVISTA' %}bg-indigo-100 text-indigo-800
+                                        {% elif ev.tipo == 'RECHAZA_OFERTA' %}bg-rose-100 text-rose-800
+                                        {% elif ev.tipo == 'CONFIRMACION' %}bg-teal-100 text-teal-800
+                                        {% elif ev.tipo == 'ASISTENCIA' %}bg-purple-100 text-purple-800
+                                        {% elif ev.tipo == 'BLOQUEO' %}bg-rose-600 text-white
+                                        {% elif ev.tipo == 'DESBLOQUEO' %}bg-emerald-600 text-white
+                                        {% else %}bg-sky-100 text-sky-800{% endif %}">
+                                        {{ ev.badge|default:"Manual" }}
+                                    </span>
+                                    {% endif %}
+                                </h4>
+                                <span class="text-[11px] font-semibold text-slate-500 font-mono">
+                                    {{ ev.fecha|date:"d/m/Y H:i"|default:"-" }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">{{ ev.descripcion }}</p>
+                            
+                            {% if ev.imagenes %}
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                {% for img_url in ev.imagenes %}
+                                <div class="relative group/img inline-block cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-xs hover:border-sky-400 transition" onclick="abrirVisorDirecto('{{ img_url }}', '{{ ev.titulo|escapejs }} (Evidencia {{ forloop.counter }}/{{ ev.imagenes|length }})', '{{ ev.descripcion|escapejs }}')">
+                                    <img src="{{ img_url }}" alt="Evidencia {{ forloop.counter }}" class="h-20 w-28 object-cover transition duration-300 group-hover/img:scale-105" loading="lazy" onerror="this.onerror=null; this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                                    <div class="hidden h-20 w-28 flex flex-col items-center justify-center bg-slate-100 text-slate-400 text-center p-1.5">
+                                        <i class="fa-solid fa-image-slash text-sm mb-1"></i>
+                                        <span class="text-[8px] font-bold">Sin vista</span>
+                                    </div>
+                                    <div class="absolute inset-0 bg-slate-900/0 group-hover/img:bg-slate-900/40 flex items-center justify-center transition">
+                                        <span class="opacity-0 group-hover/img:opacity-100 bg-slate-900/85 text-white text-[9px] font-bold px-1.5 py-0.5 rounded backdrop-blur-xs flex items-center gap-1 shadow">
+                                            <i class="fa-solid fa-expand text-[8px]"></i> Ver
+                                        </span>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% elif ev.imagen_url %}
+                            <div class="mt-3">
+                                <div class="relative group/img inline-block cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-xs hover:border-sky-400 transition" onclick="abrirVisorDirecto('{{ ev.imagen_url }}', '{{ ev.titulo|escapejs }}', '{{ ev.descripcion|escapejs }}')">
+                                    <img src="{{ ev.imagen_url }}" alt="Imagen adjunta" class="h-20 w-28 object-cover transition duration-300 group-hover/img:scale-105" loading="lazy" onerror="this.onerror=null; this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                                    <div class="hidden h-20 w-28 flex flex-col items-center justify-center bg-slate-100 text-slate-400 text-center p-1.5">
+                                        <i class="fa-solid fa-image-slash text-sm mb-1"></i>
+                                        <span class="text-[8px] font-bold">Sin vista</span>
+                                    </div>
+                                    <div class="absolute inset-0 bg-slate-900/0 group-hover/img:bg-slate-900/40 flex items-center justify-center transition">
+                                        <span class="opacity-0 group-hover/img:opacity-100 bg-slate-900/85 text-white text-[9px] font-bold px-1.5 py-0.5 rounded backdrop-blur-xs flex items-center gap-1 shadow">
+                                            <i class="fa-solid fa-expand text-[8px]"></i> Ver
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p id="timeline-vacio" class="text-xs text-slate-400">Sin eventos registrados en la línea de tiempo.</p>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TAB 3: SECCIÓN DE COMENTARIOS U OBSERVACIONES CON VISOR DE IMÁGENES -->
+    <div id="tab-content-observaciones" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Formulario para Registrar Nuevo Comentario / Evento Manual -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sticky top-6">
+                    <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100">
+                        <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-sm">
+                            <i class="fa-solid fa-comment-medical"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Nuevo Comentario / Evento</h3>
+                            <p class="text-[11px] text-slate-500">Agrega notas, seguimiento o adjunta imágenes</p>
+                        </div>
+                    </div>
+
+                    {% if form.instance.pk %}
+                    <form id="form-nuevo-evento" method="POST" enctype="multipart/form-data" data-ajax="true" data-no-loader="true" onsubmit="enviarEventoManual(event, this)" class="space-y-4">
+                        {% csrf_token %}
+                        <div>
+                            <label for="id_evento_tipo_evento" class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                                Tipo de Evento <span class="text-rose-500">*</span>
+                            </label>
+                            {{ form_evento.tipo_evento }}
+                        </div>
+
+                        <div>
+                            <label for="id_evento_fecha_evento" class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                                Fecha y Hora
+                            </label>
+                            {{ form_evento.fecha_evento }}
+                        </div>
+
+                        <div>
+                            <label for="id_evento_descripcion" class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                                Comentarios u Observaciones <span class="text-rose-500">*</span>
+                            </label>
+                            {{ form_evento.descripcion }}
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1 flex items-center justify-between">
+                                <span>Fotos de Evidencia (Opcional)</span>
+                                <span class="text-[10px] text-slate-400 font-normal">Máx 10MB c/u • Múltiples fotos</span>
+                            </label>
+                            
+                            <!-- Dropzone con soporte para múltiples fotos -->
+                            <div id="dropzone-imagen" class="border-2 border-dashed border-slate-200 hover:border-sky-400 rounded-xl p-3 text-center transition bg-slate-50/50 cursor-pointer" onclick="document.getElementById('id_evento_imagen').click()">
+                                <input type="file" name="imagenes" id="id_evento_imagen" accept="image/*" multiple class="hidden" onchange="manejarSeleccionMultiplesImagenes(this, false)">
+                                
+                                <div id="dropzone-placeholder" class="py-2">
+                                    <i class="fa-solid fa-camera text-slate-400 text-2xl mb-1"></i>
+                                    <p class="text-xs font-bold text-slate-700">Subir fotos de evidencia</p>
+                                    <p class="text-[10px] text-slate-400 mt-0.5">JPG, PNG o WEBP (puedes seleccionar más de una foto)</p>
+                                </div>
+
+                                <!-- Previews múltiples previo a subir -->
+                                <div id="dropzone-preview" class="hidden text-left" onclick="event.stopPropagation()">
+                                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
+                                        <span id="preview-count" class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100">0 fotos</span>
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" onclick="document.getElementById('id_evento_imagen').click()" class="text-[10px] font-bold text-sky-600 hover:text-sky-800 transition">
+                                                <i class="fa-solid fa-plus mr-0.5"></i> Agregar más
+                                            </button>
+                                            <span class="text-slate-300">•</span>
+                                            <button type="button" onclick="limpiarTodasEvidencias(false)" class="text-[10px] font-bold text-rose-600 hover:text-rose-800 transition">
+                                                Quitar todas
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="preview-grid" class="grid grid-cols-2 gap-2"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-submit-evento" class="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i> Guardar en Historial
+                        </button>
+                    </form>
+                    {% else %}
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-center">
+                        <p class="text-xs text-slate-500">Primero guarda los datos básicos del postulante para registrar eventos u observaciones.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Lista de Comentarios y Observaciones -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Bitácora de Comentarios y Observaciones</h3>
+                            <p class="text-xs text-slate-500">Registro histórico de notas de entrevista, llamados y archivos de imagen adjuntos.</p>
+                        </div>
+                        <span id="badge-contador-lista-obs" class="px-2.5 py-1 bg-sky-50 text-sky-700 font-bold text-xs rounded-lg border border-sky-100">
+                            {{ historial_laboral.eventos_manuales|length|default:"0" }} registros
+                        </span>
+                    </div>
+
+                    <div class="p-6">
+                        <div id="contenedor-observaciones-lista" class="space-y-4">
+                            {% for obs in historial_laboral.eventos_manuales %}
+                            <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition shadow-2xs group" id="obs-item-{{ obs.id }}">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold 
+                                            {% if obs.tipo_evento == 'LLAMADO' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+                                            {% elif obs.tipo_evento == 'SIN_RESPUESTA' %}bg-amber-50 text-amber-700 border border-amber-200
+                                            {% elif obs.tipo_evento == 'CITADO_ENTREVISTA' %}bg-indigo-50 text-indigo-700 border border-indigo-200
+                                            {% elif obs.tipo_evento == 'RECHAZA_OFERTA' %}bg-rose-50 text-rose-700 border border-rose-200
+                                            {% elif obs.tipo_evento == 'CONFIRMACION' %}bg-teal-50 text-teal-700 border border-teal-200
+                                            {% elif obs.tipo_evento == 'ASISTENCIA' %}bg-purple-50 text-purple-700 border border-purple-200
+                                            {% else %}bg-sky-50 text-sky-700 border border-sky-200{% endif %}">
+                                            <i class="
+                                                {% if obs.tipo_evento == 'LLAMADO' %}fa-solid fa-phone
+                                                {% elif obs.tipo_evento == 'SIN_RESPUESTA' %}fa-solid fa-phone-slash
+                                                {% elif obs.tipo_evento == 'CITADO_ENTREVISTA' %}fa-solid fa-calendar-check
+                                                {% elif obs.tipo_evento == 'RECHAZA_OFERTA' %}fa-solid fa-user-xmark
+                                                {% elif obs.tipo_evento == 'CONFIRMACION' %}fa-solid fa-circle-check
+                                                {% elif obs.tipo_evento == 'ASISTENCIA' %}fa-solid fa-user-check
+                                                {% elif obs.tipo_evento == 'CONTACTO_WHATSAPP' %}fa-brands fa-whatsapp
+                                                {% else %}fa-solid fa-comment-dots{% endif %}"></i>
+                                            {{ obs.get_tipo_evento_display }}
+                                        </span>
+                                        <span class="text-xs text-slate-500 font-medium">
+                                            por <strong class="text-slate-700">{{ obs.creado_por.get_full_name|default:obs.creado_por.username|default:"Sistema" }}</strong>
+                                        </span>
+                                    </div>
+                                    <span class="text-[11px] font-mono text-slate-400">
+                                        {{ obs.fecha_evento|date:"d/m/Y H:i" }}
+                                    </span>
+                                </div>
+
+                                <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ obs.descripcion }}</p>
+
+                                {% if obs.lista_imagenes %}
+                                <div class="mt-3 pt-3 border-t border-slate-200/60">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-camera text-sky-600"></i> Evidencias fotográficas ({{ obs.lista_imagenes|length }})
+                                        </span>
+                                        <button type="button" onclick="abrirVisorDirecto('{{ obs.lista_imagenes.0 }}', '{{ obs.get_tipo_evento_display|escapejs }}', '{{ obs.descripcion|escapejs }}', '{{ obs.creado_por.get_full_name|default:obs.creado_por.username|default:'Sistema'|escapejs }}', '{{ obs.fecha_evento|date:'d/m/Y H:i' }}')" class="text-[11px] font-bold text-sky-600 hover:text-sky-800 flex items-center gap-1 transition">
+                                            <i class="fa-solid fa-image"></i> Abrir en visor embebido
+                                        </button>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2.5 items-center">
+                                        {% for img_url in obs.lista_imagenes %}
+                                        <div class="relative group/thumb cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-xs hover:border-sky-400 transition" onclick="abrirVisorDirecto('{{ img_url }}', '{{ obs.get_tipo_evento_display|escapejs }} (Evidencia {{ forloop.counter }}/{{ obs.lista_imagenes|length }})', '{{ obs.descripcion|escapejs }}', '{{ obs.creado_por.get_full_name|default:obs.creado_por.username|default:'Sistema'|escapejs }}', '{{ obs.fecha_evento|date:'d/m/Y H:i' }}')">
+                                            <img src="{{ img_url }}" alt="Evidencia {{ forloop.counter }}" class="h-20 w-28 object-cover transition duration-300 group-hover/thumb:scale-105" loading="lazy" onerror="this.onerror=null; this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                                            <div class="hidden h-20 w-28 flex flex-col items-center justify-center bg-slate-100 text-slate-400 text-center p-1.5">
+                                                <i class="fa-solid fa-image-slash text-sm mb-1"></i>
+                                                <span class="text-[8px] font-bold">Sin vista</span>
+                                            </div>
+                                            <div class="absolute inset-0 bg-slate-900/0 group-hover/thumb:bg-slate-900/30 flex items-center justify-center transition">
+                                                <span class="opacity-0 group-hover/thumb:opacity-100 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded backdrop-blur-xs flex items-center gap-1">
+                                                    <i class="fa-solid fa-expand text-[9px]"></i> Ver
+                                                </span>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% empty %}
+                            <div id="obs-empty-state" class="py-12 text-center text-slate-400">
+                                <i class="fa-regular fa-comments text-4xl mb-3 text-slate-300"></i>
+                                <p class="text-xs font-semibold text-slate-600">Sin comentarios ni observaciones registradas</p>
+                                <p class="text-[11px] text-slate-400 mt-1">Usa el formulario de la izquierda para registrar una llamada, citación o nota con imagen.</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal Advertencia RUT Bloqueado -->
+<div id="modal-warning" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/50 backdrop-blur-sm transition-opacity p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 transform transition-transform scale-95 opacity-0" id="modal-warning-content">
+        <div class="flex flex-col items-center text-center">
+            <div class="w-16 h-16 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-inner">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Persona No Recomendable</h3>
+            <p class="text-xs text-slate-600 mb-4">
+                El postulante <strong id="modal-nombre" class="text-slate-900"></strong> (RUT: <span id="modal-rut" class="font-mono"></span>) 
+                está marcado como <span class="font-bold text-rose-600">NO RECOMENDABLE</span>.
+            </p>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 w-full mb-6 text-left">
+                <p class="text-[10px] text-slate-500 uppercase font-bold mb-0.5">Motivo de la restricción</p>
+                <p id="modal-motivo" class="text-xs font-semibold text-slate-800"></p>
+            </div>
+            <button type="button" onclick="cerrarModalWarning()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition">
+                Entendido
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const TABS = ['ficha', 'historial', 'observaciones'];
+    let tabActual = 'ficha';
+
+    function cambiarTab(tab, enfocar = true) {
+        tabActual = tab;
+        TABS.forEach(t => {
+            const btn = document.getElementById('tab-btn-' + t);
+            const content = document.getElementById('tab-content-' + t);
+            if (btn && content) {
+                if (t === tab) {
+                    btn.classList.add('border-sky-600', 'text-sky-600');
+                    btn.classList.remove('border-transparent', 'text-slate-500');
+                    content.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('border-sky-600', 'text-sky-600');
+                    btn.classList.add('border-transparent', 'text-slate-500');
+                    content.classList.add('hidden');
+                }
+            }
+        });
+
+        if (enfocar) {
+            setTimeout(() => {
+                const activeContent = document.getElementById('tab-content-' + tab);
+                if (activeContent) {
+                    const primerInput = activeContent.querySelector('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])');
+                    if (primerInput) primerInput.focus();
+                }
+            }, 60);
+        }
+    }
+
+    // Navegación universal por pestañas con teclado (F1: pestaña anterior, F2: siguiente)
+    window.addEventListener('keydown', function(e) {
+        // No interceptar si el visor de imágenes está abierto
+        const visorModal = document.getElementById('visor-imagenes-embebido');
+        if (visorModal && !visorModal.classList.contains('hidden')) return;
+
+        if (e.key === 'F1') {
+            e.preventDefault();
+            const idx = TABS.indexOf(tabActual);
+            const prevIdx = (idx - 1 + TABS.length) % TABS.length;
+            cambiarTab(TABS[prevIdx]);
+        } else if (e.key === 'F2') {
+            e.preventDefault();
+            const idx = TABS.indexOf(tabActual);
+            const nextIdx = (idx + 1) % TABS.length;
+            cambiarTab(TABS[nextIdx]);
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const rutInput = document.getElementById('id_rut');
+        const warningDiv = document.getElementById('rut-warning');
+        const warningText = document.getElementById('rut-warning-text');
+        const successDiv = document.getElementById('rut-success');
+
+        if (rutInput) {
+            rutInput.addEventListener('blur', function() {
+                const rut = this.value.trim();
+                if (rut) {
+                    fetch("{% url 'verificar_rut_bloqueado' %}?rut=" + encodeURIComponent(rut))
+                        .then(response => response.json())
+                        .then(data => {
+                            warningDiv.classList.add('hidden');
+                            successDiv.classList.add('hidden');
+                            
+                            if (data.exists && data.bloqueado) {
+                                warningText.innerText = "¡Atención! Este RUT se encuentra BLOQUEADO (" + (data.motivo || "No Recomendable") + ").";
+                                warningDiv.classList.remove('hidden');
+                                
+                                document.getElementById('modal-nombre').innerText = data.nombre || "Desconocido";
+                                document.getElementById('modal-rut').innerText = rut;
+                                document.getElementById('modal-motivo').innerText = data.motivo || "Bloqueado en el sistema";
+                                
+                                const modal = document.getElementById('modal-warning');
+                                const modalContent = document.getElementById('modal-warning-content');
+                                modal.classList.remove('hidden');
+                                setTimeout(() => {
+                                    modalContent.classList.remove('scale-95', 'opacity-0');
+                                    modalContent.classList.add('scale-100', 'opacity-100');
+                                }, 10);
+                                
+                            } else if (data.exists && !data.bloqueado) {
+                                if (data.datos) {
+                                    const camposUbicacion = ['region', 'ciudad', 'comuna', 'sector'];
+                                    for (const [key, value] of Object.entries(data.datos)) {
+                                        if (camposUbicacion.includes(key)) continue;
+                                        if (key === 'experiencias' && Array.isArray(value)) {
+                                            const expCheckboxes = document.querySelectorAll('input[name="experiencias"]');
+                                            expCheckboxes.forEach(cb => {
+                                                cb.checked = value.map(String).includes(String(cb.value));
+                                            });
+                                            continue;
+                                        }
+                                        const field = document.getElementById('id_' + key);
+                                        if (field && value !== null && value !== undefined && value !== '') {
+                                            if (field.type === 'checkbox') {
+                                                field.checked = Boolean(value);
+                                            } else if (field._flatpickr) {
+                                                field._flatpickr.setDate(value, true);
+                                            } else {
+                                                field.value = value;
+                                                const proxy = document.getElementById('id_' + key + '_display');
+                                                if (proxy) {
+                                                    const partes = String(value).split('-');
+                                                    if (partes.length === 3) {
+                                                        proxy.value = partes[2] + '/' + partes[1] + '/' + partes[0];
+                                                    } else {
+                                                        proxy.value = value;
+                                                    }
+                                                }
+                                            }
+                                            field.dispatchEvent(new Event('input', { bubbles: true }));
+                                            field.dispatchEvent(new Event('change', { bubbles: true }));
+                                            if (field._searchableInstance && typeof field._searchableInstance.actualizarDesdeSelect === 'function') {
+                                                field._searchableInstance.actualizarDesdeSelect();
+                                            }
+                                        }
+                                    }
+                                    // Poblar ubicaciones respetando la cascada y sin vaciar comuna ni sector
+                                    if (typeof window.aplicarUbicacionesRescatadas === 'function') {
+                                        window.aplicarUbicacionesRescatadas(data.datos.ciudad, data.datos.comuna, data.datos.sector, data.datos.region);
+                                    } else {
+                                        if (data.datos.region) {
+                                            const fr = document.getElementById('id_region');
+                                            if (fr) {
+                                                fr.value = data.datos.region;
+                                                if (fr._searchableInstance) fr._searchableInstance.actualizarDesdeSelect();
+                                            }
+                                        }
+                                        if (data.datos.ciudad) {
+                                            const fc = document.getElementById('id_ciudad');
+                                            if (fc) {
+                                                fc.value = data.datos.ciudad;
+                                                if (fc._searchableInstance) fc._searchableInstance.actualizarDesdeSelect();
+                                            }
+                                        }
+                                        if (data.datos.comuna) {
+                                            const fcom = document.getElementById('id_comuna');
+                                            if (fcom) {
+                                                fcom.value = data.datos.comuna;
+                                                if (fcom._searchableInstance) fcom._searchableInstance.actualizarDesdeSelect();
+                                            }
+                                        }
+                                        if (data.datos.sector) {
+                                            const fs = document.getElementById('id_sector');
+                                            if (fs) {
+                                                fs.value = data.datos.sector;
+                                                if (fs._searchableInstance) fs._searchableInstance.actualizarDesdeSelect();
+                                            }
+                                        }
+                                    }
+                                    if (typeof toggleIsapre === 'function') toggleIsapre();
+                                    if (typeof toggleAlertaPension === 'function') toggleAlertaPension();
+                                    if (typeof autocompletarCuentaRut === 'function') autocompletarCuentaRut();
+                                    const successText = document.getElementById('rut-success-text');
+                                    if (successText) {
+                                        successText.innerText = data.ex_colaborador
+                                            ? "¡Colaborador histórico encontrado! Se han recuperado y auto-completado sus datos (bancarios, previsión, tallas y contacto)."
+                                            : "¡Registro previo encontrado! Se han auto-completado los datos disponibles.";
+                                    }
+                                    successDiv.classList.remove('hidden');
+                                }
+                            }
+
+                        })
+                        .catch(error => console.error('Error verificando RUT:', error));
+                }
+            });
+        }
+
+        // Toggle dinámico de Isapre
+        const previsionSalud = document.getElementById('id_prevision_salud');
+        const isapreContainer = document.getElementById('isapreContainer');
+        function toggleIsapre() {
+            if (previsionSalud && isapreContainer) {
+                if (previsionSalud.value === 'ISAPRE') {
+                    isapreContainer.classList.remove('hidden');
+                } else {
+                    isapreContainer.classList.add('hidden');
+                }
+            }
+        }
+        if (previsionSalud) {
+            previsionSalud.addEventListener('change', toggleIsapre);
+            toggleIsapre();
+        }
+
+        // Toggle dinámico de Alerta Pensión AFP
+        const tipoPensionSelect = document.getElementById('id_tipo_pension');
+        const alertaPensionAfp = document.getElementById('alertaPensionAfp');
+        function toggleAlertaPension() {
+            if (tipoPensionSelect && alertaPensionAfp) {
+                if (tipoPensionSelect.value && tipoPensionSelect.value !== 'NO') {
+                    alertaPensionAfp.classList.remove('hidden');
+                } else {
+                    alertaPensionAfp.classList.add('hidden');
+                }
+            }
+        }
+        if (tipoPensionSelect) {
+            tipoPensionSelect.addEventListener('change', toggleAlertaPension);
+            toggleAlertaPension();
+        }
+
+        // Autocompletado de Cuenta RUT (Chile)
+        const selectTipoCuenta = document.getElementById('id_tipo_cuenta');
+        const inputNumeroCuenta = document.getElementById('id_numero_cuenta');
+        const selectBanco = document.getElementById('id_banco');
+        const inputRut = document.getElementById('id_rut');
+        const msgCuentaRut = document.getElementById('msgCuentaRut');
+
+        function extraerCuerpoRut(rawRut) {
+            if (!rawRut) return '';
+            const r = String(rawRut).trim();
+            if (r.includes('-')) {
+                return r.split('-')[0].replace(/\D/g, '');
+            }
+            const limpio = r.replace(/[^0-9kK]/g, '');
+            if (limpio.length >= 2) {
+                return limpio.slice(0, -1).replace(/\D/g, '');
+            }
+            return limpio.replace(/\D/g, '');
+        }
+
+        function autocompletarCuentaRut() {
+            if (!selectTipoCuenta || !inputNumeroCuenta) return;
+            if (selectTipoCuenta.value === 'RUT') {
+                const rawRut = (inputRut ? inputRut.value : '{{ form.instance.rut|default:"" }}') || '';
+                const cuerpoRut = extraerCuerpoRut(rawRut);
+                if (cuerpoRut) {
+                    inputNumeroCuenta.value = cuerpoRut;
+                }
+                // Bloquear campo para que no lo puedan editar cuando sea Cuenta RUT
+                inputNumeroCuenta.readOnly = true;
+                inputNumeroCuenta.classList.add('bg-slate-100', 'cursor-not-allowed', 'text-slate-600');
+                inputNumeroCuenta.setAttribute('title', 'El número de Cuenta RUT corresponde automáticamente al RUT sin dígito verificador y está bloqueado.');
+
+                if (selectBanco && (!selectBanco.value || selectBanco.value === '')) {
+                    selectBanco.value = 'BANCO_ESTADO';
+                    selectBanco.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (msgCuentaRut) msgCuentaRut.classList.remove('hidden');
+            } else {
+                // Desbloquear campo para otros tipos de cuenta
+                inputNumeroCuenta.readOnly = false;
+                inputNumeroCuenta.classList.remove('bg-slate-100', 'cursor-not-allowed', 'text-slate-600');
+                inputNumeroCuenta.removeAttribute('title');
+                if (msgCuentaRut) msgCuentaRut.classList.add('hidden');
+            }
+        }
+
+        // El número de cuenta se guarda sin espacios
+        if (inputNumeroCuenta) {
+            inputNumeroCuenta.addEventListener('input', function() {
+                const sinEspacios = this.value.replace(/\s+/g, '');
+                if (sinEspacios !== this.value) this.value = sinEspacios;
+            });
+        }
+
+        // Servipag es pago presencial: tipo y número de cuenta se bloquean y quedan vacíos
+        vincularBancoSinCuenta({
+            banco: selectBanco,
+            tipoCuenta: selectTipoCuenta,
+            numeroCuenta: inputNumeroCuenta,
+            mensaje: document.getElementById('msgServipag'),
+            mensajeCuentaRut: msgCuentaRut,
+        });
+
+        // Verificación en tiempo real de Teléfono Duplicado
+        const inputTelefono = document.getElementById('id_telefono');
+        const alertaTelDiv = document.getElementById('alerta-telefono-duplicado');
+        const alertaTelDetalle = document.getElementById('alerta-telefono-detalle');
+        const chkConfirmarTel = document.getElementById('id_confirmar_telefono_duplicado');
+
+        function verificarTelefonoDuplicado() {
+            if (!inputTelefono) return;
+            const tel = inputTelefono.value.trim();
+            const rut = inputRut ? inputRut.value.trim() : '';
+
+            if (!tel || tel.length < 8) {
+                if (alertaTelDiv) alertaTelDiv.classList.add('hidden');
+                return;
+            }
+
+            fetch("{% url 'verificar_telefono_duplicado' %}?telefono=" + encodeURIComponent(tel) + "&rut=" + encodeURIComponent(rut))
+                .then(response => response.json())
+                .then(data => {
+                    if (data.duplicado) {
+                        if (alertaTelDetalle) {
+                            alertaTelDetalle.innerHTML = `Este número de teléfono ya pertenece a <strong>${data.nombre}</strong> (RUT: <strong>${data.rut}</strong>) registrado en <em>${data.origen} [${data.estado}]</em>.`;
+                        }
+                        if (alertaTelDiv) alertaTelDiv.classList.remove('hidden');
+                        if (typeof showToast === 'function') {
+                            showToast(`⚠️ Teléfono ya registrado: pertenece a ${data.nombre} (${data.rut})`, 'warning');
+                        }
+                    } else {
+                        if (alertaTelDiv) alertaTelDiv.classList.add('hidden');
+                        if (chkConfirmarTel) chkConfirmarTel.checked = false;
+                    }
+                })
+                .catch(err => console.error("Error al verificar teléfono:", err));
+        }
+
+        if (inputTelefono) {
+            inputTelefono.addEventListener('blur', verificarTelefonoDuplicado);
+            inputTelefono.addEventListener('change', verificarTelefonoDuplicado);
+        }
+        if (inputRut) {
+            inputRut.addEventListener('blur', function() {
+                if (inputTelefono && inputTelefono.value.trim()) {
+                    verificarTelefonoDuplicado();
+                }
+            });
+        }
+
+        if (selectTipoCuenta) {
+            selectTipoCuenta.addEventListener('change', autocompletarCuentaRut);
+            if (selectTipoCuenta.value === 'RUT') {
+                autocompletarCuentaRut();
+            }
+        }
+        if (inputRut) {
+            inputRut.addEventListener('input', function() {
+                if (selectTipoCuenta && selectTipoCuenta.value === 'RUT') {
+                    autocompletarCuentaRut();
+                }
+            });
+        }
+
+        {% if form.errors %}
+        const errorBanner = document.getElementById('resumen-errores-formulario');
+        if (errorBanner) {
+            errorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        {% endif %}
+    });
+
+    function expirarLinkFichaIndividual(candidatoId) {
+        if (!confirm('¿Deseas expirar e invalidar de inmediato el enlace de este candidato? Deberá generarse o asignarse uno nuevo si requiere volver a ingresar.')) {
+            return;
+        }
+
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        fetch("{% url 'expirar_links_masivo' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({ candidato_id: candidatoId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert(data.message || 'Enlace expirado exitosamente.');
+                window.location.reload();
+            } else {
+                alert(data.message || 'Error al expirar enlace.');
+            }
+        })
+        .catch(err => {
+            console.error('Error expirando enlace:', err);
+            alert('Ocurrió un error al intentar expirar el enlace.');
+        });
+    }
+
+    function eliminarFotoCandidatoIndividual(candidatoId) {
+        if (!confirm('¿Estás seguro de que deseas eliminar la fotografía de este candidato? El sistema volverá a exigirle una nueva fotografía en vivo cuando acceda a su enlace de citación o postulación.')) {
+            return;
+        }
+
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        fetch(`/reclutamiento/candidatos/api/${candidatoId}/eliminar-foto/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert(data.message || 'Fotografía eliminada exitosamente.');
+                window.location.reload();
+            } else {
+                alert(data.message || 'Error al eliminar la fotografía.');
+            }
+        })
+        .catch(err => {
+            console.error('Error eliminando fotografía:', err);
+            alert('Ocurrió un error al intentar eliminar la fotografía.');
+        });
+    }
+
+    function cerrarModalWarning() {
+        const modal = document.getElementById('modal-warning');
+        const modalContent = document.getElementById('modal-warning-content');
+        modalContent.classList.remove('scale-100', 'opacity-100');
+        modalContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+        }, 300);
+    }
+
+    function abrirModalContratarForm() {
+        const hoy = new Date();
+        const yyyy = hoy.getFullYear();
+        const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+        const dd = String(hoy.getDate()).padStart(2, '0');
+        const inputFecha = document.getElementById('inputFechaContratacionForm');
+        if (inputFecha) {
+            inputFecha.value = `${yyyy}-${mm}-${dd}`;
+        }
+        const modal = document.getElementById('modalFechaContratacionForm');
+        if (modal) modal.classList.remove('hidden');
+    }
+
+    function cerrarModalContratarForm() {
+        const modal = document.getElementById('modalFechaContratacionForm');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmarContratarForm() {
+        const fecha = document.getElementById('inputFechaContratacionForm').value;
+        if (!fecha) {
+            alert('Por favor selecciona una fecha de contratación válida.');
+            return;
+        }
+        const form = document.getElementById('formCandidato');
+        let inputAccion = form.querySelector('input[name="accion"]');
+        if (!inputAccion) {
+            inputAccion = document.createElement('input');
+            inputAccion.type = 'hidden';
+            inputAccion.name = 'accion';
+            form.appendChild(inputAccion);
+        }
+        inputAccion.value = 'contratar';
+
+        let inputFecha = form.querySelector('input[name="fecha_contratacion"]');
+        if (!inputFecha) {
+            inputFecha = document.createElement('input');
+            inputFecha.type = 'hidden';
+            inputFecha.name = 'fecha_contratacion';
+            form.appendChild(inputFecha);
+        }
+        inputFecha.value = fecha;
+
+        form.submit();
+    }
+
+    async function reactivarFichaActual(candidatoId) {
+        if (!candidatoId) return;
+        if (!confirm('¿Deseas reactivar y abrir esta ficha como Postulante activo en la Base General?')) {
+            return;
+        }
+        try {
+            const response = await fetch("{% url 'reactivar_postulantes_masivo' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({ ids: [candidatoId] })
+            });
+            const data = await response.json();
+            if (data.status === 'ok') {
+                alert(data.mensaje || 'Ficha reactivada con éxito como Postulante.');
+                window.location.reload();
+            } else {
+                alert('Error: ' + (data.mensaje || 'No se pudo reactivar la ficha.'));
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Error de conexión al reactivar la ficha.');
+        }
+    }
+
+    // ========================================================
+    // GESTIÓN DE EVENTOS MANUALES, OBSERVACIONES Y VISOR DE IMÁGENES
+    // ========================================================
+
+    const candidatoIdGlobal = {% if form.instance.pk %}{{ form.instance.pk }}{% else %}null{% endif %};
+    const urlAgregarEvento = "{% if form.instance.pk %}{% url 'api_agregar_evento_candidato' form.instance.pk %}{% endif %}";
+
+    // Galería interactiva para el visor embebido
+    const galeriaImagenes = [
+        {% if tiene_foto_selfie and form.instance.pk %}
+        {
+            url: "{% url 'descargar_foto_candidato' form.instance.id 'selfie' %}",
+            titulo: "Fotografía de Perfil (Selfie)",
+            descripcion: "Fotografía oficial de {{ form.instance.nombre_completo|escapejs }}",
+            autor: "Postulante",
+            fecha: "{{ form.instance.fecha_postulacion|date:'d/m/Y H:i' }}"
+        },
+        {% endif %}
+        {% for ev in historial_laboral.eventos_manuales %}
+            {% for img_url in ev.lista_imagenes %}
+            {
+                url: "{{ img_url }}",
+                titulo: "{{ ev.get_tipo_evento_display|escapejs }}{% if ev.lista_imagenes|length > 1 %} (Evidencia {{ forloop.counter }}/{{ ev.lista_imagenes|length }}){% endif %}",
+                descripcion: "{{ ev.descripcion|escapejs }}",
+                autor: "{{ ev.creado_por.get_full_name|default:ev.creado_por.username|default:'Sistema'|escapejs }}",
+                fecha: "{{ ev.fecha_evento|date:'d/m/Y H:i' }}"
+            },
+            {% endfor %}
+        {% endfor %}
+    ];
+
+    let visorZoomLevel = 1;
+    let visorRotation = 0;
+    let visorCurrentIndex = 0;
+    let isPanning = false;
+    let startX = 0, startY = 0;
+    let translateX = 0, translateY = 0;
+
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const bgClass = type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800';
+        const iconClass = type === 'error' ? 'fa-circle-exclamation text-rose-500' : 'fa-circle-check text-emerald-500';
+
+        toast.className = `flex items-center p-3.5 rounded-2xl border shadow-xl transform transition-all duration-300 translate-y-6 opacity-0 pointer-events-auto ${bgClass}`;
+        toast.innerHTML = `
+            <i class="fa-solid ${iconClass} text-lg mr-2.5 shrink-0"></i>
+            <span class="font-bold text-xs leading-snug">${message}</span>
+        `;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+            toast.classList.remove('translate-y-6', 'opacity-0');
+        });
+
+        setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-y-2');
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+
+    // Gestión de evidencias múltiples en eventos
+    let archivosEvidenciaEvento = [];
+    let archivosModalEvidenciaEvento = [];
+
+    function obtenerFechaHoraLocalChile() {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    function sincronizarArchivosAInput(inputElement, listaArchivos) {
+        if (!inputElement) return;
+        const dt = new DataTransfer();
+        listaArchivos.forEach(file => dt.items.add(file));
+        inputElement.files = dt.files;
+    }
+
+    function manejarSeleccionMultiplesImagenes(input, esModal = false) {
+        if (!input.files || !input.files.length) return;
+        const nuevosArchivos = Array.from(input.files);
+        const listaDestino = esModal ? archivosModalEvidenciaEvento : archivosEvidenciaEvento;
+
+        for (const file of nuevosArchivos) {
+            if (!file.type.startsWith('image/')) {
+                showToast(`El archivo ${file.name} no es una imagen válida (JPG, PNG, WEBP).`, 'error');
+                continue;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                showToast(`La imagen ${file.name} supera el límite de 10 MB.`, 'error');
+                continue;
+            }
+            if (!listaDestino.some(f => f.name === file.name && f.size === file.size)) {
+                listaDestino.push(file);
+            }
+        }
+
+        sincronizarArchivosAInput(input, listaDestino);
+        renderizarPrevisualizacionesEvidencias(esModal);
+    }
+
+    function eliminarEvidenciaSeleccionada(idx, esModal = false) {
+        const listaDestino = esModal ? archivosModalEvidenciaEvento : archivosEvidenciaEvento;
+        const inputId = esModal ? 'id_modal_evento_imagen' : 'id_evento_imagen';
+        const input = document.getElementById(inputId);
+
+        if (idx >= 0 && idx < listaDestino.length) {
+            listaDestino.splice(idx, 1);
+        }
+        sincronizarArchivosAInput(input, listaDestino);
+        renderizarPrevisualizacionesEvidencias(esModal);
+    }
+
+    function limpiarTodasEvidencias(esModal = false) {
+        const inputId = esModal ? 'id_modal_evento_imagen' : 'id_evento_imagen';
+        const input = document.getElementById(inputId);
+        if (esModal) {
+            archivosModalEvidenciaEvento = [];
+        } else {
+            archivosEvidenciaEvento = [];
+        }
+        if (input) input.value = '';
+        renderizarPrevisualizacionesEvidencias(esModal);
+    }
+
+    function renderizarPrevisualizacionesEvidencias(esModal = false) {
+        const placeholderId = esModal ? 'modal-dropzone-placeholder' : 'dropzone-placeholder';
+        const previewContainerId = esModal ? 'modal-dropzone-preview' : 'dropzone-preview';
+        const gridId = esModal ? 'modal-preview-grid' : 'preview-grid';
+        const badgeCountId = esModal ? 'modal-preview-count' : 'preview-count';
+
+        const placeholder = document.getElementById(placeholderId);
+        const previewContainer = document.getElementById(previewContainerId);
+        const grid = document.getElementById(gridId);
+        const badgeCount = document.getElementById(badgeCountId);
+        const listaDestino = esModal ? archivosModalEvidenciaEvento : archivosEvidenciaEvento;
+
+        if (!listaDestino.length) {
+            if (placeholder) placeholder.classList.remove('hidden');
+            if (previewContainer) previewContainer.classList.add('hidden');
+            if (grid) grid.innerHTML = '';
+            return;
+        }
+
+        if (placeholder) placeholder.classList.add('hidden');
+        if (previewContainer) previewContainer.classList.remove('hidden');
+        if (badgeCount) badgeCount.innerText = `${listaDestino.length} foto${listaDestino.length > 1 ? 's' : ''}`;
+        if (grid) grid.innerHTML = '';
+
+        listaDestino.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const item = document.createElement('div');
+                item.className = "relative group/item rounded-lg overflow-hidden border border-slate-200 bg-white shadow-2xs";
+                item.innerHTML = `
+                    <img src="${e.target.result}" alt="${file.name}" class="h-16 w-full object-cover">
+                    <button type="button" onclick="eliminarEvidenciaSeleccionada(${index}, ${esModal})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center text-[10px] shadow hover:bg-rose-700 transition" title="Quitar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                    <p class="text-[9px] text-slate-600 font-mono p-1 truncate" title="${file.name}">${file.name}</p>
+                `;
+                if (grid) grid.appendChild(item);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function enviarEventoManual(e, formElement) {
+        if (e) e.preventDefault();
+        if (!candidatoIdGlobal || !urlAgregarEvento) {
+            showToast('Primero debes guardar la ficha básica del postulante.', 'error');
+            return;
+        }
+
+        const btnSubmit = formElement.querySelector('button[type=submit]');
+        const originalBtnHtml = btnSubmit ? btnSubmit.innerHTML : '';
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Guardando...';
+        }
+
+        try {
+            const formData = new FormData(formElement);
+            const response = await fetch(urlAgregarEvento, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.status === 'success') {
+                showToast(data.message || 'Evento registrado con éxito.', 'success');
+                formElement.reset();
+                limpiarTodasEvidencias(false);
+                limpiarTodasEvidencias(true);
+
+                // Reestablecer fecha y hora local actual de Chile en inputs datetime-local
+                const dtInput = formElement.querySelector('input[type="datetime-local"]');
+                if (dtInput) dtInput.value = obtenerFechaHoraLocalChile();
+                const dtModal = document.getElementById('id_modal_evento_fecha_evento');
+                if (dtModal) dtModal.value = obtenerFechaHoraLocalChile();
+
+                const ev = data.evento;
+                const imagenesEv = (ev.imagenes && ev.imagenes.length) ? ev.imagenes : (ev.imagen_url ? [ev.imagen_url] : []);
+
+                // 1. Agregar a la galería del visor interactivo
+                imagenesEv.forEach((imgUrl, i) => {
+                    const sufijo = imagenesEv.length > 1 ? ` (Evidencia ${i + 1}/${imagenesEv.length})` : '';
+                    galeriaImagenes.unshift({
+                        url: imgUrl,
+                        titulo: ev.tipo_evento_display + sufijo,
+                        descripcion: ev.descripcion,
+                        autor: ev.autor,
+                        fecha: ev.fecha_evento
+                    });
+                });
+
+                // 2. Incrementar contadores
+                const countTabs = document.getElementById('badge-contador-observaciones-tab');
+                const countBanner = document.getElementById('badge-contador-banner-obs');
+                const countLista = document.getElementById('badge-contador-lista-obs');
+                const countFlujo = document.getElementById('contador-eventos-flujo');
+
+                [countTabs, countBanner].forEach(el => {
+                    if (el) el.innerText = parseInt(el.innerText || '0') + 1;
+                });
+                if (countLista) {
+                    const actual = parseInt(countLista.innerText.split(' ')[0] || '0') + 1;
+                    countLista.innerText = actual + ' registros';
+                }
+                if (countFlujo) {
+                    countFlujo.innerText = parseInt(countFlujo.innerText || '0') + 1;
+                }
+
+                // 3. Renderizar nueva tarjeta en lista de observaciones
+                const emptyObs = document.getElementById('obs-empty-state');
+                if (emptyObs) emptyObs.remove();
+
+                const contenedorObs = document.getElementById('contenedor-observaciones-lista');
+                if (contenedorObs) {
+                    const card = document.createElement('div');
+                    card.className = "p-4 rounded-xl border border-sky-300 bg-sky-50/50 hover:bg-white hover:border-slate-300 transition shadow-2xs group animate-in fade-in slide-in-from-top-4 duration-300";
+                    card.id = `obs-item-${ev.id}`;
+
+                    let badgeColor = 'bg-sky-50 text-sky-700 border border-sky-200';
+                    if (ev.tipo_evento === 'LLAMADO') badgeColor = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    else if (ev.tipo_evento === 'SIN_RESPUESTA') badgeColor = 'bg-amber-50 text-amber-700 border border-amber-200';
+                    else if (ev.tipo_evento === 'CITADO_ENTREVISTA') badgeColor = 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+                    else if (ev.tipo_evento === 'RECHAZA_OFERTA') badgeColor = 'bg-rose-50 text-rose-700 border border-rose-200';
+                    else if (ev.tipo_evento === 'CONFIRMACION') badgeColor = 'bg-teal-50 text-teal-700 border border-teal-200';
+                    else if (ev.tipo_evento === 'ASISTENCIA') badgeColor = 'bg-purple-50 text-purple-700 border border-purple-200';
+
+                    let imagenHtml = '';
+                    if (imagenesEv.length) {
+                        const miniaturasHtml = imagenesEv.map((imgUrl, i) => `
+                            <div class="relative group/thumb cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-xs hover:border-sky-400 transition" onclick="abrirVisorDirecto('${imgUrl}', '${ev.tipo_evento_display} (Evidencia ${i + 1}/${imagenesEv.length})', '${encodeURIComponent(ev.descripcion)}', '${ev.autor}', '${ev.fecha_evento}')">
+                                <img src="${imgUrl}" alt="Evidencia ${i + 1}" class="h-20 w-28 object-cover transition duration-300 group-hover/thumb:scale-105" loading="lazy" onerror="this.onerror=null; this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                                <div class="hidden h-20 w-28 flex flex-col items-center justify-center bg-slate-100 text-slate-400 text-center p-1.5">
+                                    <i class="fa-solid fa-image-slash text-sm mb-1"></i>
+                                    <span class="text-[8px] font-bold">Sin vista</span>
+                                </div>
+                                <div class="absolute inset-0 bg-slate-900/0 group-hover/thumb:bg-slate-900/30 flex items-center justify-center transition">
+                                    <span class="opacity-0 group-hover/thumb:opacity-100 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded backdrop-blur-xs flex items-center gap-1">
+                                        <i class="fa-solid fa-expand text-[9px]"></i> Ver
+                                    </span>
+                                </div>
+                            </div>
+                        `).join('');
+
+                        imagenHtml = `
+                            <div class="mt-3 pt-3 border-t border-slate-200/60">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-camera text-sky-600"></i> Evidencias fotográficas (${imagenesEv.length})
+                                    </span>
+                                    <button type="button" onclick="abrirVisorDirecto('${imagenesEv[0]}', '${ev.tipo_evento_display}', '${encodeURIComponent(ev.descripcion)}', '${ev.autor}', '${ev.fecha_evento}')" class="text-[11px] font-bold text-sky-600 hover:text-sky-800 flex items-center gap-1 transition">
+                                        <i class="fa-solid fa-image"></i> Abrir en visor embebido
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap gap-2.5 items-center">
+                                    ${miniaturasHtml}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    card.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold ${badgeColor}">
+                                    <i class="${ev.icono}"></i>
+                                    ${ev.tipo_evento_display}
+                                </span>
+                                <span class="text-xs text-slate-500 font-medium">
+                                    por <strong class="text-slate-700">${ev.autor}</strong>
+                                </span>
+                            </div>
+                            <span class="text-[11px] font-mono text-slate-400">
+                                ${ev.fecha_evento}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${ev.descripcion}</p>
+                        ${imagenHtml}
+                    `;
+                    contenedorObs.prepend(card);
+                }
+
+                // 4. Renderizar en la Línea de Tiempo del Flujo de Vida
+                const emptyTimeline = document.getElementById('timeline-vacio');
+                if (emptyTimeline) emptyTimeline.remove();
+
+                const contenedorTimeline = document.getElementById('contenedor-timeline');
+                if (contenedorTimeline) {
+                    const timelineNode = document.createElement('div');
+                    timelineNode.className = "relative group animate-in fade-in slide-in-from-top-4 duration-300";
+
+                    let badgeColor = 'bg-sky-100 text-sky-800';
+                    if (ev.tipo_evento === 'LLAMADO') badgeColor = 'bg-emerald-100 text-emerald-800';
+                    else if (ev.tipo_evento === 'SIN_RESPUESTA') badgeColor = 'bg-amber-100 text-amber-800';
+                    else if (ev.tipo_evento === 'CITADO_ENTREVISTA') badgeColor = 'bg-indigo-100 text-indigo-800';
+                    else if (ev.tipo_evento === 'RECHAZA_OFERTA') badgeColor = 'bg-rose-100 text-rose-800';
+
+                    let timelineImgHtml = '';
+                    if (imagenesEv.length) {
+                        const miniaturasTimeline = imagenesEv.map((imgUrl, i) => `
+                            <div class="relative group/img inline-block cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-xs hover:border-sky-400 transition" onclick="abrirVisorDirecto('${imgUrl}', '${ev.tipo_evento_display}', '${encodeURIComponent(ev.descripcion)}')">
+                                <img src="${imgUrl}" alt="Evidencia ${i + 1}" class="h-20 w-28 object-cover transition duration-300 group-hover/img:scale-105" loading="lazy" onerror="this.onerror=null; this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                                <div class="hidden h-20 w-28 flex flex-col items-center justify-center bg-slate-100 text-slate-400 text-center p-1.5">
+                                    <i class="fa-solid fa-image-slash text-sm mb-1"></i>
+                                    <span class="text-[8px] font-bold">Sin vista</span>
+                                </div>
+                                <div class="absolute inset-0 bg-slate-900/0 group-hover/img:bg-slate-900/40 flex items-center justify-center transition">
+                                    <span class="opacity-0 group-hover/img:opacity-100 bg-slate-900/85 text-white text-[9px] font-bold px-1.5 py-0.5 rounded backdrop-blur-xs flex items-center gap-1 shadow">
+                                        <i class="fa-solid fa-expand text-[8px]"></i> Ver
+                                    </span>
+                                </div>
+                            </div>
+                        `).join('');
+
+                        timelineImgHtml = `
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                ${miniaturasTimeline}
+                            </div>
+                        `;
+                    }
+
+                    timelineNode.innerHTML = `
+                        <div class="absolute -left-6 top-1 w-5 h-5 rounded-full bg-white border-2 border-indigo-500 flex items-center justify-center shadow-sm">
+                            <div class="w-2 h-2 rounded-full bg-indigo-600"></div>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 hover:border-slate-300 transition shadow-2xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <h4 class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                                    <i class="${ev.icono} text-indigo-600"></i>
+                                    ${ev.tipo_evento_display} por ${ev.autor}
+                                    <span class="ml-1 px-2 py-0.5 text-[10px] rounded-md font-bold uppercase ${badgeColor}">
+                                        ${ev.badge}
+                                    </span>
+                                </h4>
+                                <span class="text-[11px] font-semibold text-slate-500 font-mono">
+                                    ${ev.fecha_evento}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${ev.descripcion}</p>
+                            ${timelineImgHtml}
+                        </div>
+                    `;
+                    contenedorTimeline.prepend(timelineNode);
+                }
+
+                // Cerrar modal si vino desde modal
+                cerrarModalNuevoEvento();
+            } else {
+                showToast(data.message || 'Error al guardar el evento.', 'error');
+            }
+        } catch (err) {
+            console.error('Error al enviar evento:', err);
+            showToast('Error de conexión al registrar el evento.', 'error');
+        } finally {
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = originalBtnHtml;
+            }
+            if (typeof ocultarLoader === 'function') {
+                ocultarLoader();
+            }
+        }
+    }
+
+    function abrirModalNuevoEvento() {
+        const modal = document.getElementById('modal-nuevo-evento');
+        const modalContent = document.getElementById('modal-nuevo-evento-content');
+        if (modal) {
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                if (modalContent) {
+                    modalContent.classList.remove('scale-95', 'opacity-0');
+                    modalContent.classList.add('scale-100', 'opacity-100');
+                }
+            }, 10);
+            const dt = document.getElementById('id_modal_evento_fecha_evento');
+            if (dt && !dt.value) {
+                const now = new Date();
+                const pad = n => String(n).padStart(2, '0');
+                dt.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+            }
+        }
+    }
+
+    function cerrarModalNuevoEvento() {
+        const modal = document.getElementById('modal-nuevo-evento');
+        const modalContent = document.getElementById('modal-nuevo-evento-content');
+        if (modal && modalContent) {
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 150);
+        }
+    }
+
+    // ========================================================
+    // VISOR EMBEBIDO INTERACTIVO (ZOOM, PAN, ROTATE, NAVEGACIÓN)
+    // ========================================================
+
+    function actualizarTransformVisor() {
+        const wrapper = document.getElementById('visor-img-wrapper');
+        const label = document.getElementById('visor-zoom-label');
+        if (wrapper) {
+            wrapper.style.transform = `translate(${translateX}px, ${translateY}px) scale(${visorZoomLevel}) rotate(${visorRotation}deg)`;
+        }
+        if (label) {
+            label.innerText = Math.round(visorZoomLevel * 100) + '%';
+        }
+    }
+
+    function visorZoom(delta) {
+        visorZoomLevel = Math.max(0.25, Math.min(5, visorZoomLevel + delta));
+        actualizarTransformVisor();
+    }
+
+    function visorWheelZoom(e) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.2 : -0.2;
+        visorZoom(delta);
+    }
+
+    function visorRotar(grados) {
+        visorRotation = (visorRotation + grados) % 360;
+        actualizarTransformVisor();
+    }
+
+    function visorReset() {
+        visorZoomLevel = 1;
+        visorRotation = 0;
+        translateX = 0;
+        translateY = 0;
+        actualizarTransformVisor();
+    }
+
+    function visorNavegar(dir) {
+        if (!galeriaImagenes.length) return;
+        visorCurrentIndex = (visorCurrentIndex + dir + galeriaImagenes.length) % galeriaImagenes.length;
+        mostrarImagenEnVisor(visorCurrentIndex);
+    }
+
+    function mostrarImagenEnVisor(index) {
+        if (!galeriaImagenes.length || index < 0 || index >= galeriaImagenes.length) return;
+        visorCurrentIndex = index;
+        const item = galeriaImagenes[index];
+        visorReset();
+
+        const img = document.getElementById('visor-img');
+        const titulo = document.getElementById('visor-titulo');
+        const subtitulo = document.getElementById('visor-subtitulo');
+        const desc = document.getElementById('visor-descripcion');
+        const contador = document.getElementById('visor-contador');
+        const btnDescargar = document.getElementById('visor-btn-descargar');
+
+        if (img) img.src = item.url;
+        if (titulo) titulo.innerText = item.titulo || "Imagen Adjunta";
+        if (subtitulo) subtitulo.innerText = (item.autor ? "Por " + item.autor : "") + (item.fecha ? " • " + item.fecha : "");
+        if (desc) desc.innerText = item.descripcion ? decodeURIComponent(item.descripcion) : "";
+        if (contador) contador.innerText = `${index + 1} / ${galeriaImagenes.length}`;
+        if (btnDescargar) btnDescargar.href = item.url;
+
+        const btnPrev = document.getElementById('visor-btn-prev');
+        const btnNext = document.getElementById('visor-btn-next');
+        if (btnPrev && btnNext) {
+            if (galeriaImagenes.length <= 1) {
+                btnPrev.classList.add('hidden');
+                btnNext.classList.add('hidden');
+            } else {
+                btnPrev.classList.remove('hidden');
+                btnNext.classList.remove('hidden');
+            }
+        }
+    }
+
+    function abrirVisorDirecto(url, titulo = '', descripcion = '', autor = '', fecha = '') {
+        if (!url) return;
+        let idx = galeriaImagenes.findIndex(item => item.url === url);
+        if (idx === -1) {
+            galeriaImagenes.push({ url, titulo, descripcion, autor, fecha });
+            idx = galeriaImagenes.length - 1;
+        }
+        mostrarImagenEnVisor(idx);
+
+        const modal = document.getElementById('visor-imagenes-embebido');
+        if (modal) {
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function cerrarVisorImagen() {
+        const modal = document.getElementById('visor-imagenes-embebido');
+        if (modal) {
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+        visorReset();
+    }
+
+    // Drag-to-pan en el visor
+    document.addEventListener('DOMContentLoaded', function() {
+        const canvas = document.getElementById('visor-canvas');
+        if (canvas) {
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button')) return;
+                isPanning = true;
+                startX = e.clientX - translateX;
+                startY = e.clientY - translateY;
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!isPanning) return;
+                translateX = e.clientX - startX;
+                translateY = e.clientY - startY;
+                actualizarTransformVisor();
+            });
+            window.addEventListener('mouseup', () => {
+                isPanning = false;
+            });
+        }
+    });
+
+    // Teclado para el visor
+    window.addEventListener('keydown', (e) => {
+        const modal = document.getElementById('visor-imagenes-embebido');
+        if (!modal || modal.classList.contains('hidden')) return;
+
+        if (e.key === 'Escape') {
+            cerrarVisorImagen();
+        } else if (e.key === 'ArrowLeft') {
+            visorNavegar(-1);
+        } else if (e.key === 'ArrowRight') {
+            visorNavegar(1);
+        } else if (e.key === '+' || e.key === '=') {
+            visorZoom(0.25);
+        } else if (e.key === '-') {
+            visorZoom(-0.25);
+        } else if (e.key === 'r' || e.key === 'R') {
+            visorRotar(90);
+        } else if (e.key === '0') {
+            visorReset();
+        }
+    });
+
+    // --- Desbloqueo y Bloqueo de Ficha ---
+    function abrirModalDesbloqueoFicha() {
+        document.getElementById('motivoDesbloqueoFichaText').value = '';
+        document.getElementById('errorDesbloqueoFicha').classList.add('hidden');
+        document.getElementById('modalDesbloqueoFicha').classList.remove('hidden');
+    }
+
+    function cerrarModalDesbloqueoFicha() {
+        document.getElementById('modalDesbloqueoFicha').classList.add('hidden');
+    }
+
+    function confirmarDesbloqueoFicha() {
+        const motivo = document.getElementById('motivoDesbloqueoFichaText').value.trim();
+        if (!motivo) {
+            document.getElementById('errorDesbloqueoFicha').classList.remove('hidden');
+            return;
+        }
+        document.getElementById('errorDesbloqueoFicha').classList.add('hidden');
+
+        const btn = document.getElementById('btnConfirmarDesbloqueoFicha');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Procesando...';
+
+        fetch("{% url 'api_desbloquear_candidato' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                candidato_ids: [{{ form.instance.id|default:0 }}],
+                motivo: motivo
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Confirmar Desbloqueo';
+            if (data.status === 'success') {
+                showToast(data.message, 'success');
+                cerrarModalDesbloqueoFicha();
+                setTimeout(() => window.location.reload(), 700);
+            } else {
+                showToast(data.message || 'Error al desbloquear candidato.', 'error');
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Confirmar Desbloqueo';
+            showToast('Error de conexión al procesar el desbloqueo.', 'error');
+        });
+    }
+
+    function abrirModalBloqueoFicha() {
+        document.getElementById('respBloqueoFichaInput').value = '';
+        document.getElementById('motivoBloqueoFichaText').value = '';
+        document.getElementById('imgsBloqueoFichaInput').value = '';
+        document.getElementById('errorRespBloqueoFicha').classList.add('hidden');
+        document.getElementById('errorMotivoBloqueoFicha').classList.add('hidden');
+        document.getElementById('modalBloqueoFicha').classList.remove('hidden');
+    }
+
+    function cerrarModalBloqueoFicha() {
+        document.getElementById('modalBloqueoFicha').classList.add('hidden');
+    }
+
+    function confirmarBloqueoFicha() {
+        const resp = document.getElementById('respBloqueoFichaInput').value.trim();
+        const motivo = document.getElementById('motivoBloqueoFichaText').value.trim();
+        const filesInput = document.getElementById('imgsBloqueoFichaInput');
+
+        let hasError = false;
+        if (!resp) {
+            document.getElementById('errorRespBloqueoFicha').classList.remove('hidden');
+            hasError = true;
+        } else {
+            document.getElementById('errorRespBloqueoFicha').classList.add('hidden');
+        }
+
+        if (!motivo) {
+            document.getElementById('errorMotivoBloqueoFicha').classList.remove('hidden');
+            hasError = true;
+        } else {
+            document.getElementById('errorMotivoBloqueoFicha').classList.add('hidden');
+        }
+
+        if (hasError) return;
+
+        const btn = document.getElementById('btnConfirmarBloqueoFicha');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Guardando...';
+
+        const fd = new FormData();
+        fd.append('candidato_id', '{{ form.instance.id|default:0 }}');
+        fd.append('responsable_solicitud', resp);
+        fd.append('motivo', motivo);
+        if (filesInput && filesInput.files) {
+            for (let i = 0; i < filesInput.files.length; i++) {
+                fd.append('imagenes_respaldo', filesInput.files[i]);
+            }
+        }
+
+        fetch("{% url 'api_bloquear_candidato' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: fd
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-ban"></i> Confirmar Bloqueo';
+            if (data.status === 'success') {
+                showToast(data.message, 'success');
+                cerrarModalBloqueoFicha();
+                setTimeout(() => window.location.reload(), 700);
+            } else {
+                showToast(data.message || 'Error al procesar el bloqueo.', 'error');
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-ban"></i> Confirmar Bloqueo';
+            showToast('Error de conexión al procesar el bloqueo.', 'error');
+        });
+    }
+
+</script>
+
+<!-- Modal Fijación de Fecha de Contratación en Formulario -->
+<div id="modalFechaContratacionForm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
+        <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-900 text-white">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                    <i class="fa-solid fa-file-signature text-sm"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-base">Fijar Fecha de Contratación</h3>
+                    <p class="text-xs text-slate-400">Traspaso a Dotación activa</p>
+                </div>
+            </div>
+            <button type="button" onclick="cerrarModalContratarForm()" class="text-slate-400 hover:text-white transition-colors">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="p-6 space-y-4">
+            <p class="text-xs text-slate-600">
+                Se guardarán los datos de <span class="font-bold text-slate-800">{{ form.instance.nombre_completo|default:"este candidato" }}</span> y se traspasará a Dotación como colaborador activo.
+            </p>
+
+            <div>
+                <label for="inputFechaContratacionForm" class="block text-xs font-bold uppercase text-slate-700 mb-1.5">
+                    Fecha de Contratación / Ingreso <span class="text-red-500">*</span>
+                </label>
+                <input type="date" id="inputFechaContratacionForm" class="w-full p-2.5 border border-slate-300 rounded-xl bg-white text-sm focus:ring-2 focus:ring-emerald-500 outline-none text-slate-800 font-medium">
+                <p class="text-[11px] text-slate-500 mt-1">Por defecto tiene la fecha de hoy, pero puedes setearla según corresponda.</p>
+            </div>
+
+            <div class="pt-2 flex gap-3">
+                <button type="button" onclick="cerrarModalContratarForm()" class="w-1/2 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition-colors">
+                    Cancelar
+                </button>
+                <button type="button" onclick="confirmarContratarForm()" class="w-1/2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition-colors flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check"></i> Confirmar y Contratar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Agregar Evento Manual desde el Historial -->
+<div id="modal-nuevo-evento" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm transition-opacity p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 transform transition-transform scale-95 opacity-0 border border-slate-100" id="modal-nuevo-evento-content">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center text-lg shadow-inner">
+                    <i class="fa-solid fa-calendar-plus"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Agregar Evento Manual</h3>
+                    <p class="text-xs text-slate-500">Registra un evento o llamada en el flujo de vida</p>
+                </div>
+            </div>
+            <button type="button" onclick="cerrarModalNuevoEvento()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <form id="form-modal-nuevo-evento" onsubmit="enviarEventoManual(event, this)" enctype="multipart/form-data" data-ajax="true" data-no-loader="true" class="space-y-4">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                    Tipo de Evento <span class="text-rose-500">*</span>
+                </label>
+                <select name="tipo_evento" class="w-full p-2.5 border border-slate-300 rounded-xl bg-white text-slate-800 text-xs font-bold focus:ring-2 focus:ring-sky-500 outline-none" required>
+                    <option value="LLAMADO" selected>1. Llamado 📞</option>
+                    <option value="SIN_RESPUESTA">2. Sin respuesta 📵</option>
+                    <option value="CITADO_ENTREVISTA">3. Citado a entrevista 📅</option>
+                    <option value="RECHAZA_OFERTA">4. Rechaza oferta ❌</option>
+                    <option value="CONFIRMACION">5. Confirmó asistencia ✅</option>
+                    <option value="ASISTENCIA">6. Se presentó a entrevista 👤</option>
+                    <option value="CONTACTO_WHATSAPP">7. Contacto por WhatsApp 💬</option>
+                    <option value="OBSERVACION">8. Observación / Comentario 📝</option>
+                    <option value="DESCARTE">9. Descarte / No califica 🚫</option>
+                    <option value="OTRO">10. Otro evento 📌</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                    Fecha y Hora del Evento
+                </label>
+                <input type="datetime-local" name="fecha_evento" id="id_modal_evento_fecha_evento" class="w-full p-2.5 border border-slate-300 rounded-xl bg-white text-slate-800 text-xs font-semibold focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                    Comentarios u Observaciones <span class="text-rose-500">*</span>
+                </label>
+                <textarea name="descripcion" rows="3" placeholder="Detalle de lo conversado, motivo de rechazo o nota..." class="w-full p-3 border border-slate-300 rounded-xl bg-white text-slate-800 text-xs focus:ring-2 focus:ring-sky-500 outline-none resize-none" required></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-700 mb-1 flex items-center justify-between">
+                    <span>Fotos de Evidencia (Opcional)</span>
+                    <span class="text-[10px] text-slate-400 font-normal">Máx 10MB c/u • Múltiples fotos</span>
+                </label>
+                
+                <div class="border-2 border-dashed border-slate-200 hover:border-sky-400 rounded-xl p-3 text-center transition bg-slate-50/50 cursor-pointer" onclick="document.getElementById('id_modal_evento_imagen').click()">
+                    <input type="file" name="imagenes" id="id_modal_evento_imagen" accept="image/*" multiple class="hidden" onchange="manejarSeleccionMultiplesImagenes(this, true)">
+                    
+                    <div id="modal-dropzone-placeholder" class="py-2">
+                        <i class="fa-solid fa-camera text-slate-400 text-2xl mb-1"></i>
+                        <p class="text-xs font-bold text-slate-700">Subir fotos de evidencia</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">JPG, PNG o WEBP (puedes seleccionar más de una foto)</p>
+                    </div>
+
+                    <div id="modal-dropzone-preview" class="hidden text-left" onclick="event.stopPropagation()">
+                        <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
+                            <span id="modal-preview-count" class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100">0 fotos</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="document.getElementById('id_modal_evento_imagen').click()" class="text-[10px] font-bold text-sky-600 hover:text-sky-800 transition">
+                                    <i class="fa-solid fa-plus mr-0.5"></i> Agregar más
+                                </button>
+                                <span class="text-slate-300">•</span>
+                                <button type="button" onclick="limpiarTodasEvidencias(true)" class="text-[10px] font-bold text-rose-600 hover:text-rose-800 transition">
+                                    Quitar todas
+                                </button>
+                            </div>
+                        </div>
+                        <div id="modal-preview-grid" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2 flex gap-3">
+                <button type="button" onclick="cerrarModalNuevoEvento()" class="w-1/3 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition">
+                    Cancelar
+                </button>
+                <button type="submit" class="w-2/3 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check"></i> Guardar Evento en Historial
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Visor Embebido de Imágenes (Dentro del Mismo Navegador y Pestaña) -->
+<div id="visor-imagenes-embebido" class="fixed inset-0 z-[100] hidden flex flex-col bg-slate-950/90 backdrop-blur-md select-none transition-opacity duration-200" role="dialog" aria-modal="true" aria-label="Visor de imagen">
+    <!-- Header del Visor -->
+    <div class="flex items-center justify-between px-6 py-3.5 bg-slate-900/90 border-b border-slate-800 text-white z-10">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-image text-sm"></i>
+            </div>
+            <div class="min-w-0">
+                <h4 id="visor-titulo" class="text-sm font-bold text-white truncate">Imagen Adjunta</h4>
+                <p id="visor-subtitulo" class="text-xs text-slate-400 truncate">Ficha del Candidato</p>
+            </div>
+        </div>
+        
+        <!-- Toolbar de Controles Interactivas -->
+        <div class="flex items-center gap-2">
+            <div class="hidden sm:flex items-center bg-slate-800/90 rounded-xl p-1 border border-slate-700/60 mr-2">
+                <button type="button" onclick="visorZoom(-0.25)" class="w-8 h-8 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition" title="Alejar (-)">
+                    <i class="fa-solid fa-magnifying-glass-minus text-xs"></i>
+                </button>
+                <span id="visor-zoom-label" class="px-2 text-xs font-mono font-bold text-slate-300 min-w-[50px] text-center">100%</span>
+                <button type="button" onclick="visorZoom(0.25)" class="w-8 h-8 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition" title="Acercar (+)">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </button>
+                <div class="w-px h-4 bg-slate-700 mx-1"></div>
+                <button type="button" onclick="visorRotar(-90)" class="w-8 h-8 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition" title="Rotar 90° izquierda (L)">
+                    <i class="fa-solid fa-rotate-left text-xs"></i>
+                </button>
+                <button type="button" onclick="visorRotar(90)" class="w-8 h-8 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition" title="Rotar 90° derecha (R)">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                </button>
+                <button type="button" onclick="visorReset()" class="w-8 h-8 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition" title="Restablecer vista (0)">
+                    <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                </button>
+            </div>
+            
+            <a id="visor-btn-descargar" href="#" download class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition border border-slate-700/60" title="Descargar imagen">
+                <i class="fa-solid fa-download text-xs"></i>
+            </a>
+            
+            <button type="button" onclick="cerrarVisorImagen()" class="w-9 h-9 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white flex items-center justify-center transition shadow-md" title="Cerrar visor (Esc)">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Canvas Central con Drag-to-Pan y Zoom -->
+    <div class="relative flex-1 flex items-center justify-center overflow-hidden p-4 cursor-grab active:cursor-grabbing" id="visor-canvas" onwheel="visorWheelZoom(event)">
+        <!-- Botón Anterior -->
+        <button type="button" id="visor-btn-prev" onclick="visorNavegar(-1)" class="absolute left-6 z-20 w-12 h-12 rounded-2xl bg-slate-900/70 hover:bg-slate-800 text-white border border-slate-700/60 flex items-center justify-center transition shadow-xl hover:scale-105" title="Imagen anterior (Flecha izquierda)">
+            <i class="fa-solid fa-chevron-left text-base"></i>
+        </button>
+
+        <!-- Contenedor Transformable de la Imagen -->
+        <div id="visor-img-wrapper" class="transition-transform duration-100 ease-out flex items-center justify-center max-w-full max-h-full">
+            <img id="visor-img" src="" alt="Previsualización de imagen" class="max-w-full max-h-[75vh] object-contain rounded-xl shadow-2xl pointer-events-none transition-opacity duration-150">
+        </div>
+
+        <!-- Botón Siguiente -->
+        <button type="button" id="visor-btn-next" onclick="visorNavegar(1)" class="absolute right-6 z-20 w-12 h-12 rounded-2xl bg-slate-900/70 hover:bg-slate-800 text-white border border-slate-700/60 flex items-center justify-center transition shadow-xl hover:scale-105" title="Imagen siguiente (Flecha derecha)">
+            <i class="fa-solid fa-chevron-right text-base"></i>
+        </button>
+    </div>
+
+    <!-- Footer con Descripción y Contador -->
+    <div class="px-6 py-3 bg-slate-900/90 border-t border-slate-800 text-white flex flex-col sm:flex-row items-center justify-between gap-2 z-10">
+        <p id="visor-descripcion" class="text-xs text-slate-300 max-w-2xl text-center sm:text-left leading-relaxed truncate sm:line-clamp-2"></p>
+        <span id="visor-contador" class="text-xs font-mono font-bold text-slate-400 bg-slate-800 px-3 py-1 rounded-lg border border-slate-700 shrink-0">1 / 1</span>
+    </div>
+</div>
+
+
+<!-- Modal Desbloquear Ficha Candidato -->
+<div id="modalDesbloqueoFicha" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-100">
+        <div class="bg-emerald-600 p-4 flex justify-between items-center text-white">
+            <h3 class="font-bold text-base flex items-center gap-2">
+                <i class="fa-solid fa-lock-open"></i> Desbloquear Candidato
+            </h3>
+            <button onclick="cerrarModalDesbloqueoFicha()" class="text-emerald-100 hover:text-white transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-xs text-slate-600">
+                Se rehabilitará a <strong>{{ form.instance.nombre_completo|default:form.instance.rut }}</strong>. Esta persona volverá a estar disponible para procesos de selección y se registrará un evento formal en su historial.
+            </p>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                    Motivo del Desbloqueo <span class="text-rose-600">*</span>
+                </label>
+                <textarea id="motivoDesbloqueoFichaText" rows="3"
+                    placeholder="Describe los antecedentes y fundamentos del levantamiento de bloqueo..."
+                    class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none resize-none"></textarea>
+                <p id="errorDesbloqueoFicha" class="hidden text-rose-600 text-[11px] font-bold mt-1">El motivo del desbloqueo es estrictamente obligatorio.</p>
+            </div>
+        </div>
+        <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+            <button onclick="cerrarModalDesbloqueoFicha()" class="px-4 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-100 transition">
+                Cancelar
+            </button>
+            <button onclick="confirmarDesbloqueoFicha()" id="btnConfirmarDesbloqueoFicha" class="px-5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-md hover:bg-emerald-700 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-check"></i> Confirmar Desbloqueo
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Bloquear Ficha con Rigor e Imágenes -->
+<div id="modalBloqueoFicha" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100">
+        <div class="bg-rose-700 p-4 flex justify-between items-center text-white">
+            <h3 class="font-bold text-base flex items-center gap-2">
+                <i class="fa-solid fa-user-slash"></i> Bloqueo / Lista Negra
+            </h3>
+            <button onclick="cerrarModalBloqueoFicha()" class="text-rose-200 hover:text-white transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-xs text-slate-600">
+                Se registrará a <strong>{{ form.instance.nombre_completo|default:form.instance.rut }}</strong> en la lista negra y quedará marcado como NO RECOMENDABLE. Se generará un evento formal en su historial.
+            </p>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                    Responsable de la Solicitud <span class="text-rose-600">*</span>
+                </label>
+                <input type="text" id="respBloqueoFichaInput" placeholder="Ej: Rodrigo Morales (Supervisor Cosecha) / Carlos R. (Jefe Faena)"
+                    class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-rose-500 outline-none">
+                <p id="errorRespBloqueoFicha" class="hidden text-rose-600 text-[11px] font-bold mt-1">El responsable de la solicitud es obligatorio.</p>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                    Motivo del Bloqueo <span class="text-rose-600">*</span>
+                </label>
+                <textarea id="motivoBloqueoFichaText" rows="3"
+                    placeholder="Describe con precisión los hechos y fundamentos del bloqueo..."
+                    class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-rose-500 outline-none resize-none"></textarea>
+                <p id="errorMotivoBloqueoFicha" class="hidden text-rose-600 text-[11px] font-bold mt-1">El motivo del bloqueo es obligatorio.</p>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                    Imágenes de Respaldo / Evidencias <span class="text-slate-400 font-normal">(múltiples)</span>
+                </label>
+                <input type="file" id="imgsBloqueoFichaInput" multiple accept="image/*"
+                    class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:font-bold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100 cursor-pointer">
+                <p class="text-[11px] text-slate-400 mt-1">Adjunta capturas de incidentes, actas firmadas o pruebas visuales.</p>
+            </div>
+        </div>
+        <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+            <button onclick="cerrarModalBloqueoFicha()" class="px-4 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-100 transition">
+                Cancelar
+            </button>
+            <button onclick="confirmarBloqueoFicha()" id="btnConfirmarBloqueoFicha" class="px-5 py-2 bg-rose-700 text-white text-xs font-bold rounded-xl shadow-md hover:bg-rose-800 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-ban"></i> Confirmar Bloqueo
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Contenedor Toast de Notificaciones -->
+<div id="toast-container" class="fixed bottom-6 right-6 z-[120] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+{% include 'reclutamiento/partials/_cascada_ubicaciones.html' %}
+<script>
+    function llamarCandidatoFicha() {
+        const inputTel = document.getElementById('id_telefono');
+        const tel = (inputTel ? inputTel.value : '{{ form.instance.telefono|default:'' }}').trim();
+        const nom = '{{ form.instance.nombre_completo|default:''|escapejs }}';
+        const rut = '{{ form.instance.rut|default:''|escapejs }}';
+        const candId = '{{ form.instance.pk|default:'' }}';
+        abrirSoftphone(tel, nom, rut, candId);
+    }
+
+    window.alFinalizarLlamadaSoftphone = function(info) {
+        // La llamada vive en otra ventana: solo recargar si fue a este mismo candidato,
+        // para no perder cambios sin guardar en la ficha de otra persona.
+        const candidatoFicha = '{{ form.instance.pk|default:'' }}';
+        if (!candidatoFicha || !info || String(info.candidatoId || '') !== candidatoFicha) return;
+        // Recargar en pestaña observaciones para ver la bitácora actualizada
+        sessionStorage.setItem('candidato_tab_activa', 'observaciones');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1500);
+    };
+
+    // Restaurar pestaña si viene de llamada finalizada
+    document.addEventListener('DOMContentLoaded', () => {
+        const tabGuardada = sessionStorage.getItem('candidato_tab_activa');
+        if (tabGuardada) {
+            sessionStorage.removeItem('candidato_tab_activa');
+            if (typeof cambiarTab === 'function') {
+                cambiarTab(tabGuardada, false);
+            }
+        }
+    });
+</script>
+{% endblock %}
+

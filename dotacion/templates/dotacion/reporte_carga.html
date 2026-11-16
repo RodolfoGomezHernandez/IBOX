@@ -1,0 +1,176 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Reporte de Carga Masiva | Aurora HR{% endblock %}
+{% block header_title %}Reporte de Carga Masiva{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    
+    <!-- Encabezado y Acciones -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">Resultados de la Carga de Fichas</h1>
+            <p class="text-sm text-slate-500 mt-1">El archivo ha sido procesado con éxito. Revisa el resumen a continuación.</p>
+        </div>
+        <div>
+            <a href="{% url 'dotacion_index' %}" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-2">
+                <i class="fa-solid fa-arrow-left"></i> Volver a Dotación
+            </a>
+        </div>
+    </div>
+
+    <!-- KPIs de Resumen -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <!-- Nuevos -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between">
+            <div class="flex items-start justify-between">
+                <div class="text-slate-500 text-xs font-semibold uppercase tracking-wide">Creados</div>
+                <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <i class="fa-solid fa-user-plus text-sm"></i>
+                </div>
+            </div>
+            <div class="mt-4 text-3xl font-bold text-slate-800">{{ reporte.creados }}</div>
+        </div>
+        
+        <!-- Actualizados -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between">
+            <div class="flex items-start justify-between">
+                <div class="text-slate-500 text-xs font-semibold uppercase tracking-wide">Actualizados</div>
+                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                    <i class="fa-solid fa-user-pen text-sm"></i>
+                </div>
+            </div>
+            <div class="mt-4 text-3xl font-bold text-slate-800">{{ reporte.actualizados }}</div>
+        </div>
+
+        <!-- Finiquitados -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between">
+            <div class="flex items-start justify-between">
+                <div class="text-slate-500 text-xs font-semibold uppercase tracking-wide">Auto-Finiquitados</div>
+                <div class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+                    <i class="fa-solid fa-user-slash text-sm"></i>
+                </div>
+            </div>
+            <div class="mt-4 text-3xl font-bold text-slate-800">{{ reporte.auto_finiquitados }}</div>
+            <p class="text-xs text-slate-400 mt-2">No presentes en el archivo</p>
+        </div>
+
+        <!-- Omitidos -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between">
+            <div class="flex items-start justify-between">
+                <div class="text-slate-500 text-xs font-semibold uppercase tracking-wide">Omitidos</div>
+                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-ban text-sm"></i>
+                </div>
+            </div>
+            <div class="mt-4 text-3xl font-bold text-slate-800">{{ reporte.omitidos }}</div>
+            <p class="text-xs text-slate-400 mt-2">Rol privado: {{ reporte.omitidos_rol_privado }}</p>
+        </div>
+    </div>
+
+    <!-- Sección de Fichas Rechazadas por Incompatibilidad de Configuración -->
+    {% if reporte.rechazados_incompatibles %}
+    <div class="bg-white rounded-xl shadow-sm border border-rose-200 overflow-hidden">
+        <div class="bg-rose-50 px-5 py-4 border-b border-rose-100 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-ban text-lg"></i>
+            </div>
+            <div>
+                <h3 class="text-rose-800 font-semibold text-lg">Fichas Rechazadas por Incompatibilidad ({{ reporte.rechazados_incompatibles|length }})</h3>
+                <p class="text-rose-600 text-sm mt-0.5">Estos registros NO fueron cargados ni actualizados porque contienen datos que no coinciden con las configuraciones admitidas (o datos obligatorios faltantes).</p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-700">
+                <thead class="bg-slate-50 border-b border-slate-200/60 text-xs font-semibold uppercase text-slate-500">
+                    <tr>
+                        <th class="py-3 px-4">Fila</th>
+                        <th class="py-3 px-4">RUT</th>
+                        <th class="py-3 px-4">Nombre</th>
+                        <th class="py-3 px-4">Campo</th>
+                        <th class="py-3 px-4">Motivo del Rechazo</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in reporte.rechazados_incompatibles %}
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3 px-4 font-mono text-xs text-slate-500">{{ item.fila }}</td>
+                        <td class="py-3 px-4 font-mono font-medium text-slate-800">{{ item.rut }}</td>
+                        <td class="py-3 px-4">{{ item.nombre }}</td>
+                        <td class="py-3 px-4">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                {{ item.campo|default:"GENERAL" }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-rose-700 font-medium">{{ item.motivo }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Sección de Alertas (No Recomendables) -->
+    {% if reporte.no_recomendables %}
+    <div class="bg-white rounded-xl shadow-sm border border-amber-200 overflow-hidden">
+        <div class="bg-amber-50 px-5 py-4 border-b border-amber-100 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+            </div>
+            <div>
+                <h3 class="text-amber-800 font-semibold text-lg">Fichas marcadas como No Recomendables ({{ reporte.no_recomendables|length }})</h3>
+                <p class="text-amber-600 text-sm mt-0.5">Las siguientes fichas venían en el archivo, pero están bloqueadas. Se han marcado como finiquitadas.</p>
+            </div>
+        </div>
+        <div class="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+            {% for persona in reporte.no_recomendables %}
+            <div class="p-4 flex items-center gap-4 hover:bg-slate-50">
+                <div class="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-user text-rose-500 text-xs"></i>
+                </div>
+                <div>
+                    <div class="text-sm font-medium text-slate-800">{{ persona.nombre }}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">RUT: {{ persona.rut }}</div>
+                </div>
+                {% if persona.venia_vigente %}
+                <div class="ml-auto">
+                    <span class="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                        Venía como Vigente
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Sección de Errores de Formato -->
+    {% if reporte.errores %}
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-50 px-5 py-4 border-b border-slate-200/80 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-circle-info text-lg"></i>
+            </div>
+            <div>
+                <h3 class="text-slate-800 font-semibold text-lg">Bitácora de Avisos y Notificaciones ({{ reporte.errores|length }})</h3>
+                <p class="text-slate-500 text-sm mt-0.5">Detalle de eventos generados durante el procesamiento.</p>
+            </div>
+        </div>
+        <div class="p-5">
+            <ul class="space-y-3">
+                {% for err in reporte.errores %}
+                <li class="flex gap-3 text-sm text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                    <i class="fa-solid fa-chevron-right text-slate-400 mt-1 text-xs"></i>
+                    <span>{{ err }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

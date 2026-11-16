@@ -1,0 +1,131 @@
+{% extends 'base_auth.html' %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-panel">
+        <div class="login-copy">
+            <span class="eyebrow">Aurora</span>
+            <h1>Acceso corporativo a Aurora</h1>
+
+
+        </div>
+
+        <div class="login-card">
+            <div class="login-header">
+                <h2>Acceso seguro</h2>
+                <p>Ingresa a tu portal de gestion interna con tu identidad corporativa.</p>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                <div class="{% if message.tags == 'error' %}error-banner{% elif message.tags == 'warning' %}warning-banner{% else %}info-banner{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            {% elif form.errors %}
+                <div class="error-banner">
+                    Usuario o contraseña incorrectos.
+                </div>
+            {% endif %}
+
+            <form method="post" class="login-form">
+                {% csrf_token %}
+                {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+
+
+                <div class="form-group">
+                    <label for="id_username">RUT</label>
+                    {{ form.username }}
+                </div>
+
+                <div class="form-group">
+                    <label for="id_password">Contrasena</label>
+                    <div class="password-input-wrapper">
+                        {{ form.password }}
+                        <button type="button" class="password-toggle-btn" aria-label="Mostrar contraseña" onclick="togglePasswordVisibility(this)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="eye-icon">
+                                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="eye-off-icon" style="display: none;">
+                                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                                <line x1="2" y1="2" x2="22" y2="22" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div style="text-align: right; margin-top: 0.4rem;">
+                        <a href="{% url 'password_reset' %}" style="color: #0277BD; font-size: 0.88rem; text-decoration: none; font-weight: 600;">¿Olvidaste tu contraseña?</a>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-login">Ingresar a Aurora</button>
+
+            </form>
+
+            <div class="login-footer">
+                <p>Si tu clave local no funciona, contacta a RRHH o al administrador del sistema.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'registration/auth_styles.html' %}
+
+<script>
+    function togglePasswordVisibility(btn) {
+        const wrapper = btn.closest('.password-input-wrapper');
+        const input = wrapper.querySelector('input');
+        const eyeIcon = btn.querySelector('.eye-icon');
+        const eyeOffIcon = btn.querySelector('.eye-off-icon');
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            eyeIcon.style.display = 'none';
+            eyeOffIcon.style.display = 'block';
+            btn.setAttribute('aria-label', 'Ocultar contraseña');
+        } else {
+            input.type = 'password';
+            eyeIcon.style.display = 'block';
+            eyeOffIcon.style.display = 'none';
+            btn.setAttribute('aria-label', 'Mostrar contraseña');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const usernameInput = document.querySelector('input[name="username"]');
+        if (usernameInput) {
+            usernameInput.setAttribute('placeholder', 'Ej: 12.345.678-9');
+            usernameInput.setAttribute('autocomplete', 'off');
+            usernameInput.addEventListener('input', function(e) {
+                let cursorPosition = e.target.selectionStart;
+                let oldLength = e.target.value.length;
+                let rawVal = e.target.value;
+                // Forzar exclusivamente números y dígito verificador K, limitando a 9 caracteres RUT
+                let value = rawVal.replace(/[^0-9kK]/g, '').toUpperCase().slice(0, 9);
+                let formatted = '';
+                
+                if (value.length > 1) {
+                    let body = value.slice(0, -1);
+                    let dv = value.slice(-1);
+                    body = body.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+                    formatted = body + '-' + dv;
+                } else {
+                    formatted = value;
+                }
+                
+                e.target.value = formatted;
+                
+                // Ajustar posición del cursor
+                let diff = formatted.length - oldLength;
+                let newCursor = cursorPosition + diff;
+                if (newCursor < 0) newCursor = 0;
+                e.target.setSelectionRange(newCursor, newCursor);
+            });
+        }
+    });
+</script>
+{% endblock %}

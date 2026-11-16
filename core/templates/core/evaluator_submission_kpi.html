@@ -1,0 +1,137 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Resultado de la evaluacion | Aurora HR{% endblock %}
+{% block header_title %}Resultado de la evaluacion{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <section class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-[0.24em] text-[#0277bd]">Evaluacion registrada</p>
+        <h2 class="mt-2 text-3xl font-black text-slate-900">{{ persona.target_name }}</h2>
+        <p class="mt-2 text-sm leading-6 text-slate-500">
+            {{ selected_evaluation.title }}{% if campaign %} &middot; {{ campaign.title }}{% endif %}
+        </p>
+    </section>
+
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,2fr)]">
+        <article class="rounded-2xl border border-[#0277bd]/20 bg-[#e0f3ff]/50 p-6">
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#0277bd]">Cumplimiento</p>
+            {% if persona.has_compliance %}
+            <p class="mt-3 text-6xl font-black leading-none text-slate-900">{{ persona.compliance_percent|floatformat:2 }}<span class="text-4xl">%</span></p>
+            <p class="mt-3 text-xs leading-5 text-slate-600">
+                Promedio ponderado de las secciones, segun el peso configurado en el formulario.
+            </p>
+            {% else %}
+            <p class="mt-3 text-5xl font-black leading-none text-slate-400">N/D</p>
+            <p class="mt-3 text-xs leading-5 text-slate-500">Esta evaluacion no tiene preguntas con escala numerica.</p>
+            {% endif %}
+        </article>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <article class="rounded-2xl border border-slate-200 bg-white p-5">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Completitud</p>
+                <p class="mt-2 text-3xl font-black text-slate-900">{{ persona.completion_percent|floatformat:2 }}%</p>
+                <p class="mt-1 text-xs text-slate-500">{{ persona.answered_questions_total }} de {{ persona.expected_questions_total }} preguntas respondidas.</p>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-5">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Estado</p>
+                <p class="mt-2 text-3xl font-black text-slate-900">{{ persona.completion_status_label }}</p>
+                <p class="mt-1 text-xs text-slate-500">Registrada el {{ submission.completed_at|date:"d/m/Y H:i" }}.</p>
+            </article>
+        </div>
+    </div>
+
+    <section class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <h3 class="text-lg font-bold text-slate-900">Por seccion</h3>
+        <div class="mt-4 overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead>
+                    <tr class="border-b border-slate-200 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                        <th class="px-3 py-2">Seccion</th>
+                        <th class="px-3 py-2 text-right">Peso</th>
+                        <th class="px-3 py-2 text-right">Cumplimiento</th>
+                        <th class="px-3 py-2 text-right">Completitud</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for fila in secciones %}
+                    <tr>
+                        <td class="px-3 py-2 text-slate-700">{{ fila.section_title }}</td>
+                        <td class="px-3 py-2 text-right text-slate-500">{{ fila.section_weight_percentage|floatformat:2 }}%</td>
+                        <td class="px-3 py-2 text-right font-semibold text-slate-900">{% if fila.has_compliance %}{{ fila.compliance_percent|floatformat:2 }}%{% else %}-{% endif %}</td>
+                        <td class="px-3 py-2 text-right text-slate-500">{{ fila.completion_percent|floatformat:2 }}%</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="px-3 py-4 text-center text-slate-400">Sin secciones.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <h3 class="text-lg font-bold text-slate-900">Por item</h3>
+        <div class="mt-4 overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead>
+                    <tr class="border-b border-slate-200 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                        <th class="px-3 py-2">Item</th>
+                        <th class="px-3 py-2">Seccion</th>
+                        <th class="px-3 py-2 text-right">Peso</th>
+                        <th class="px-3 py-2 text-right">Cumplimiento</th>
+                        <th class="px-3 py-2 text-right">Completitud</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for fila in items %}
+                    <tr>
+                        <td class="px-3 py-2 text-slate-700">{{ fila.item_title }}</td>
+                        <td class="px-3 py-2 text-slate-500">{{ fila.section_title }}</td>
+                        <td class="px-3 py-2 text-right text-slate-500">{{ fila.item_weight_percentage|floatformat:2 }}%</td>
+                        <td class="px-3 py-2 text-right font-semibold text-slate-900">{% if fila.has_compliance %}{{ fila.compliance_percent|floatformat:2 }}%{% else %}-{% endif %}</td>
+                        <td class="px-3 py-2 text-right text-slate-500">{{ fila.completion_percent|floatformat:2 }}%</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">Sin items.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <h3 class="text-lg font-bold text-slate-900">Por pregunta</h3>
+        <p class="mt-1 text-xs text-slate-500">Los puntos brutos se muestran solo a este nivel.</p>
+        <div class="mt-4 overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead>
+                    <tr class="border-b border-slate-200 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                        <th class="px-3 py-2">Pregunta</th>
+                        <th class="px-3 py-2">Item</th>
+                        <th class="px-3 py-2 text-right">Peso</th>
+                        <th class="px-3 py-2 text-right">Obtenido</th>
+                        <th class="px-3 py-2 text-right">Meta</th>
+                        <th class="px-3 py-2 text-right">Cumplimiento</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for fila in preguntas %}
+                    <tr>
+                        <td class="px-3 py-2 text-slate-700">{{ fila.prompt }}</td>
+                        <td class="px-3 py-2 text-slate-500">{{ fila.item_title }}</td>
+                        <td class="px-3 py-2 text-right text-slate-500">{{ fila.question_weight_percentage|floatformat:2 }}%</td>
+                        <td class="px-3 py-2 text-right text-slate-500">{% if fila.has_obtained_score %}{{ fila.obtained_score|floatformat:2 }}{% else %}-{% endif %}</td>
+                        <td class="px-3 py-2 text-right text-slate-500">{% if fila.has_expected_score %}{{ fila.expected_score|floatformat:2 }}{% else %}-{% endif %}</td>
+                        <td class="px-3 py-2 text-right font-semibold text-slate-900">{% if fila.has_compliance %}{{ fila.compliance_percent|floatformat:2 }}%{% else %}N/A{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="px-3 py-4 text-center text-slate-400">Sin preguntas.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

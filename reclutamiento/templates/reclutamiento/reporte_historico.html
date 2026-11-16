@@ -1,0 +1,268 @@
+{% extends "core/base.html" %}
+
+{% block title %}Reporte Histórico Solicitud #{{ solicitud.id }} - Aurora HR{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4 md:p-6 lg:p-8 max-w-7xl">
+    
+    <!-- BREADCRUMB & HEADER -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
+                <a href="{% url 'lista_solicitudes' %}?tab=cerradas" class="hover:text-[var(--aurora-sky)] transition-colors">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Historial de Solicitudes
+                </a>
+                <span>/</span>
+                <span class="text-slate-600">Reporte de Cierre #{{ solicitud.id }}</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <h1 class="text-3xl font-black text-[var(--aurora-charcoal)]">
+                    #{{ solicitud.id }} - {{ solicitud.cargo }}
+                </h1>
+                <span class="px-3 py-1 inline-flex text-xs font-black rounded-lg uppercase tracking-wider
+                    {% if solicitud.motivo_cierre == 'COMPLETA' %}bg-emerald-100 text-emerald-800 border border-emerald-300
+                    {% elif solicitud.motivo_cierre == 'PARCIAL' %}bg-amber-100 text-amber-800 border border-amber-300
+                    {% elif solicitud.motivo_cierre == 'CANCELADA' %}bg-rose-100 text-rose-800 border border-rose-300
+                    {% else %}bg-slate-100 text-slate-700 border border-slate-300{% endif %}">
+                    {{ solicitud.get_motivo_cierre_display }}
+                </span>
+            </div>
+            <p class="text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-1.5">
+                {% if solicitud.faena %}<span class="inline-flex items-center gap-1 font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded text-xs border border-indigo-200"><i class="fa-solid fa-industry text-[10px]"></i> Faena: {{ solicitud.faena.nombre }}</span> &bull;{% endif %}
+                <span><i class="fa-solid fa-briefcase mr-1 text-slate-400"></i> {{ solicitud.area }}</span>
+                {% if solicitud.seccion %} &bull; <span>{{ solicitud.seccion }}</span>{% endif %}
+                {% if solicitud.turno %} &bull; <span><i class="fa-solid fa-clock mr-1 text-slate-400"></i> {{ solicitud.turno }}</span>{% endif %}
+                &bull; <span><i class="fa-solid fa-user mr-1 text-slate-400"></i> Solicitante: {{ solicitud.solicitante }}</span>
+            </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <form method="POST" action="{% url 'reabrir_solicitud' solicitud.id %}" onsubmit="return confirm('¿Reabrir esta solicitud?\n\n- Las personas contratadas se mantendrán en la solicitud.\n- Los postulantes no contratados devueltos a la Base General serán reincorporados con su seguimiento.\n- La solicitud y su sección volverán a estar activas.');" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="inline-flex items-center gap-2 bg-[#FF5500] hover:bg-[#e04b00] text-white font-bold py-2.5 px-5 rounded-xl shadow-lg shadow-orange-600/20 transition-all hover:-translate-y-0.5 text-sm" title="Reabrir esta solicitud y reincorporar postulantes">
+                    <i class="fa-solid fa-folder-open text-base"></i> Reabrir Solicitud
+                </button>
+            </form>
+            <a href="{% url 'exportar_historico_solicitud_excel' solicitud.id %}" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg shadow-emerald-600/20 transition-all hover:-translate-y-0.5 text-sm">
+                <i class="fa-solid fa-file-excel text-base"></i> Exportar a Excel
+            </a>
+            <a href="{% url 'descargar_fichas_pdf' %}?solicitudes_ids={{ solicitud.id }}" target="_blank" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg shadow-red-600/20 transition-all hover:-translate-y-0.5 text-sm" title="Descargar Fichas para Contratación en PDF de todos los participantes">
+                <i class="fa-solid fa-file-pdf text-base"></i> Fichas en PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- KPIS PRINCIPALES -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        <!-- KPI 1: Cobertura -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase text-slate-400 block tracking-wider">Cobertura de Cupos</span>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span class="text-3xl font-black text-slate-800">{{ metricas.contratados }}/{{ solicitud.requeridos }}</span>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-md {% if metricas.pct_cumplimiento >= 100 %}bg-emerald-100 text-emerald-700{% elif metricas.pct_cumplimiento > 0 %}bg-amber-100 text-amber-700{% else %}bg-rose-100 text-rose-700{% endif %}">
+                        {{ metricas.pct_cumplimiento }}%
+                    </span>
+                </div>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-user-check"></i>
+            </div>
+        </div>
+
+        <!-- KPI 2: Duración -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase text-slate-400 block tracking-wider">Duración Total</span>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span class="text-3xl font-black text-slate-800">{{ solicitud.dias_proceso }}</span>
+                    <span class="text-xs text-slate-500 font-bold">días</span>
+                </div>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-sky-50 text-[var(--aurora-sky)] flex items-center justify-center text-xl">
+                <i class="fa-regular fa-clock"></i>
+            </div>
+        </div>
+
+        <!-- KPI 3: Tasa de Asistencia -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <span class="text-xs font-bold uppercase text-slate-400 block tracking-wider">Efectividad Asistencia</span>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span class="text-3xl font-black text-slate-800">{{ metricas.pct_asistencia }}%</span>
+                    <span class="text-xs text-slate-400">({{ metricas.asistentes }}/{{ metricas.confirmados }})</span>
+                </div>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-users"></i>
+            </div>
+        </div>
+
+        <!-- KPI 4: Auditoría Cierre -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <span class="text-xs font-bold uppercase text-slate-400 block tracking-wider">Cierre Auditado</span>
+            <div class="mt-1">
+                <span class="block text-xs font-black text-slate-700">{{ solicitud.fecha_cierre|date:"d/m/Y H:i"|default:"-" }}</span>
+                <span class="block text-xs text-slate-500 truncate">Por: {% if solicitud.cerrado_por %}{{ solicitud.cerrado_por.get_full_name|default:solicitud.cerrado_por.username }}{% else %}Sistema{% endif %}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- OBSERVACIONES DE CIERRE -->
+    {% if solicitud.observaciones_cierre %}
+    <div class="mb-8 p-4 bg-amber-50/70 border border-amber-200/80 rounded-2xl flex items-start gap-3">
+        <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-comment-dots"></i>
+        </div>
+        <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-800">Observaciones de Cierre</h4>
+            <p class="text-sm text-amber-900 mt-0.5 italic">"{{ solicitud.observaciones_cierre }}"</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- EMBUDO DE CONVERSIÓN (FUNNEL DE RECLUTAMIENTO) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-8">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h3 class="text-lg font-black text-slate-800">Embudo de Reclutamiento (Funnel)</h3>
+                <p class="text-xs text-slate-500">Conversión de postulantes paso a paso a lo largo del proceso</p>
+            </div>
+            <span class="text-xs font-bold px-3 py-1 bg-slate-100 text-slate-600 rounded-lg">
+                Total Evaluados: {{ metricas.total_postulantes }}
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-3 relative">
+            <!-- Paso 1: Postulantes -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center relative">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">1. Postulantes</span>
+                <span class="text-2xl font-black text-slate-800 block">{{ metricas.total_postulantes }}</span>
+                <span class="text-[11px] text-slate-500 font-semibold mt-1 block">100% Base</span>
+            </div>
+
+            <!-- Paso 2: Citados -->
+            <div class="p-4 rounded-xl bg-sky-50/60 border border-sky-200 text-center relative">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-sky-700 block mb-1">2. Citados</span>
+                <span class="text-2xl font-black text-sky-800 block">{{ metricas.llamados }}</span>
+                <span class="text-[11px] text-sky-600 font-semibold mt-1 block">{{ metricas.pct_contactados }}% contactados</span>
+            </div>
+
+            <!-- Paso 3: Confirmaron -->
+            <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200 text-center relative">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 block mb-1">3. Confirmaron</span>
+                <span class="text-2xl font-black text-indigo-800 block">{{ metricas.confirmados }}</span>
+                <span class="text-[11px] text-indigo-600 font-semibold mt-1 block">{{ metricas.pct_confirmados }}% de citados</span>
+            </div>
+
+            <!-- Paso 4: Asistieron -->
+            <div class="p-4 rounded-xl bg-purple-50/60 border border-purple-200 text-center relative">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-purple-700 block mb-1">4. Asistieron</span>
+                <span class="text-2xl font-black text-purple-800 block">{{ metricas.asistentes }}</span>
+                <span class="text-[11px] text-purple-600 font-semibold mt-1 block">{{ metricas.pct_asistencia }}% asistencia</span>
+            </div>
+
+            <!-- Paso 5: Contratados -->
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center relative">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block mb-1">5. Contratados</span>
+                <span class="text-2xl font-black text-emerald-800 block">{{ metricas.contratados }}</span>
+                <span class="text-[11px] text-emerald-600 font-semibold mt-1 block">{{ metricas.pct_contratados }}% contratados</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLA DE PARTICIPANTES DEL PROCESO -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <h3 class="text-base font-black text-slate-800">Nómina Histórica de Postulantes</h3>
+                <p class="text-xs text-slate-500">Detalle de todos los candidatos que participaron en este proceso</p>
+            </div>
+            <span class="text-xs font-bold px-3 py-1 bg-slate-100 text-slate-600 rounded-lg">
+                {{ candidatos|length }} candidatos registrados
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-600 uppercase font-black tracking-wider border-b border-slate-200">
+                    <tr>
+                        <th class="px-5 py-3.5">RUT</th>
+                        <th class="px-5 py-3.5">Nombre Completo</th>
+                        <th class="px-5 py-3.5">Contacto</th>
+                        <th class="px-5 py-3.5">Comuna</th>
+                        <th class="px-5 py-3.5 text-center">Citado</th>
+                        <th class="px-5 py-3.5 text-center">Confirmó</th>
+                        <th class="px-5 py-3.5 text-center">Asistió</th>
+                        <th class="px-5 py-3.5">Resultado Final</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in candidatos %}
+                    <tr class="hover:bg-slate-50/80 transition-colors {% if c.estado == 'CONTRATADO' %}bg-emerald-50/30{% endif %}">
+                        <td class="px-5 py-3 font-mono font-bold text-slate-700 whitespace-nowrap">{{ c.rut }}</td>
+                        <td class="px-5 py-3 font-bold text-slate-800">
+                            {{ c.nombre_completo|default:"Sin nombre registrado" }}
+                        </td>
+                        <td class="px-5 py-3 text-slate-600 whitespace-nowrap">
+                            <i class="fa-solid fa-phone mr-1 text-slate-400"></i> {{ c.telefono|default:"-" }}
+                        </td>
+                        <td class="px-5 py-3 text-slate-600">{{ c.comuna|default:"-" }}</td>
+                        <td class="px-5 py-3 text-center">
+                            {% if c.fue_llamado %}
+                            <span class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 inline-flex items-center justify-center font-bold text-xs"><i class="fa-solid fa-check"></i></span>
+                            {% else %}
+                            <span class="text-slate-300">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3 text-center">
+                            {% if c.confirmo_asistencia %}
+                            <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 inline-flex items-center justify-center font-bold text-xs"><i class="fa-solid fa-check"></i></span>
+                            {% else %}
+                            <span class="text-slate-300">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3 text-center">
+                            {% if c.se_presento %}
+                            <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-700 inline-flex items-center justify-center font-bold text-xs"><i class="fa-solid fa-check"></i></span>
+                            {% else %}
+                            <span class="text-slate-300">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3 whitespace-nowrap">
+                            {% if c.estado == 'CONTRATADO' %}
+                            <span class="px-2.5 py-1 rounded-md text-[11px] font-black bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
+                                <i class="fa-solid fa-check-circle"></i> CONTRATADO
+                            </span>
+                            {% elif c.estado == 'DESCARTADO' %}
+                            <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800">
+                                Descartado
+                            </span>
+                            {% elif c.se_presento %}
+                            <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-purple-100 text-purple-800">
+                                Asistió (No seleccionado)
+                            </span>
+                            {% elif c.confirmo_asistencia %}
+                            <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">
+                                Inasistente
+                            </span>
+                            {% else %}
+                            <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600">
+                                {{ c.get_estado_display }}
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="px-5 py-8 text-center text-slate-400">
+                            No se registraron candidatos en esta solicitud.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

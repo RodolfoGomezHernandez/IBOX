@@ -1,0 +1,17 @@
+{% autoescape off %}Hola {{ nombre }},
+
+Tu asistencia quedó confirmada. Estos son los datos de tu citación:
+
+Charla: {{ asignacion.numero_charla }}
+Silla: {{ asignacion.numero_silla }}
+Fecha: {% if config.fecha_citacion %}{{ config.fecha_citacion }}{% else %}{{ asignacion.fecha|date:"d/m/Y" }}{% endif %}{% if config.hora_citacion %}
+Hora: {{ config.hora_citacion }}{% endif %}{% if config.lugar_citacion %}
+Lugar: {{ config.lugar_citacion }}{% endif %}{% if solicitud %}
+Cargo: {{ solicitud.cargo }}{% if solicitud.seccion %} ({{ solicitud.seccion }}){% endif %}{% endif %}
+
+Al llegar, indica tu número de charla y de silla.
+Recuerda traer tu propio candado (con llave o combinación) para asegurar tu casillero personal.
+
+Aurora Australis - Reclutamiento
+Este correo se envió automáticamente porque confirmaste tu citación.
+{% endautoescape %}

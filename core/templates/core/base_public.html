@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Aurora Australis{% endblock %}</title>
+    <!-- Favicon & Iconos de pestaña -->
+    <link rel="icon" type="image/x-icon" href="{% static 'core/img/favicon.ico' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/img/favicon.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'core/img/apple-touch-icon.png' %}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --aurora-navy: #001E3D;
+            --aurora-orange: #FF5500;
+            --aurora-orange-deep: #E04B00;
+            --aurora-charcoal: #1E293B;
+            --aurora-surface: #FFFFFF;
+            --aurora-ice: #F8FAFC;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-slate-100/80 font-sans text-slate-800 antialiased">
+    <!-- Barra Superior Corporativa -->
+    <header class="border-b border-slate-200 bg-[#001E3D] px-4 py-3 shadow-sm">
+        <div class="mx-auto flex max-w-4xl items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-white px-3 py-1 rounded-lg">
+                    <img src="{% static 'core/img/logo_aurora_oficial.png' %}" alt="Aurora Australis" class="h-7 w-auto object-contain">
+                </div>
+                <div class="border-l border-white/20 pl-3">
+                    <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5500]">Portal de Evaluación</p>
+                    <p class="text-[11px] text-slate-300">Aurora Australis</p>
+                </div>
+            </div>
+            {% if request.user.is_authenticated %}
+            <a href="{% url 'intranet_news' %}" class="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20">
+                <i class="fa-solid fa-arrow-left"></i>
+                Volver a la intranet
+            </a>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="py-8 px-4 sm:px-6">
+        {% if messages %}
+        <div class="mx-auto max-w-4xl mb-6 space-y-2">
+            {% for message in messages %}
+            <div class="rounded-xl border p-4 text-sm font-semibold shadow-sm {% if message.tags == 'error' %}border-rose-200 bg-rose-50 text-rose-800{% elif message.tags == 'success' %}border-emerald-200 bg-emerald-50 text-emerald-800{% else %}border-blue-200 bg-blue-50 text-blue-800{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="mt-auto border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-400">
+        <p>© Aurora Australis - People Analytics. Todos los derechos reservados.</p>
+    </footer>
+</body>
+</html>

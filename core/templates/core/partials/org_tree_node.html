@@ -1,0 +1,54 @@
+<li
+    class="org-node-item{% if node.children %} org-node-has-children{% endif %}"
+    data-org-node
+    data-org-node-section="{{ node.section_key }}"
+    data-org-node-sections="{{ node.tree_section_keys_csv }}"
+    data-org-node-branch="{{ node.branch_section_key }}"
+    data-org-node-base="{% if node.is_area_base %}true{% else %}false{% endif %}"
+    {% if node.children %}data-org-node-has-children{% endif %}
+>
+    <article class="org-chart-card{% if node.has_pending %} org-chart-card-pending{% endif %}">
+        <div class="flex items-start justify-between gap-2">
+            <p class="line-clamp-2 text-[11px] font-black uppercase tracking-[0.04em] text-slate-900 leading-snug">{{ node.cargo }}</p>
+            {% if node.children %}
+            <button type="button" class="org-toggle-branch shrink-0" data-org-toggle aria-expanded="true" aria-label="Plegar rama">
+                <i class="fa-solid fa-chevron-down text-[9px]"></i>
+            </button>
+            {% endif %}
+        </div>
+
+        <span class="org-area-pill">{{ node.area_label }}</span>
+
+        <div class="org-photo-strip">
+            {% for person in node.people_preview %}
+            <div class="org-person-chip{% if person.has_pending %} org-person-chip-pending{% endif %}" data-org-person-rut="{{ person.rut }}">
+                <div class="org-tree-avatar flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#daeef8] text-[10px] font-black text-[#0277bd] ring-1 ring-white">
+                    {% if person.photo_url %}
+                    <img src="{{ person.photo_url }}" alt="Foto de {{ person.name }}">
+                    {% else %}
+                    <span>{{ person.initials }}</span>
+                    {% endif %}
+                </div>
+                <span class="org-person-name">{{ person.name }}</span>
+            </div>
+            {% endfor %}
+            {% if node.people_preview|length == 0 %}
+            <div class="org-person-chip">
+                <div class="org-photo-slot">V</div>
+                <span class="org-person-name text-slate-400 italic">Sin colaborador asignado</span>
+            </div>
+            {% endif %}
+            {% if node.people_extra_count %}
+            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-semibold text-slate-500">+{{ node.people_extra_count }} más</span>
+            {% endif %}
+        </div>
+    </article>
+
+    {% if node.children %}
+    <ul>
+        {% for child in node.children %}
+        {% include 'core/partials/org_tree_node.html' with node=child %}
+        {% endfor %}
+    </ul>
+    {% endif %}
+</li>

@@ -1,0 +1,1246 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ section_title }} | {{ intranet_config.site_name }}{% endblock %}
+{% block header_title %}{{ section_title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .news-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .news-card-media {
+        height: clamp(18rem, 36vw, 24rem);
+    }
+
+    .news-card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: center center;
+        display: block;
+    }
+
+
+    .news-album-thumb {
+        width: 132px;
+        height: 164px;
+    }
+
+    @media (max-width: 768px) {
+        .news-card-media {
+            height: clamp(15rem, 58vw, 20rem);
+        }
+
+        .news-album-thumb {
+            width: 104px;
+            height: 132px;
+        }
+    }
+
+    .news-card-body-preview {
+        max-height: 13.5rem;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .news-album-modal[aria-hidden='true'] {
+        display: none;
+    }
+
+    .news-album-modal[aria-hidden='false'] {
+        display: flex;
+    }
+
+    .news-album-slide {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.28s ease;
+    }
+
+    .news-album-slide.is-active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .news-album-thumb.is-active {
+        border-color: rgba(2, 119, 189, 0.9);
+        box-shadow: 0 0 0 2px rgba(2, 119, 189, 0.12);
+    }
+
+    /* ─── Avatares ─── */
+    .org-tree-avatar img {
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+    }
+
+    /* ─── Árbol: estructura ─── */
+    .org-chart-tree,
+    .org-chart-tree ul {
+        display: flex;
+        justify-content: center;
+        gap: 0.75rem;
+        width: max-content;
+        margin: 0 auto;
+        padding-top: 2rem;
+        list-style: none;
+        position: relative;
+    }
+
+    .org-chart-tree li {
+        text-align: center;
+        list-style: none;
+        position: relative;
+        padding: 2rem 0.5rem 0;
+    }
+
+    /* ─── Conectores ─── */
+    .org-chart-tree li::before,
+    .org-chart-tree li::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 50%;
+        width: 50%;
+        height: 2rem;
+        border-top: 2px solid #c7d6e8;
+    }
+
+    .org-chart-tree li::after {
+        right: auto;
+        left: 50%;
+        border-left: 2px solid #c7d6e8;
+    }
+
+    .org-chart-tree li:only-child::before,
+    .org-chart-tree li:only-child::after {
+        display: none;
+    }
+
+    .org-chart-tree li:only-child {
+        padding-top: 0;
+    }
+
+    .org-chart-tree li:first-child::before,
+    .org-chart-tree li:last-child::after {
+        border: 0;
+    }
+
+    .org-chart-tree li:last-child::before {
+        border-right: 2px solid #c7d6e8;
+        border-radius: 0 0.75rem 0 0;
+    }
+
+    .org-chart-tree li:first-child::after {
+        border-radius: 0.75rem 0 0 0;
+    }
+
+    /* Conectores recalculados según nodos visibles luego de filtrar sección */
+    .org-chart-tree li.org-visible-only-child::before,
+    .org-chart-tree li.org-visible-only-child::after {
+        display: none;
+    }
+
+    .org-chart-tree li.org-visible-only-child {
+        padding-top: 0;
+    }
+
+    .org-chart-tree li.org-visible-first::before {
+        border: 0;
+    }
+
+    .org-chart-tree li.org-visible-last::after {
+        border: 0;
+    }
+
+    .org-chart-tree li.org-visible-last::before {
+        border-right: 2px solid #c7d6e8;
+        border-radius: 0 0.75rem 0 0;
+    }
+
+    .org-chart-tree li.org-visible-first::after {
+        border-radius: 0.75rem 0 0 0;
+    }
+
+    .org-chart-tree ul::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 0;
+        height: 2rem;
+        border-left: 2px solid #c7d6e8;
+    }
+
+    /* ─── Tarjeta principal ─── */
+    .org-chart-card {
+        width: 15rem;
+        min-height: 8.5rem;
+        margin: 0 auto;
+        border: 1px solid #dde5ef;
+        border-radius: 1rem;
+        background: #ffffff;
+        padding: 0.85rem 0.9rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+        text-align: left;
+        transition: box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+        cursor: default;
+    }
+
+    .org-chart-card:hover {
+        border-color: #bdd4e8;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(2, 119, 189, 0.08);
+        transform: translateY(-1px);
+    }
+
+    /* ─── Strip de personas ─── */
+    .org-photo-strip {
+        margin-top: 0.6rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        min-height: 2.1rem;
+    }
+
+    .org-photo-slot {
+        display: flex;
+        height: 1.75rem;
+        width: 1.75rem;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 1.5px dashed #b8cfe4;
+        background: #f4f9fd;
+        color: #7695b8;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .org-person-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-width: 0;
+    }
+
+    .org-person-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 11px;
+        color: #334155;
+        font-weight: 500;
+    }
+
+    /* ─── Tarjeta con evaluación pendiente ─── */
+    .org-chart-card-pending {
+        border-color: rgba(234, 88, 12, 0.3);
+        background: linear-gradient(160deg, #fff7f3 0%, #ffffff 60%);
+        box-shadow: 0 4px 14px rgba(234, 88, 12, 0.1);
+    }
+
+    .org-person-chip-pending .org-person-name {
+        color: #c2410c;
+        font-weight: 700;
+    }
+
+    .org-evaluate-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        border-radius: 0.45rem;
+        border: 1px solid rgba(234, 88, 12, 0.25);
+        background: rgba(234, 88, 12, 0.07);
+        color: #c2410c;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.2rem 0.45rem;
+        transition: background-color 0.15s ease;
+    }
+
+    .org-evaluate-btn:hover {
+        background: rgba(234, 88, 12, 0.14);
+    }
+
+    /* ─── Colapsar ─── */
+    .org-node-item.is-collapsed > ul {
+        display: none;
+    }
+
+    /* ─── Botón de colapso/expanción ─── */
+    .org-toggle-branch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 1.5rem;
+        width: 1.5rem;
+        border-radius: 50%;
+        border: 1.5px solid #dde5ef;
+        background: #f8fafc;
+        color: #64748b;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    .org-toggle-branch:hover {
+        background: #e8f4fb;
+        border-color: #8bbdd9;
+        color: #0277bd;
+    }
+
+    .org-node-item.is-collapsed .org-toggle-branch {
+        transform: rotate(-90deg);
+    }
+
+    /* Raiz sin conectores laterales */
+    .org-chart-root > li::before,
+    .org-chart-root > li::after {
+        display: none;
+    }
+
+    .org-chart-tree ul.org-visible-empty-children::before {
+        display: none;
+    }
+
+    .org-hierarchy-empty[hidden] {
+        display: none;
+    }
+
+    /* ─── Viewport con pan ─── */
+    .org-pan-viewport {
+        overflow: hidden;
+        height: min(72vh, 56rem);
+        border: 1px solid #dde5ef;
+        border-radius: 1.25rem;
+        background-color: #f0f5fa;
+        background-image:
+            radial-gradient(circle at 1px 1px, #d6e4f0 1px, transparent 0);
+        background-size: 24px 24px;
+        cursor: grab;
+        position: relative;
+    }
+
+    .org-pan-viewport::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(240,245,250,0.7) 0%, transparent 25%, transparent 75%, rgba(240,245,250,0.7) 100%);
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .org-pan-viewport.is-dragging {
+        cursor: grabbing;
+    }
+
+    .org-pan-inner {
+        min-width: max-content;
+        padding: 1.5rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Pill de sección dentro de la tarjeta */
+    .org-area-pill {
+        display: inline-flex;
+        align-items: center;
+        background: #eef5fb;
+        color: #3b6d94;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        white-space: nowrap;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 0.3rem;
+    }
+
+    @media (max-width: 1024px) {
+        .org-chart-card {
+            width: 13.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <section class="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-900 px-8 py-10 md:px-12 md:py-12 xl:px-14 xl:py-14 text-white shadow-xl h-[30rem] md:h-[34rem] xl:h-[36rem] flex flex-col justify-end">
+        <!-- Imagen de fondo representativa -->
+        <div class="absolute inset-0 z-0">
+            {% if TEMATICA_HABILITADA and TEMATICA_CLAVE == 'FIESTAS_PATRIAS' %}
+            <img src="{% static 'core/img/hero_fiestas_patrias.jpg' %}" alt="Fiestas Patrias Aurora" class="h-full w-full object-cover object-center opacity-85">
+            {% elif intranet_config.hero_background_image %}
+            <img src="{{ intranet_config.hero_background_image.url }}" alt="Aurora Hero" class="h-full w-full object-cover object-center opacity-85">
+            {% else %}
+            <img src="{% static 'core/img/hero_bg.png' %}" alt="Aurora Hero" class="h-full w-full object-cover object-center opacity-85">
+            {% endif %}
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-slate-900/10"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-900/30 to-transparent"></div>
+        </div>
+
+        <div class="relative z-10 grid gap-6 xl:grid-cols-[1.15fr_0.85fr] xl:items-end">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200">{{ section_eyebrow }}</p>
+                <h1 class="mt-3 text-3xl font-black text-white md:text-5xl drop-shadow-md">{{ section_title }}</h1>
+                <p class="mt-4 max-w-3xl text-sm leading-7 text-slate-200 md:text-base drop-shadow">{{ section_description }}</p>
+            </div>
+            <div class="rounded-[1.5rem] border border-white/15 bg-slate-950/60 p-5 backdrop-blur-md shadow-lg">
+                <p class="text-xs font-semibold uppercase tracking-[0.24em] text-cyan-100">Navegacion</p>
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    {% for section in intranet_sections %}
+                    <a href="{{ section.url }}" class="rounded-2xl border px-4 py-4 transition {% if section.is_active %}border-cyan-400 bg-cyan-950/80 text-cyan-200 shadow-sm{% else %}border-white/10 bg-black/40 text-stone-200 hover:border-cyan-300/40 hover:bg-white/10{% endif %}">
+                        <div class="flex items-start gap-3">
+                            <div class="flex h-10 w-10 items-center justify-center rounded-2xl {% if section.is_active %}bg-cyan-500 text-slate-950{% else %}bg-white/10 text-white{% endif %} shadow-sm">
+                                <i class="fa-solid {{ section.icon }}"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-white">{{ section.label }}</p>
+                                <p class="mt-1 text-xs leading-5 {% if section.is_active %}text-cyan-200{% else %}text-stone-300{% endif %}">{{ section.description }}</p>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if section_slug == 'news' %}
+    <section class="space-y-5">
+        {% if announcements %}
+        <div class="grid gap-5 md:grid-cols-2" data-news-grid>
+            {% for item in announcements %}
+            <article class="news-card overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-sm">
+                <div class="news-card-media relative overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(255,90,10,0.24),transparent_30%),linear-gradient(135deg,rgba(5,5,5,0.98),rgba(36,25,17,0.94))]">
+                    {% if item.hero_image %}
+                    <img src="{{ item.hero_image.url }}" alt="{{ item.title }}">
+                    {% endif %}
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                    <div class="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4">
+                        <div>
+                            <span class="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-cyan-100">{{ item.get_category_display }}</span>
+                            <h3 class="mt-3 text-2xl font-black leading-tight text-white md:text-3xl">{{ item.title }}</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-1 flex-col space-y-4 p-6">
+                    <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                        <p class="text-sm leading-7 text-slate-600">{{ item.summary }}</p>
+                        <span class="shrink-0 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{{ item.published_at|default:item.created_at|date:"d/m/Y" }}</span>
+                    </div>
+
+                    {% if item.body %}
+                    <div class="news-card-body-preview rounded-[1.5rem] bg-slate-50 p-5 text-sm leading-7 text-slate-600">
+                        {{ item.body|linebreaksbr }}
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                            {% if item.category != 'COMUNICADO' %}
+                            <span>{{ item.album_images.count }} elemento{{ item.album_images.count|pluralize:"s" }} en la galería</span>
+                            {% endif %}
+                            <span>Lectura directa en card</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            {% if item.album_images.count and item.category != 'COMUNICADO' %}
+                            <button
+                                type="button"
+                                class="inline-flex items-center gap-2 rounded-xl border border-[#d8dde3] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-[#f5fcff]"
+                                data-news-modal-trigger
+                                data-news-title="{{ item.title }}"
+                                data-news-photo-count="{{ item.album_images.count }}"
+                                aria-label="Ver galería multimedia de {{ item.title }}"
+                            >
+                                <i class="fa-solid fa-photo-film text-[#0277bd]"></i>
+                                Ver galería
+                            </button>
+                            <template data-news-modal-template>
+                                <div class="space-y-5" data-news-slideshow>
+                                    <div class="relative overflow-hidden rounded-[1.75rem] bg-slate-950">
+                                        <div class="relative aspect-[16/9]">
+                                            {% for photo in item.album_images.all %}
+                                            <div class="news-album-slide {% if forloop.first %}is-active{% endif %}" data-news-slide>
+                                                {% if photo.is_video %}
+                                                <div class="flex h-full w-full items-center justify-center bg-black">
+                                                    <video src="{{ photo.image.url }}" controls playsinline preload="metadata" class="max-h-full max-w-full object-contain"></video>
+                                                </div>
+                                                {% else %}
+                                                <img src="{{ photo.image.url }}" alt="{{ item.title }} {{ forloop.counter }}" class="h-full w-full object-contain">
+                                                {% endif %}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+
+                                        {% if item.album_images.count > 1 %}
+                                        <div class="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-between px-4">
+                                            <button type="button" class="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white backdrop-blur transition hover:bg-black/50" data-news-slide-prev aria-label="Elemento anterior">
+                                                <i class="fa-solid fa-arrow-left"></i>
+                                            </button>
+                                            <button type="button" class="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white backdrop-blur transition hover:bg-black/50" data-news-slide-next aria-label="Elemento siguiente">
+                                                <i class="fa-solid fa-arrow-right"></i>
+                                            </button>
+                                        </div>
+                                        <div class="absolute bottom-4 right-4 rounded-full border border-white/15 bg-black/45 px-3 py-1 text-xs font-semibold tracking-[0.18em] text-white backdrop-blur" data-news-slide-counter>
+                                            1 / {{ item.album_images.count }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if item.album_images.count > 1 %}
+                                    <div class="space-y-3">
+                                        <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Elementos de la galería</p>
+                                        <div class="overflow-x-auto pb-2">
+                                            <div class="flex w-max gap-3">
+                                            {% for photo in item.album_images.all %}
+                                            <button type="button" class="news-album-thumb shrink-0 overflow-hidden rounded-[1.25rem] border border-slate-200 bg-slate-50 transition hover:border-[#bfeaf0] {% if forloop.first %}is-active{% endif %}" data-news-slide-thumb data-slide-index="{{ forloop.counter0 }}" aria-label="Ver elemento {{ forloop.counter }} de {{ item.album_images.count }}">
+                                                {% if photo.is_video %}
+                                                <div class="relative h-full w-full bg-slate-900 flex items-center justify-center overflow-hidden">
+                                                    <video src="{{ photo.image.url }}" class="h-full w-full object-cover pointer-events-none" preload="metadata" muted playsinline></video>
+                                                    <span class="absolute inset-0 flex items-center justify-center bg-black/40 text-white text-xs">
+                                                        <i class="fa-solid fa-play"></i>
+                                                    </span>
+                                                </div>
+                                                {% else %}
+                                                <img src="{{ photo.image.url }}" alt="{{ item.title }} miniatura {{ forloop.counter }}" class="h-full w-full object-cover">
+                                                {% endif %}
+                                            </button>
+                                            {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </template>
+                            {% endif %}
+
+                            {% if item.category == 'COMUNICADO' and item.hero_image %}
+                            <button
+                                type="button"
+                                class="inline-flex items-center gap-2 rounded-xl border border-[#d8dde3] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-[#f5fcff]"
+                                data-news-modal-trigger
+                                data-news-title="{{ item.title }}"
+                                data-news-photo-count="1"
+                                aria-label="Expandir comunicado {{ item.title }}"
+                            >
+                                <i class="fa-solid fa-expand text-[#0277bd]"></i>
+                                Expandir comunicado
+                            </button>
+                            <template data-news-modal-template>
+                                <div class="space-y-5" data-news-slideshow>
+                                    <div class="relative overflow-hidden rounded-[1.75rem] bg-slate-950">
+                                        <div class="relative h-[75vh]">
+                                            <div class="news-album-slide is-active" data-news-slide>
+                                                <img src="{{ item.hero_image.url }}" alt="{{ item.title }}" class="h-full w-full object-contain">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                            {% endif %}
+
+                            {% if item.evaluation_enabled and item.evaluation_questions %}
+                                {% if item.user_has_submitted %}
+                                <span class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700">
+                                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                    Actividad evaluada
+                                </span>
+                                {% elif item.is_evaluation_open %}
+                                <a
+                                    href="{% url 'intranet_announcement_evaluate' item.pk %}"
+                                    class="inline-flex items-center gap-2 rounded-xl bg-[var(--aurora-orange)] hover:bg-[#e04b00] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition"
+                                >
+                                    <i class="fa-solid fa-clipboard-check"></i>
+                                    {{ item.evaluation_title|default:"Evaluar actividad" }}
+                                </a>
+                                {% endif %}
+                            {% endif %}
+
+                            {% if item.cta_label and item.cta_url %}
+                            <a href="{{ item.cta_url }}" class="inline-flex items-center gap-2 rounded-xl bg-[#0277bd] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#02639a]">
+                                <span>{{ item.cta_label }}</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <div
+            class="news-album-modal fixed inset-0 z-[120] items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm"
+            data-news-modal
+            aria-hidden="true"
+        >
+            <div class="absolute inset-0" data-news-modal-close></div>
+            <div class="relative z-10 flex max-h-full w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-2xl">
+                <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Galería multimedia</p>
+                        <h3 class="mt-2 text-2xl font-black text-slate-900" data-news-modal-title>Galería de la noticia</h3>
+                        <p class="mt-2 text-sm font-semibold text-orange-600" data-news-modal-count></p>
+                    </div>
+                    <button
+                        type="button"
+                        class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100"
+                        data-news-modal-close-button
+                        aria-label="Cerrar galería multimedia"
+                    >
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="overflow-y-auto px-6 py-6" data-news-modal-body></div>
+            </div>
+        </div>
+        {% else %}
+        <article class="rounded-[1.75rem] border border-dashed border-slate-300 bg-white p-8 text-sm leading-7 text-slate-500 shadow-sm">
+            Esta pagina ya esta creada, pero todavia no hay noticias publicadas para mostrar aqui.
+        </article>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if section_slug == 'minutes' %}
+    <section class="space-y-6">
+        {% if featured_minute %}
+        <article class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#0277bd]">Ultima minuta publicada</p>
+            <h2 class="mt-2 text-2xl font-black text-slate-900">{{ featured_minute.title }}</h2>
+            <p class="mt-2 text-sm font-semibold text-slate-500">{{ featured_minute.meeting_date|date:"d/m/Y" }}</p>
+            <p class="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{{ featured_minute.summary }}</p>
+            <div class="mt-6 rounded-[1.5rem] bg-slate-50 p-5 text-sm leading-7 text-slate-600">
+                {{ featured_minute.body|linebreaksbr }}
+            </div>
+        </article>
+
+        {% if minutes|length > 1 %}
+        <div class="grid gap-5 lg:grid-cols-3">
+            {% for item in minutes|slice:"1:" %}
+            <article class="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-orange-600">{{ item.meeting_date|date:"d/m/Y" }}</p>
+                <h3 class="mt-2 text-xl font-bold text-slate-900">{{ item.title }}</h3>
+                <p class="mt-3 text-sm leading-6 text-slate-600">{{ item.summary }}</p>
+            </article>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#0277bd]">Hoy</p>
+            <h2 class="mt-2 text-2xl font-black text-slate-900">{{ today_label }}</h2>
+            <p class="mt-4 max-w-3xl text-sm leading-7 text-slate-600">Todavia no hay minutas publicadas. El mantenedor de esta seccion ya esta listo para comenzar a cargarlas dia a dia.</p>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if section_slug == 'organization' %}
+    <section class="space-y-6">
+
+
+        <article class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Vista jerarquica</p>
+                    <h2 class="mt-2 text-2xl font-black text-slate-900">Arbol de cargos, dependencias y relaciones</h2>
+                    <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-600">La estructura se arma con perfiles activos y su configuracion de dependencia directa, jefatura y relaciones de supervision/subrogancia.</p>
+                </div>
+                <div class="w-full space-y-3 lg:w-[24rem]">
+                    <div>
+                        <label for="org-area-filter" class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Filtrar por gerencia</label>
+                        <select id="org-area-filter" class="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm focus:border-[#0277bd] focus:outline-none" data-org-area-filter>
+                            {% for option in org_area_filters %}
+                            <option value="{{ option.key }}">{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" data-org-collapse-all>
+                            <i class="fa-solid fa-compress"></i> Plegar ramas
+                        </button>
+                        <button type="button" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" data-org-expand-all>
+                            <i class="fa-solid fa-expand"></i> Desplegar ramas
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        {% if org_tree_areas %}
+        <div class="space-y-6" id="org-hierarchy">
+            {% for area in org_tree_areas %}
+            <article class="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm" data-org-area-group data-org-area-key="{{ area.key }}"{% if not forloop.first %} hidden{% endif %}>
+                <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#0277bd]">Gerencia</p>
+                        <h3 class="mt-2 text-2xl font-black text-slate-900">{{ area.label }}</h3>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-500">{{ area.total_cargos }} cargo{{ area.total_cargos|pluralize:"s" }} configurado{{ area.total_cargos|pluralize:"s" }}</p>
+                </div>
+
+                <div class="mt-5 overflow-x-auto pb-1">
+                    <div class="flex min-w-max items-center gap-2" data-org-section-filter-group>
+                        {% for option in area.section_filters %}
+                        <button
+                            type="button"
+                            class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 {% if forloop.first %}bg-[#e0f7fa] text-[#0277bd] border-[#bfeaf0]{% endif %}"
+                            data-org-section-filter
+                            data-org-section-value="{{ option.key }}"
+                            aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+                        >
+                            {{ option.label }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="mt-6 pb-3 org-pan-viewport" data-org-pan-container>
+                    <div class="org-pan-inner">
+                        {% for root in area.roots %}
+                        <ul
+                            class="org-chart-tree org-chart-root{% if not forloop.first %} mt-8{% endif %}"
+                            data-org-root-tree
+                            data-org-root-sections="{{ root.tree_section_keys_csv }}"
+                            data-org-root-base="{% if root.is_area_base %}true{% else %}false{% endif %}"
+                        >
+                            {% include 'core/partials/org_tree_node.html' with node=root %}
+                        </ul>
+                        {% endfor %}
+                        <p class="mt-5 text-sm text-slate-500" data-org-section-empty hidden>No hay cargos para la seccion seleccionada en esta gerencia.</p>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+            <article class="org-hierarchy-empty rounded-[1.75rem] border border-dashed border-slate-300 bg-white p-7 text-sm text-slate-500 shadow-sm" data-org-area-empty hidden>
+                No hay nodos para el area seleccionada.
+            </article>
+        </div>
+        {% else %}
+        <article class="rounded-[1.75rem] border border-dashed border-slate-300 bg-white p-8 text-sm leading-7 text-slate-500 shadow-sm">
+            Todavia no hay perfiles activos suficientes para dibujar el arbol jerarquico.
+        </article>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if section_slug == 'benefits' %}
+    <section class="space-y-6">
+        {% if resource_groups %}
+            {% for group in resource_groups %}
+            <div class="space-y-4">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Categoria</p>
+                    <h2 class="mt-2 text-2xl font-black text-slate-900">{{ group.label }}</h2>
+                </div>
+                <div class="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+                    {% for resource in group.items %}
+                    <article class="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm">
+                        <div class="flex items-start gap-4">
+                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#e0f7fa] text-[#0277bd]">
+                                <i class="fa-solid {{ resource.icon }}"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-400">{{ resource.get_category_display }}</p>
+                                <h3 class="mt-2 text-xl font-bold text-slate-900">{{ resource.title }}</h3>
+                                <p class="mt-2 text-sm leading-6 text-slate-600">{{ resource.description }}</p>
+                                {% if resource.url %}
+                                <a href="{{ resource.url }}" {% if resource.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %} class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#0277bd]">
+                                    <span>Abrir recurso</span>
+                                    <i class="fa-solid fa-arrow-right"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <article class="rounded-[1.75rem] border border-dashed border-slate-300 bg-white p-8 text-sm leading-7 text-slate-500 shadow-sm">
+            La pagina de beneficios ya esta lista. Cuando publiquemos convenios, apoyos y accesos utiles, apareceran agrupados aqui.
+        </article>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const areaFilter = document.querySelector('[data-org-area-filter]');
+        const areaGroups = Array.from(document.querySelectorAll('[data-org-area-group]'));
+        const emptyState = document.querySelector('[data-org-area-empty]');
+
+        if (areaFilter && areaGroups.length) {
+            const applyAreaFilter = selectedKey => {
+                let visibleGroups = 0;
+                areaGroups.forEach(group => {
+                    const groupKey = group.dataset.orgAreaKey || '';
+                    const shouldShow = groupKey === selectedKey;
+                    group.hidden = !shouldShow;
+                    if (shouldShow) {
+                        visibleGroups += 1;
+                    }
+                });
+
+                if (emptyState) {
+                    emptyState.hidden = visibleGroups > 0;
+                }
+            };
+
+            areaFilter.addEventListener('change', event => {
+                applyAreaFilter(event.target.value || '');
+            });
+
+            applyAreaFilter(areaFilter.value || '');
+        }
+
+        const areaSectionGroups = Array.from(document.querySelectorAll('[data-org-area-group]'));
+        const selectedSectionClasses = ['bg-[#e0f7fa]', 'text-[#0277bd]', 'border-[#bfeaf0]'];
+        const unselectedSectionClasses = ['bg-white', 'text-slate-700', 'border-slate-200'];
+        const visibleConnectorClasses = ['org-visible-only-child', 'org-visible-first', 'org-visible-last'];
+        const sectionParentOverrides = {
+            SAG: 'FRIGORIFICO',
+            RECEPCION: 'FRIGORIFICO',
+        };
+        const parseSectionSet = value => {
+            const raw = (value || '').trim();
+            if (!raw) {
+                return new Set();
+            }
+            return new Set(raw.split(',').map(item => item.trim()).filter(Boolean));
+        };
+
+        const refreshVisibleConnectors = group => {
+            const treeLists = Array.from(group.querySelectorAll('.org-chart-tree, .org-chart-tree ul'));
+            treeLists.forEach(list => {
+                const directNodes = Array.from(list.children).filter(
+                    child => child.matches && child.matches('li[data-org-node]')
+                );
+                const visibleNodes = directNodes.filter(node => !node.hidden);
+
+                directNodes.forEach(node => {
+                    visibleConnectorClasses.forEach(className => node.classList.remove(className));
+                });
+
+                list.classList.toggle('org-visible-empty-children', visibleNodes.length === 0);
+                if (visibleNodes.length === 1) {
+                    visibleNodes[0].classList.add('org-visible-only-child');
+                    return;
+                }
+                if (visibleNodes.length > 1) {
+                    visibleNodes[0].classList.add('org-visible-first');
+                    visibleNodes[visibleNodes.length - 1].classList.add('org-visible-last');
+                }
+            });
+        };
+
+        areaSectionGroups.forEach(group => {
+            const sectionButtons = Array.from(group.querySelectorAll('[data-org-section-filter]'));
+            const sectionRoots = Array.from(group.querySelectorAll('[data-org-root-tree]'));
+            const sectionNodes = Array.from(group.querySelectorAll('[data-org-node]'));
+            const sectionEmptyState = group.querySelector('[data-org-section-empty]');
+            if (!sectionButtons.length || !sectionRoots.length) {
+                return;
+            }
+
+            const applySectionFilter = selectedSectionKey => {
+                const effectiveBranchKey = sectionParentOverrides[selectedSectionKey] || selectedSectionKey;
+                let visibleRoots = 0;
+                let visibleNonBaseNodes = 0;
+                sectionRoots.forEach(root => {
+                    const isBaseRoot = (root.dataset.orgRootBase || 'false') === 'true';
+                    const rootSectionSet = parseSectionSet(root.dataset.orgRootSections);
+                    const showRoot = selectedSectionKey === 'all'
+                        || isBaseRoot
+                        || rootSectionSet.has(selectedSectionKey);
+                    root.hidden = !showRoot;
+                    if (showRoot) {
+                        visibleRoots += 1;
+                    }
+                });
+
+                sectionNodes.forEach(node => {
+                    const isBaseNode = (node.dataset.orgNodeBase || 'false') === 'true';
+                    const nodeBranch = (node.dataset.orgNodeBranch || '').trim();
+                    const nodeSection = (node.dataset.orgNodeSection || '').trim();
+                    const nodeSectionSet = parseSectionSet(node.dataset.orgNodeSections);
+                    const isSectionWithParentOverride = effectiveBranchKey !== selectedSectionKey;
+                    const showNode = selectedSectionKey === 'all'
+                        || isBaseNode
+                        || nodeBranch === selectedSectionKey
+                        || (
+                            isSectionWithParentOverride
+                            && nodeBranch === effectiveBranchKey
+                            && (nodeSectionSet.has(selectedSectionKey) || nodeSection === selectedSectionKey)
+                        );
+                    node.hidden = !showNode;
+                    if (showNode && !isBaseNode) {
+                        visibleNonBaseNodes += 1;
+                    }
+                });
+
+                sectionButtons.forEach(button => {
+                    const isSelected = (button.dataset.orgSectionValue || 'all') === selectedSectionKey;
+                    button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                    selectedSectionClasses.forEach(className => button.classList.toggle(className, isSelected));
+                    unselectedSectionClasses.forEach(className => button.classList.toggle(className, !isSelected));
+                });
+
+                if (sectionEmptyState) {
+                    sectionEmptyState.hidden = visibleRoots > 0 && visibleNonBaseNodes > 0;
+                }
+
+                refreshVisibleConnectors(group);
+            };
+
+            sectionButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    applySectionFilter(button.dataset.orgSectionValue || 'all');
+                });
+            });
+
+            applySectionFilter(sectionButtons[0].dataset.orgSectionValue || 'all');
+        });
+
+
+        const orgNodes = Array.from(document.querySelectorAll('[data-org-node-has-children]'));
+        const collapseAllButton = document.querySelector('[data-org-collapse-all]');
+        const expandAllButton = document.querySelector('[data-org-expand-all]');
+
+        const setNodeExpanded = (node, expanded) => {
+            node.classList.toggle('is-collapsed', !expanded);
+            const toggleButton = node.querySelector('[data-org-toggle]');
+            if (toggleButton) {
+                toggleButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                toggleButton.setAttribute('aria-label', expanded ? 'Plegar rama' : 'Desplegar rama');
+            }
+        };
+
+        orgNodes.forEach(node => {
+            const toggleButton = node.querySelector('[data-org-toggle]');
+            if (!toggleButton) {
+                return;
+            }
+
+            toggleButton.addEventListener('click', () => {
+                const currentlyCollapsed = node.classList.contains('is-collapsed');
+                setNodeExpanded(node, currentlyCollapsed);
+            });
+        });
+
+        collapseAllButton?.addEventListener('click', () => {
+            orgNodes.forEach(node => setNodeExpanded(node, false));
+        });
+
+        expandAllButton?.addEventListener('click', () => {
+            orgNodes.forEach(node => setNodeExpanded(node, true));
+        });
+
+        const panContainers = Array.from(document.querySelectorAll('[data-org-pan-container]'));
+        panContainers.forEach(container => {
+            const panInner = container.querySelector('.org-pan-inner');
+            const minZoom = 0.6;
+            const maxZoom = 1.8;
+            const zoomStep = 0.1;
+            let zoomLevel = 1;
+            const supportsCssZoom = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom: 1');
+
+            const clampZoom = value => Math.min(maxZoom, Math.max(minZoom, value));
+
+            const applyZoom = value => {
+                zoomLevel = clampZoom(value);
+                if (!panInner || !supportsCssZoom) {
+                    return zoomLevel;
+                }
+                panInner.style.zoom = String(zoomLevel);
+                container.dataset.orgZoom = zoomLevel.toFixed(2);
+                return zoomLevel;
+            };
+
+            applyZoom(1);
+            if (container.scrollWidth > container.clientWidth) {
+                container.scrollLeft = Math.max((container.scrollWidth - container.clientWidth) / 2, 0);
+            }
+
+            let isDragging = false;
+            let hasMoved = false;
+            let startX = 0;
+            let startY = 0;
+            let initialScrollLeft = 0;
+            let initialScrollTop = 0;
+            let pointerId = null;
+            let releaseMoveGuard = null;
+
+            const clearMoveGuard = () => {
+                if (!releaseMoveGuard) {
+                    return;
+                }
+                window.clearTimeout(releaseMoveGuard);
+                releaseMoveGuard = null;
+            };
+
+            const endDrag = () => {
+                isDragging = false;
+                container.classList.remove('is-dragging');
+                clearMoveGuard();
+                releaseMoveGuard = window.setTimeout(() => {
+                    hasMoved = false;
+                }, 80);
+                pointerId = null;
+            };
+
+            if (panInner && supportsCssZoom) {
+                container.addEventListener('wheel', event => {
+                    if (event.target.closest('button, a, input, select, textarea, label')) {
+                        return;
+                    }
+
+                    const nextZoom = clampZoom(
+                        zoomLevel + (event.deltaY < 0 ? zoomStep : -zoomStep)
+                    );
+                    if (Math.abs(nextZoom - zoomLevel) < 0.001) {
+                        return;
+                    }
+
+                    event.preventDefault();
+
+                    const rect = container.getBoundingClientRect();
+                    const pointerX = event.clientX - rect.left;
+                    const pointerY = event.clientY - rect.top;
+                    const currentZoom = zoomLevel;
+
+                    const logicalX = (container.scrollLeft + pointerX) / currentZoom;
+                    const logicalY = (container.scrollTop + pointerY) / currentZoom;
+
+                    applyZoom(nextZoom);
+
+                    container.scrollLeft = Math.max(0, logicalX * zoomLevel - pointerX);
+                    container.scrollTop = Math.max(0, logicalY * zoomLevel - pointerY);
+                }, { passive: false });
+            }
+
+            container.addEventListener('pointerdown', event => {
+                if (event.button !== 0) {
+                    return;
+                }
+                if (event.target.closest('button, a, input, select, textarea, label')) {
+                    return;
+                }
+
+                isDragging = true;
+                hasMoved = false;
+                startX = event.clientX;
+                startY = event.clientY;
+                initialScrollLeft = container.scrollLeft;
+                initialScrollTop = container.scrollTop;
+                pointerId = event.pointerId;
+                container.classList.add('is-dragging');
+                container.setPointerCapture(pointerId);
+                clearMoveGuard();
+            });
+
+            container.addEventListener('pointermove', event => {
+                if (!isDragging) {
+                    return;
+                }
+
+                const deltaX = event.clientX - startX;
+                const deltaY = event.clientY - startY;
+                if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) {
+                    hasMoved = true;
+                }
+
+                container.scrollLeft = initialScrollLeft - deltaX;
+                container.scrollTop = initialScrollTop - deltaY;
+            });
+
+            container.addEventListener('pointerup', () => {
+                if (!isDragging) {
+                    return;
+                }
+                endDrag();
+            });
+
+            container.addEventListener('pointercancel', () => {
+                if (!isDragging) {
+                    return;
+                }
+                endDrag();
+            });
+
+            container.addEventListener('lostpointercapture', () => {
+                if (!isDragging) {
+                    return;
+                }
+                endDrag();
+            });
+
+            container.addEventListener('click', event => {
+                if (!hasMoved) {
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+            }, true);
+        });
+
+        const modal = document.querySelector('[data-news-modal]');
+        if (!modal) {
+            return;
+        }
+
+        const body = document.body;
+        const modalTitle = modal.querySelector('[data-news-modal-title]');
+        const modalCount = modal.querySelector('[data-news-modal-count]');
+        const modalBody = modal.querySelector('[data-news-modal-body]');
+        const closeButton = modal.querySelector('[data-news-modal-close-button]');
+        const overlay = modal.querySelector('[data-news-modal-close]');
+        const triggers = Array.from(document.querySelectorAll('[data-news-modal-trigger]'));
+        let previousFocus = null;
+        let activeSlideshow = null;
+
+        const initializeSlideshow = container => {
+            const slideshow = container.querySelector('[data-news-slideshow]');
+            if (!slideshow) {
+                activeSlideshow = null;
+                return;
+            }
+
+            const slides = Array.from(slideshow.querySelectorAll('[data-news-slide]'));
+            const thumbs = Array.from(slideshow.querySelectorAll('[data-news-slide-thumb]'));
+            const previousButton = slideshow.querySelector('[data-news-slide-prev]');
+            const nextButton = slideshow.querySelector('[data-news-slide-next]');
+            const counter = slideshow.querySelector('[data-news-slide-counter]');
+
+            if (!slides.length) {
+                activeSlideshow = null;
+                return;
+            }
+
+            let activeIndex = 0;
+
+            const syncSlides = index => {
+                activeIndex = index;
+                slides.forEach((slide, slideIndex) => {
+                    const isActive = slideIndex === index;
+                    slide.classList.toggle('is-active', isActive);
+                    if (!isActive) {
+                        const video = slide.querySelector('video');
+                        if (video) {
+                            video.pause();
+                        }
+                    }
+                });
+                thumbs.forEach(thumb => {
+                    const thumbSlideIndex = Number(thumb.dataset.slideIndex || 0);
+                    thumb.classList.toggle('is-active', thumbSlideIndex === index);
+                });
+                if (counter) {
+                    counter.textContent = `${index + 1} / ${slides.length}`;
+                }
+            };
+
+            const moveSlides = step => {
+                const nextIndex = (activeIndex + step + slides.length) % slides.length;
+                syncSlides(nextIndex);
+            };
+
+            previousButton?.addEventListener('click', () => moveSlides(-1));
+            nextButton?.addEventListener('click', () => moveSlides(1));
+            thumbs.forEach(thumb => {
+                thumb.addEventListener('click', () => {
+                    const targetIndex = Number(thumb.dataset.slideIndex || 0);
+                    syncSlides(targetIndex);
+                });
+            });
+
+            syncSlides(0);
+            activeSlideshow = {
+                hasMultipleSlides: slides.length > 1,
+                moveSlides,
+            };
+        };
+
+        const closeModal = () => {
+            modal.setAttribute('aria-hidden', 'true');
+            const videos = modalBody.querySelectorAll('video');
+            videos.forEach(v => v.pause());
+            modalBody.innerHTML = '';
+            body.classList.remove('overflow-hidden');
+            activeSlideshow = null;
+            if (previousFocus) {
+                previousFocus.focus();
+                previousFocus = null;
+            }
+        };
+
+        const openModal = trigger => {
+            const template = trigger.parentElement.querySelector('[data-news-modal-template]');
+            if (!template) {
+                return;
+            }
+
+            previousFocus = document.activeElement;
+            modalTitle.textContent = trigger.dataset.newsTitle || 'Galería de la noticia';
+            modalCount.textContent = `${trigger.dataset.newsPhotoCount || 0} elemento${trigger.dataset.newsPhotoCount === '1' ? '' : 's'}`;
+            modalBody.innerHTML = template.innerHTML;
+            initializeSlideshow(modalBody);
+            modal.setAttribute('aria-hidden', 'false');
+            body.classList.add('overflow-hidden');
+            closeButton.focus();
+        };
+
+        triggers.forEach(trigger => {
+            trigger.addEventListener('click', () => openModal(trigger));
+        });
+
+        closeButton?.addEventListener('click', closeModal);
+        overlay?.addEventListener('click', closeModal);
+
+        document.addEventListener('keydown', event => {
+            if (modal.getAttribute('aria-hidden') !== 'false') {
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                closeModal();
+                return;
+            }
+
+            if (activeSlideshow?.hasMultipleSlides && event.key === 'ArrowLeft') {
+                activeSlideshow.moveSlides(-1);
+            }
+
+            if (activeSlideshow?.hasMultipleSlides && event.key === 'ArrowRight') {
+                activeSlideshow.moveSlides(1);
+            }
+        });
+    });
+</script>
+{% endblock %}

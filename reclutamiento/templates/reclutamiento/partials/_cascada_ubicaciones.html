@@ -1,0 +1,206 @@
+{% comment %}
+Cascada Región -> Ciudad -> Comuna -> Sector para la ficha de candidato.
+
+Espera en el contexto `ubicaciones_json` y los selects id_region, id_ciudad,
+id_comuna e id_sector que arma CandidatoBaseForm.
+{% endcomment %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectRegion = document.getElementById('id_region');
+    const selectCiudad = document.getElementById('id_ciudad');
+    const selectComuna = document.getElementById('id_comuna');
+    const selectSector = document.getElementById('id_sector');
+
+    if (!selectRegion || !selectCiudad || !selectComuna || !selectSector) return;
+    // Con catálogos vacíos los campos quedan como texto libre: no hay jerarquía que aplicar.
+    if (selectCiudad.tagName !== 'SELECT' || selectComuna.tagName !== 'SELECT') return;
+
+    const ubicaciones = {{ ubicaciones_json|safe|default:"{}" }};
+    const regiones = ubicaciones.regiones || [];
+    const ciudades = ubicaciones.ciudades || [];
+    const comunas = ubicaciones.comunas || [];
+    const sectores = ubicaciones.sectores || [];
+
+    // Valores ya guardados en la ficha: se rescatan al abrir el formulario, nunca
+    // cuando la persona cambia un nivel a mano.
+    const inicial = {
+        ciudad: selectCiudad.value,
+        comuna: selectComuna.value,
+        sector: selectSector.value,
+    };
+
+    function crearOpcion(texto, valor, id) {
+        const opt = document.createElement('option');
+        opt.value = valor;
+        opt.textContent = texto;
+        if (id !== undefined && id !== null) opt.dataset.id = id;
+        return opt;
+    }
+
+    function idSeleccionado(select) {
+        if (!select) return null;
+        const opcion = select.selectedOptions ? select.selectedOptions[0] : null;
+        if (opcion && opcion.dataset.id) {
+            return parseInt(opcion.dataset.id, 10);
+        }
+        if (select.value) {
+            const valNorm = String(select.value).trim().toUpperCase();
+            if (select === selectRegion) {
+                const reg = regiones.find(r => r.nombre.trim().toUpperCase() === valNorm);
+                return reg ? reg.id : null;
+            }
+            if (select === selectCiudad) {
+                const c = ciudades.find(item => item.nombre.trim().toUpperCase() === valNorm);
+                return c ? c.id : null;
+            }
+            if (select === selectComuna) {
+                const ciudadId = idSeleccionado(selectCiudad);
+                const com = comunas.find(item => item.nombre.trim().toUpperCase() === valNorm && (!ciudadId || item.ciudad_id === ciudadId));
+                return com ? com.id : null;
+            }
+        }
+        return null;
+    }
+
+    // Rellena un select con los hijos del nivel superior. `rescatar` solo llega
+    // con valor en la carga inicial o durante el autocompletado por RUT.
+    function poblar(select, elementos, textoVacio, textoDefecto, rescatar) {
+        select.innerHTML = '';
+        if (!elementos || elementos.length === 0) {
+            select.disabled = true;
+            select.appendChild(crearOpcion(textoVacio, ''));
+            if (select._searchableInstance && typeof select._searchableInstance.actualizarDesdeSelect === 'function') {
+                select._searchableInstance.actualizarDesdeSelect();
+            }
+            return;
+        }
+        select.disabled = false;
+        select.appendChild(crearOpcion(textoDefecto, ''));
+
+        let encontrado = false;
+        const rescatarNorm = rescatar ? String(rescatar).trim().toUpperCase() : null;
+
+        elementos.forEach(function(item) {
+            const opt = crearOpcion(item.nombre, item.nombre, item.id);
+            if (rescatarNorm && item.nombre.trim().toUpperCase() === rescatarNorm) {
+                opt.selected = true;
+                encontrado = true;
+            }
+            select.appendChild(opt);
+        });
+
+        // Un valor histórico que ya no pertenece a la jerarquía se conserva pero rotulado
+        if (rescatar && !encontrado) {
+            const opt = crearOpcion(`${rescatar} (fuera de la jerarquía actual)`, rescatar);
+            opt.selected = true;
+            select.appendChild(opt);
+        }
+
+        if (select._searchableInstance && typeof select._searchableInstance.actualizarDesdeSelect === 'function') {
+            select._searchableInstance.actualizarDesdeSelect();
+        }
+    }
+
+    function actualizarSectores(rescatar) {
+        const comunaId = idSeleccionado(selectComuna);
+        poblar(
+            selectSector,
+            comunaId ? sectores.filter(s => s.comuna_id === comunaId) : null,
+            '-- Selecciona una Comuna primero --',
+            'Selecciona un Sector',
+            rescatar
+        );
+    }
+
+    function actualizarComunas(rescatarComuna, rescatarSector) {
+        const ciudadId = idSeleccionado(selectCiudad);
+        poblar(
+            selectComuna,
+            ciudadId ? comunas.filter(c => c.ciudad_id === ciudadId) : null,
+            '-- Selecciona una Ciudad primero --',
+            'Selecciona una Comuna',
+            rescatarComuna
+        );
+        actualizarSectores(rescatarSector);
+    }
+
+    function actualizarCiudades(rescatarCiudad, rescatarComuna, rescatarSector) {
+        const regionId = idSeleccionado(selectRegion);
+        poblar(
+            selectCiudad,
+            regionId ? ciudades.filter(c => c.region_id === regionId) : null,
+            '-- Selecciona una Región primero --',
+            'Selecciona una Ciudad',
+            rescatarCiudad
+        );
+        actualizarComunas(rescatarComuna, rescatarSector);
+    }
+
+    selectRegion.addEventListener('change', function() {
+        if (!window._bloqueoCascadaManual) {
+            actualizarCiudades(null, null, null);
+        }
+    });
+    selectCiudad.addEventListener('change', function() {
+        if (!window._bloqueoCascadaManual) {
+            actualizarComunas(null, null);
+        }
+    });
+    selectComuna.addEventListener('change', function() {
+        if (!window._bloqueoCascadaManual) {
+            actualizarSectores(null);
+        }
+    });
+
+    window.aplicarUbicacionesRescatadas = function(ciudadVal, comunaVal, sectorVal, regionVal) {
+        window._bloqueoCascadaManual = true;
+        try {
+            let regNombre = regionVal || null;
+
+            if (!regNombre && ciudadVal) {
+                const cNorm = String(ciudadVal).trim().toUpperCase();
+                const ciudadGuardada = ciudades.find(c => c.nombre.trim().toUpperCase() === cNorm);
+                const regionGuardada = ciudadGuardada && regiones.find(r => r.id === ciudadGuardada.region_id);
+                if (regionGuardada) regNombre = regionGuardada.nombre;
+            }
+
+            if (regNombre && selectRegion) {
+                const regNorm = String(regNombre).trim().toUpperCase();
+                for (let i = 0; i < selectRegion.options.length; i++) {
+                    if (selectRegion.options[i].value.trim().toUpperCase() === regNorm) {
+                        selectRegion.selectedIndex = i;
+                        break;
+                    }
+                }
+                if (selectRegion._searchableInstance && typeof selectRegion._searchableInstance.actualizarDesdeSelect === 'function') {
+                    selectRegion._searchableInstance.actualizarDesdeSelect();
+                }
+            }
+
+            actualizarCiudades(ciudadVal, comunaVal, sectorVal);
+        } finally {
+            window._bloqueoCascadaManual = false;
+        }
+    };
+
+    // La región no se guarda en la ficha: se deduce de la ciudad registrada.
+    if (inicial.ciudad) {
+        const cNorm = String(inicial.ciudad).trim().toUpperCase();
+        const ciudadGuardada = ciudades.find(c => c.nombre.trim().toUpperCase() === cNorm);
+        const regionGuardada = ciudadGuardada && regiones.find(r => r.id === ciudadGuardada.region_id);
+        if (regionGuardada && selectRegion) {
+            const regNorm = regionGuardada.nombre.trim().toUpperCase();
+            for (let i = 0; i < selectRegion.options.length; i++) {
+                if (selectRegion.options[i].value.trim().toUpperCase() === regNorm) {
+                    selectRegion.selectedIndex = i;
+                    break;
+                }
+            }
+            if (selectRegion._searchableInstance && typeof selectRegion._searchableInstance.actualizarDesdeSelect === 'function') {
+                selectRegion._searchableInstance.actualizarDesdeSelect();
+            }
+        }
+    }
+    actualizarCiudades(inicial.ciudad, inicial.comuna, inicial.sector);
+});
+</script>

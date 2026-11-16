@@ -1,0 +1,153 @@
+{% extends request.user.is_authenticated|yesno:"core/base.html,core/base_public.html" %}
+{% load static %}
+
+{% block title %}Evaluación | {{ announcement.title }}{% endblock %}
+{% block header_title %}Evaluación de Actividad{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl space-y-6">
+    <!-- Cabecera de la Actividad / Noticia -->
+    <article class="overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-sm">
+        {% if announcement.hero_image %}
+        <div class="relative h-48 md:h-64 w-full bg-slate-900 overflow-hidden">
+            <img src="{{ announcement.hero_image.url }}" alt="{{ announcement.title }}" class="h-full w-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+            <div class="absolute bottom-4 left-5 right-5 text-white">
+                <span class="inline-flex rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider backdrop-blur">
+                    {{ announcement.get_category_display }}
+                </span>
+                <h1 class="mt-2 text-2xl font-black leading-tight md:text-3xl">{{ announcement.title }}</h1>
+            </div>
+        </div>
+        {% else %}
+        <div class="p-6 md:p-8 border-b border-slate-100">
+            <span class="inline-flex rounded-full bg-orange-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--aurora-orange)]">
+                {{ announcement.get_category_display }}
+            </span>
+            <h1 class="mt-3 text-2xl font-black text-slate-900 md:text-3xl">{{ announcement.title }}</h1>
+        </div>
+        {% endif %}
+
+        <div class="p-6 md:p-8 space-y-4">
+            {% if announcement.summary %}
+            <p class="text-sm leading-6 text-slate-600">{{ announcement.summary }}</p>
+            {% endif %}
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <div class="flex items-center gap-2">
+                    <i class="fa-regular fa-calendar"></i>
+                    <span>{{ announcement.published_at|default:announcement.created_at|date:"d/m/Y" }}</span>
+                </div>
+                <div>
+                    {% if announcement.evaluation_is_public %}
+                    <span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 border border-emerald-200">
+                        <i class="fa-solid fa-globe mr-1"></i> Participación Abierta
+                    </span>
+                    {% else %}
+                    <span class="rounded-full bg-blue-50 px-3 py-1 text-blue-700 border border-blue-200">
+                        <i class="fa-solid fa-lock mr-1"></i> Participación Corporativa
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 text-sm leading-6 text-[#001E3D]">
+                <p class="font-medium">
+                    <i class="fa-solid fa-circle-info mr-1 text-[#0284c7]"></i>
+                    Por favor responde las siguientes preguntas sobre la actividad <strong>"{{ announcement.title }}"</strong>. Tus respuestas nos ayudan a evaluar la calidad de los eventos y actividades.
+                </p>
+            </div>
+        </div>
+    </article>
+
+    <!-- Formulario de Evaluación -->
+    <form method="post" enctype="multipart/form-data" class="space-y-6" id="activity-eval-form">
+        {% csrf_token %}
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+            {% for q in questions %}
+            <article class="rounded-xl border border-slate-200 bg-slate-50/60 p-5 space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <label class="block text-sm font-bold text-slate-900 leading-snug">
+                        <span class="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#001E3D] text-[10px] font-bold text-white">{{ forloop.counter }}</span>
+                        {{ q.prompt }}
+                        {% if q.is_required %}
+                        <span class="text-rose-600 font-black" title="Obligatoria">*</span>
+                        {% endif %}
+                    </label>
+                </div>
+
+                <!-- Opciones según tipo -->
+                <div class="mt-3">
+                    {% if q.type == 'RATING' %}
+                        <div class="flex flex-wrap items-center gap-2">
+                            {% for val in star_range %}
+                            <label class="inline-flex cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-xs transition hover:border-[var(--aurora-orange)] hover:bg-orange-50/40 has-[:checked]:border-[var(--aurora-orange)] has-[:checked]:bg-[var(--aurora-orange)] has-[:checked]:text-white">
+                                <input type="radio" name="{{ q.id }}" value="{{ val }}" class="sr-only" {% if q.is_required %}required{% endif %}>
+                                <span>{{ val }} <i class="fa-solid fa-star text-xs ml-1 text-amber-400"></i></span>
+                            </label>
+                            {% endfor %}
+                        </div>
+
+                    {% elif q.type == 'CHOICE' %}
+                        <div class="space-y-2">
+                            {% for opt in q.options %}
+                            <label class="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700 cursor-pointer hover:border-slate-300 hover:bg-slate-50 transition has-[:checked]:border-[var(--aurora-orange)] has-[:checked]:bg-orange-50/20">
+                                <input
+                                    type="radio"
+                                    name="{{ q.id }}"
+                                    value="{{ opt }}"
+                                    class="h-4 w-4 rounded-full border-slate-300 text-[var(--aurora-orange)] focus:ring-[var(--aurora-orange)]"
+                                    {% if q.is_required %}required{% endif %}
+                                >
+                                <span class="font-medium text-slate-800">{{ opt }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+
+                    {% elif q.type == 'YES_NO' %}
+                        <div class="flex flex-wrap gap-3">
+                            <label class="flex-1 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white p-3.5 text-sm font-bold text-slate-700 shadow-xs transition hover:border-emerald-500 hover:bg-emerald-50/30 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-600 has-[:checked]:text-white">
+                                <input type="radio" name="{{ q.id }}" value="Sí" class="sr-only" {% if q.is_required %}required{% endif %}>
+                                <i class="fa-solid fa-check text-xs"></i> Sí
+                            </label>
+                            <label class="flex-1 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white p-3.5 text-sm font-bold text-slate-700 shadow-xs transition hover:border-rose-500 hover:bg-rose-50/30 has-[:checked]:border-rose-600 has-[:checked]:bg-rose-600 has-[:checked]:text-white">
+                                <input type="radio" name="{{ q.id }}" value="No" class="sr-only" {% if q.is_required %}required{% endif %}>
+                                <i class="fa-solid fa-xmark text-xs"></i> No
+                            </label>
+                        </div>
+
+                    {% elif q.type == 'TEXT' %}
+                        <textarea
+                            name="{{ q.id }}"
+                            rows="4"
+                            class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-800 shadow-xs outline-none focus:border-[var(--aurora-orange)] focus:ring-2 focus:ring-orange-100 transition"
+                            placeholder="Escribe tu respuesta aquí..."
+                            {% if q.is_required %}required{% endif %}
+                        ></textarea>
+                    {% endif %}
+                </div>
+            </article>
+            {% empty %}
+            <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-400 text-sm">
+                No hay preguntas configuradas para esta actividad.
+            </div>
+            {% endfor %}
+        </section>
+
+        <!-- Botón de Envío -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p class="text-xs text-slate-400">
+                Al enviar tus respuestas, confirmas tu participación en la evaluación de esta actividad.
+            </p>
+            <button
+                type="submit"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--aurora-orange)] hover:bg-[#e04b00] px-8 py-3.5 text-sm font-bold uppercase tracking-wider text-white shadow-md transition"
+            >
+                <i class="fa-solid fa-paper-plane"></i>
+                Enviar Evaluación
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

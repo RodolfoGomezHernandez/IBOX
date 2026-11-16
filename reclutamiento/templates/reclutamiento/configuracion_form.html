@@ -1,0 +1,139 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-slate-800">Configuración de Citación</h1>
+            <p class="text-sm text-slate-500 mt-1">Cargo: <strong class="text-[#FF5500] uppercase">{{ solicitud.cargo }}</strong> &middot; Solicitud #{{ solicitud.id }}</p>
+        </div>
+        <a href="{% url 'lista_solicitudes' %}" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg shadow transition">
+            Volver a Solicitudes
+        </a>
+    </div>
+
+    {% if messages %}
+    <div class="mb-6">
+        {% for message in messages %}
+        <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold flex items-center shadow-sm">
+            <i class="fa-solid fa-check-circle text-xl mr-3"></i> {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden">
+        <div class="bg-slate-800 p-5 text-white">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xl font-bold">Citación del Cargo: {{ solicitud.cargo }}</h2>
+                    <p class="text-slate-300 text-sm mt-1">
+                        Área: {{ solicitud.area }}{% if solicitud.seccion %} &middot; Sección: {{ solicitud.seccion }}{% endif %}{% if solicitud.faena %} &middot; Faena: {{ solicitud.faena.nombre }}{% endif %}
+                    </p>
+                </div>
+                <div class="shrink-0">
+                    <span class="inline-block px-3 py-1 bg-white/10 rounded-lg text-xs font-bold text-slate-200">
+                        {{ solicitud.requeridos }} Vacante{{ solicitud.requeridos|pluralize }}{% if solicitud.tiene_holgura %} &middot; Cupo {{ solicitud.cantidad }}{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="p-6">
+            {% csrf_token %}
+
+            <!-- Canal de envío: WhatsApp Business por Twilio, único disponible -->
+            <div class="mb-8 pb-6 border-b border-slate-100">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-2">1. Canal de envío</h3>
+                <p class="text-sm text-slate-600">
+                    Las citaciones se despachan por <strong>WhatsApp Business</strong> a través de Twilio,
+                    usando la plantilla aprobada. WhatsApp solo entrega texto libre dentro de las 24 horas
+                    posteriores al último mensaje del candidato, por lo que el envío masivo siempre va como
+                    plantilla.
+                </p>
+            </div>
+
+            <!-- Datos de la citación: los usan AMBOS envíos -->
+            <div class="mb-8">
+                <div class="flex items-center justify-between mb-1">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">2. Datos de la citación</h3>
+                    {% if listo_para_masivo %}
+                    <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">Listo para enviar</span>
+                    {% else %}
+                    <span class="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">Faltan datos</span>
+                    {% endif %}
+                </div>
+                <p class="text-sm text-slate-600 mb-4">
+                    Cuándo y dónde se cita al candidato. Los usan tanto el envío automático masivo como el manual,
+                    y son <strong>obligatorios</strong> para estructurar el mensaje.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label for="fecha_citacion" class="block text-sm font-bold text-slate-700 mb-2">Día de Citación</label>
+                        <input type="text" id="fecha_citacion" name="fecha_citacion" value="{{ config.fecha_citacion }}" placeholder="Ej: Lunes 15 de Octubre" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 bg-white" required>
+                        <p class="text-xs text-slate-500 mt-1">Reemplaza <code>{fecha}</code></p>
+                    </div>
+                    <div>
+                        <label for="hora_citacion" class="block text-sm font-bold text-slate-700 mb-2">Hora de Citación</label>
+                        <input type="time" id="hora_citacion" name="hora_citacion" value="{{ config.hora_citacion }}" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 bg-white" required>
+                        <p class="text-xs text-slate-500 mt-1">Reemplaza <code>{hora}</code></p>
+                    </div>
+                    <div>
+                        <label for="lugar_citacion" class="block text-sm font-bold text-slate-700 mb-2">Lugar de Citación</label>
+                        <input type="text" id="lugar_citacion" name="lugar_citacion" value="{{ config.lugar_citacion }}" placeholder="Ej: Oficina Central" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 bg-white" required>
+                        <p class="text-xs text-slate-500 mt-1">Reemplaza <code>{lugar}</code></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mensaje base: SOLO para el envío manual -->
+            <div class="mb-8 pt-6 border-t border-slate-100">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-1">3. Mensaje del envío manual</h3>
+                <p class="text-sm text-slate-600 mb-4">
+                    Este texto se usa <strong>solo</strong> cuando envías uno a uno por WhatsApp Web
+                    (<em>Enviar citación → Envío manual</em>) y en el resumen que ve el candidato al confirmar.
+                    El <strong>envío automático masivo no lo usa</strong>: ese va con una plantilla ya aprobada por
+                    WhatsApp, así que puedes dejar este campo como está.
+                </p>
+                <label for="mensaje_whatsapp" class="block text-sm font-bold text-slate-700 mb-2">Estructura del mensaje</label>
+                <textarea id="mensaje_whatsapp" name="mensaje_whatsapp" rows="7" class="w-full p-4 border border-slate-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50 text-slate-700 text-sm font-mono">{{ config.mensaje_whatsapp }}</textarea>
+                <p class="text-xs text-slate-500 mt-2">
+                    Variables disponibles: <code>{nombre}</code> <code>{fecha}</code> <code>{hora}</code>
+                    <code>{lugar}</code> <code>{link}</code>. Se reemplazan solas al enviar; no borres las llaves.
+                    <code>{charla}</code> y <code>{silla}</code> solo se completan en el resumen que el candidato ve al confirmar.
+                </p>
+            </div>
+
+            <div class="mb-6 pt-6 border-t border-slate-100">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">3. Material de apoyo</h3>
+                <label for="archivo_recorrido" class="block text-sm font-bold text-slate-700 mb-2">Archivo del Recorrido / Mapa (Opcional)</label>
+
+                {% if config.archivo_recorrido %}
+                <div class="mb-4">
+                    <p class="text-xs text-slate-500 mb-2">Archivo actual:</p>
+                    {% if config.archivo_recorrido.url|slice:"-4:" == ".pdf" or config.archivo_recorrido.url|slice:"-4:" == ".PDF" %}
+                        <a href="{{ config.archivo_recorrido.url }}" target="_blank" class="inline-flex items-center px-4 py-2 bg-red-50 border border-red-200 rounded-lg text-red-700 hover:bg-red-100 transition">
+                            <i class="fa-solid fa-file-pdf text-2xl mr-3"></i> 
+                            <span class="font-semibold">Ver PDF Actual</span>
+                        </a>
+                    {% else %}
+                        <img src="{{ config.archivo_recorrido.url }}" alt="Recorrido actual" class="h-32 object-contain rounded border border-slate-200 bg-slate-50">
+                    {% endif %}
+                </div>
+                {% endif %}
+                
+                <input type="file" id="archivo_recorrido" name="archivo_recorrido" accept="image/*,.pdf" class="w-full p-2 border border-slate-300 rounded-xl bg-white text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                <p class="mt-2 text-xs text-slate-500">Sube una imagen (JPG o PNG) o un documento PDF con las instrucciones para llegar. Se mostrará a los candidatos cuando entren a confirmar su asistencia.</p>
+            </div>
+
+            <div class="flex justify-end pt-4 border-t border-slate-100">
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition flex items-center">
+                    <i class="fa-solid fa-save mr-2"></i> Guardar Configuración
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,1334 @@
+{% load static %}
+{% load auth_extras %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Aurora Australis{% endblock %}</title>
+    <!-- Favicon & Iconos de pestaña -->
+    <link rel="icon" type="image/x-icon" href="{% static 'core/img/favicon.ico' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/img/favicon.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'core/img/apple-touch-icon.png' %}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Flatpickr CSS & JS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
+    <!-- Módulo Central de Ornamentación y Temáticas Estacionales -->
+    {% include 'tematicas/decoracion_include.html' %}
+    <style>
+        /* Estilos corporativos para Flatpickr */
+        .flatpickr-calendar {
+            box-shadow: 0 10px 25px -5px rgba(0, 30, 61, 0.15), 0 8px 10px -6px rgba(0, 30, 61, 0.1) !important;
+            border-radius: 1rem !important;
+            border: 1px solid #e2e8f0 !important;
+            font-family: inherit !important;
+            padding: 4px !important;
+        }
+        .flatpickr-calendar .flatpickr-months {
+            border-bottom: 1px solid #f1f5f9 !important;
+            padding-bottom: 4px !important;
+        }
+        .flatpickr-calendar .flatpickr-current-month {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 4px !important;
+            padding: 4px 0 0 0 !important;
+            font-size: 105% !important;
+        }
+        .flatpickr-calendar .flatpickr-monthDropdown-months {
+            font-weight: 700 !important;
+            color: #001E3D !important;
+            background: transparent !important;
+            border: 1px solid transparent !important;
+            border-radius: 0.375rem !important;
+            padding: 2px 6px !important;
+            cursor: pointer !important;
+            appearance: auto !important;
+            -webkit-appearance: menulist !important;
+            width: auto !important;
+            max-width: 120px !important;
+        }
+        .flatpickr-calendar .flatpickr-monthDropdown-months:hover {
+            background: #f8fafc !important;
+        }
+        .flatpickr-calendar .numInputWrapper {
+            width: 4.5rem !important;
+            display: inline-flex !important;
+            align-items: center !important;
+        }
+        .flatpickr-calendar .numInputWrapper input.cur-year {
+            font-weight: 700 !important;
+            color: #001E3D !important;
+            padding: 2px 4px !important;
+        }
+        .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange {
+            background: #FF5500 !important;
+            border-color: #FF5500 !important;
+            color: #ffffff !important;
+            font-weight: bold !important;
+        }
+        .flatpickr-day:hover {
+            background: #fff7ed !important;
+            border-color: #ffedd5 !important;
+            color: #FF5500 !important;
+        }
+        :root {
+            --aurora-black: #000000;
+            --aurora-charcoal: #1e293b;
+            --aurora-concrete: #94a3b8;
+            --aurora-mist: #f8fafc;
+            --aurora-orange: #FF5500;
+            --aurora-orange-deep: #e04b00;
+            --aurora-navy: #001E3D;
+            --aurora-navy-soft: #002852;
+            --aurora-navy-light: #003366;
+            --aurora-ice: #f0f7fc;
+            --aurora-celeste: #38bdf8;
+            --aurora-sky: #0284c7;
+            --aurora-line: #e2e8f0;
+            --aurora-surface: #FFFFFF;
+            --aurora-sidebar-bg: #001E3D;
+            --aurora-sidebar-bg-soft: #00172e;
+            --aurora-sidebar-text: #94a3b8;
+            --aurora-sidebar-heading: #64748b;
+            --aurora-sidebar-hover: rgba(255, 255, 255, 0.08);
+            --aurora-sidebar-active: #FF5500;
+        }
+
+        body {
+            background:
+                radial-gradient(circle at top left, rgba(0, 30, 61, 0.03), transparent 18%),
+                linear-gradient(180deg, #ffffff 0%, var(--aurora-mist) 100%);
+            color: var(--aurora-charcoal);
+        }
+
+        .brand-sidebar {
+            background:
+                linear-gradient(180deg, #001E3D 0%, #001428 100%);
+            color: #cbd5e1;
+            border-right: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .brand-sidebar-link {
+            color: #cbd5e1;
+            transition: all 0.15s ease-in-out;
+        }
+
+        .brand-sidebar-link:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+        }
+
+        .brand-sidebar .brand-sidebar-link {
+            color: #cbd5e1;
+        }
+
+        .brand-sidebar .brand-sidebar-link i {
+            color: inherit;
+        }
+
+        .brand-sidebar .border-white\/10 {
+            border-color: rgba(255, 255, 255, 0.10) !important;
+        }
+
+        .brand-sidebar .border-slate-800 {
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        .brand-sidebar .text-\[\#cfbdb1\] {
+            color: #cbd5e1 !important;
+        }
+
+        .brand-sidebar .text-slate-600 {
+            color: #64748b !important;
+        }
+
+        .brand-sidebar .text-slate-400 {
+            color: #94a3b8 !important;
+        }
+
+        .brand-sidebar .bg-white\/6,
+        .brand-sidebar .bg-white\/10 {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: #ffffff !important;
+        }
+
+        .brand-sidebar .bg-\[rgba\(255\,85\,0\,0\.88\)\] {
+            background: #FF5500 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(255, 85, 0, 0.35) !important;
+        }
+
+        .brand-sidebar .bg-\[var\(--aurora-orange\)\] {
+            background: #FF5500 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(255, 85, 0, 0.35) !important;
+        }
+
+        .brand-sidebar .text-\[var\(--aurora-celeste\)\] {
+            color: #38bdf8 !important;
+        }
+
+        .brand-sidebar .bg-slate-700 {
+            background-color: rgba(255, 255, 255, 0.12) !important;
+        }
+
+        .brand-sidebar .text-slate-300 {
+            color: #cbd5e1 !important;
+        }
+
+        .brand-sidebar .brand-sidebar-link.hover\:bg-red-900\/30:hover,
+        .brand-sidebar button.hover\:bg-red-900\/30:hover {
+            background: rgba(239, 68, 68, 0.20) !important;
+            color: #fca5a5 !important;
+        }
+
+        .brand-panel {
+            border: 1px solid var(--aurora-line);
+            background: var(--aurora-surface);
+            box-shadow: 0 18px 42px rgba(0, 30, 61, 0.06);
+        }
+
+        .brand-orange-button {
+            background: var(--aurora-orange);
+            color: #ffffff;
+        }
+
+        .brand-orange-button:hover {
+            background: var(--aurora-orange-deep);
+        }
+
+        .brand-ink-button {
+            background: var(--aurora-navy);
+            color: #ffffff;
+        }
+
+        .brand-ink-button:hover {
+            background: var(--aurora-navy-soft);
+        }
+
+        .brand-soft-surface {
+            background: var(--aurora-ice);
+            border-color: var(--aurora-line);
+        }
+
+        .brand-accent-text {
+            color: var(--aurora-orange);
+        }
+
+        .text-orange-500,
+        .text-orange-600,
+        .text-orange-700,
+        .text-orange-900 {
+            color: var(--aurora-orange) !important;
+        }
+
+        .bg-orange-50 {
+            background-color: rgba(255, 85, 0, 0.08) !important;
+        }
+
+        .bg-orange-100 {
+            background-color: rgba(255, 85, 0, 0.14) !important;
+        }
+
+        .border-orange-200 {
+            border-color: rgba(255, 85, 0, 0.22) !important;
+        }
+
+        .group:hover .group-hover\:bg-orange-600 {
+            background-color: var(--aurora-orange) !important;
+        }
+
+        .desktop-sidebar-toggle {
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+        }
+
+        .desktop-sidebar-toggle:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+        }
+
+        .floating-sidebar-tab {
+            position: fixed;
+            left: 0;
+            top: 7rem;
+            z-index: 50;
+            background: var(--aurora-navy);
+            color: #ffffff;
+            width: 3.5rem;
+            height: 4rem;
+            border-radius: 0 2rem 2rem 0;
+            box-shadow: 4px 4px 18px rgba(0, 30, 61, 0.35);
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, opacity 0.3s, width 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(-100%);
+        }
+
+        .floating-sidebar-tab i {
+            font-size: 1.25rem;
+            margin-right: 0.25rem;
+        }
+
+        .floating-sidebar-tab:hover {
+            background: #02639a;
+            width: 4rem;
+        }
+
+        @media (min-width: 768px) {
+            #sidebarMenu,
+            #appMainShell {
+                transition: margin-left 300ms cubic-bezier(0.4, 0, 0.2, 1), transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            body.sidebar-collapsed #sidebarMenu {
+                transform: translateX(-100%);
+            }
+
+            body.sidebar-collapsed #appMainShell {
+                margin-left: 0;
+            }
+
+            body.sidebar-collapsed .floating-sidebar-tab {
+                opacity: 1;
+                pointer-events: auto;
+                transform: translateX(0);
+            }
+        }
+
+        .rich-text-content ul,
+        .rich-text-content ol {
+            padding-left: 1.5rem;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .rich-text-content ul {
+            list-style-type: disc;
+        }
+        .rich-text-content ol {
+            list-style-type: decimal;
+        }
+        .rich-text-content li[data-list="bullet"] {
+            list-style-type: disc !important;
+        }
+        .rich-text-content li[data-list="ordered"] {
+            list-style-type: decimal !important;
+        }
+        .rich-text-content p {
+            margin-bottom: 0.5rem;
+        }
+        .rich-text-content p:last-child {
+            margin-bottom: 0;
+        }
+        .rich-text-content a {
+            color: var(--aurora-sky);
+            text-decoration: underline;
+        }
+        .rich-text-content strong {
+            font-weight: 700;
+        }
+        .rich-text-content em {
+            font-style: italic;
+        }
+    </style>
+    <style>
+        /* Restauración de posición sin deslizamiento: mientras se ubica la
+           vista en el punto donde el usuario la dejó, el contenido queda
+           oculto tras una pantalla de carga y aparece ya posicionado. */
+        #auroraVeloPosicion { display: none; }
+        html.aurora-restaurando #appMainScrollRegion { visibility: hidden; }
+        html.aurora-restaurando #auroraVeloPosicion { display: flex; }
+    </style>
+    <script>
+        (function () {
+            try {
+                if (window.location.hash) return;
+                if (new URLSearchParams(window.location.search).get('focus_pending') === '1') return;
+                var guardado = sessionStorage.getItem('aurora-scroll:' + window.location.pathname + window.location.search);
+                if (parseInt(guardado || '0', 10) > 0) {
+                    document.documentElement.classList.add('aurora-restaurando');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="font-sans" data-tematica-clave="{{ TEMATICA_CLAVE }}">
+
+<div id="globalLoader" class="hidden fixed inset-0 z-[999] flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl px-10 py-8 flex flex-col items-center gap-4">
+        <div class="relative w-16 h-16">
+            <div class="absolute inset-0 rounded-full border-4 border-slate-100"></div>
+            <div class="absolute inset-0 rounded-full border-4 border-[var(--aurora-orange)] border-t-transparent animate-spin"></div>
+        </div>
+        <div class="text-center">
+            <p class="font-bold text-[var(--aurora-charcoal)]" id="loaderMensaje">Procesando...</p>
+            <p class="text-xs text-slate-400 mt-1">Por favor espera</p>
+        </div>
+    </div>
+</div>
+
+<div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden transition-opacity"></div>
+
+<div class="flex h-screen overflow-hidden">
+    
+    <button id="btnMenuToggle" class="md:hidden fixed top-4 left-4 z-50 p-2 bg-[var(--aurora-orange)] text-white rounded-lg shadow-md hover:bg-[var(--aurora-orange-deep)] transition">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <button id="floatingSidebarTab" class="floating-sidebar-tab hidden md:flex" aria-label="Expandir menú" title="Expandir menú">
+        <i class="fa-solid fa-list-ul"></i>
+    </button>
+
+    <aside id="sidebarMenu" class="brand-sidebar fixed inset-y-0 left-0 z-40 w-64 transform -translate-x-full md:translate-x-0 transition-transform duration-300 shadow-lg overflow-y-auto flex flex-col">
+        <div class="p-4 border-b border-white/10">
+            <div class="px-2 pt-2 pb-5">
+                <div class="flex items-center justify-between mb-4">
+                    <a href="{% url 'dashboard' %}" class="inline-flex items-center bg-white px-3 py-1.5 rounded-xl shadow-sm hover:opacity-95 transition" title="Aurora Australis">
+                        <img src="{% static 'core/img/logo_aurora_oficial.png' %}" alt="Aurora Australis" class="h-8 w-auto object-contain">
+                    </a>
+                    <button
+                        type="button"
+                        id="desktopSidebarToggle"
+                        class="hidden md:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition"
+                        aria-expanded="true"
+                        aria-label="Cerrar barra lateral"
+                    >
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--aurora-orange)]">Personas y Organización</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+            <!-- INICIO / DASHBOARD -->
+            <div>
+                <a href="{% url 'dashboard' %}" class="brand-sidebar-link w-full flex items-center gap-3 p-3 rounded-lg transition text-[#cfbdb1] {% if request.resolver_match.url_name == 'dashboard' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}hover:bg-white/6 hover:text-white{% endif %}">
+                    <i class="fa-solid fa-house w-4"></i>
+                    <span>INICIO</span>
+                </a>
+            </div>
+
+            <!-- MÓDULO: DOTACIÓN -->
+            {% if request.user|tiene_permiso:"dotacion.ver" or request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
+            <div>
+                <button onclick="toggleMenu('menuDotacion')" class="brand-sidebar-link w-full flex items-center gap-3 p-3 rounded-lg transition text-[#cfbdb1] justify-between {% if 'dotacion' in request.path %}bg-white/6 text-white font-bold{% endif %}">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-users w-4"></i>
+                        <span>DOTACIÓN</span>
+                    </div>
+                    <i id="iconDotacion" class="fa-solid fa-chevron-down text-xs transition-transform duration-300"></i>
+                </button>
+
+                <ul id="menuDotacion" class="{% if 'dotacion' not in request.path %}hidden{% endif %} ml-4 mt-1 space-y-1">
+                    {% if request.user|tiene_permiso:"dotacion.ver" or request.user.is_superuser %}
+                    <li>
+                        <a href="{% url 'dotacion_index' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'dotacion_index' or request.resolver_match.url_name == 'dotacion_mantenedor' or request.resolver_match.url_name == 'dotacion_colaborador_crear' or request.resolver_match.url_name == 'dotacion_colaborador_editar' %}bg-white/6 text-white text-[var(--aurora-celeste)] font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-address-book w-4"></i>
+                            <span>Mantenedor</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% if request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
+                    <li>
+                        <a href="{% url 'dotacion_bloqueados' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'dotacion_bloqueados' %}bg-white/6 text-white{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-user-slash w-4"></i>
+                            <span>Lista Bloqueados</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- MÓDULO: RECLUTAMIENTO -->
+            {% if request.user|tiene_permiso:"reclutamiento.ver" or request.user.is_superuser %}
+            <div>
+                <button onclick="toggleMenu('menuReclutamiento')" class="brand-sidebar-link w-full flex items-center gap-3 p-3 rounded-lg transition text-[#cfbdb1] justify-between {% if 'reclutamiento' in request.path or 'postulaciones' in request.path %}bg-white/6 text-white font-bold{% endif %}">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-user-plus w-4"></i>
+                        <span>RECLUTAMIENTO</span>
+                    </div>
+                    <i id="iconReclutamiento" class="fa-solid fa-chevron-down text-xs transition-transform duration-300"></i>
+                </button>
+
+                <ul id="menuReclutamiento" class="{% if 'reclutamiento' not in request.path and 'postulaciones' not in request.path %}hidden{% endif %} ml-4 mt-1 space-y-1">
+                    <li>
+                        <a href="{% url 'lista_solicitudes' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'crear_solicitud' or request.resolver_match.url_name == 'editar_solicitud' %}bg-white/10 text-white font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-clipboard-list w-4"></i>
+                            <span>Solicitudes</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'lista_candidatos' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'lista_candidatos' or request.resolver_match.url_name == 'crear_candidato' or request.resolver_match.url_name == 'editar_candidato' %}bg-white/10 text-white font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-user-group w-4"></i>
+                            <span>Candidatos</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'kpis_temporadas' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'kpis_temporadas' %}bg-white/10 text-white font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-chart-line w-4"></i>
+                            <span>KPIs Temporadas</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- SECCIÓN: CONFIGURACIÓN GLOBAL -->
+            {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver" or request.user|tiene_permiso:"configuracion.ver_auditoria" or request.user|tiene_permiso:"configuracion.administrar_permisos" or request.user|tiene_permiso:"configuracion.ver_organizacion" or request.user|tiene_permiso:"configuracion.ver_temporadas" or request.user|tiene_permiso:"configuracion.ver_ornamentacion" %}
+            <div>
+                <button onclick="toggleMenu('menuConfiguracion')" class="brand-sidebar-link w-full flex items-center gap-3 p-3 rounded-lg transition text-[#cfbdb1] justify-between {% if 'configuracion' in request.path %}bg-white/6 text-white{% endif %}">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-gear w-4"></i>
+                        <span>CONFIGURACIÓN</span>
+                    </div>
+                    <i id="iconConfiguracion" class="fa-solid fa-chevron-down text-xs transition-transform duration-300"></i>
+                </button>
+
+                <ul id="menuConfiguracion" class="{% if 'configuracion' not in request.path %}hidden{% endif %} ml-4 mt-1 space-y-1">
+                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_auditoria" or request.user|tiene_permiso:"auditoria.ver" %}
+                    <li>
+                        <a href="{% url 'configuracion_auditoria' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_auditoria' or request.resolver_match.url_name == 'dotacion_auditoria' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-shield-halved w-4"></i>
+                            <span>AUDITORIA SU</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.administrar_permisos" or request.user|tiene_permiso:"auditoria.administrar_permisos" %}
+                    <li>
+                        <a href="{% url 'configuracion_permisos' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_permisos' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-user-shield w-4"></i>
+                            <span>PERMISOS DE USUARIO</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_organizacion" %}
+                    <li>
+                        <a href="{% url 'configuracion_organizacion' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_organizacion' or request.resolver_match.url_name == 'dotacion_configuracion' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-sitemap w-4"></i>
+                            <span>MAESTRO ORGANIZACIONAL</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
+                    <li>
+                        <a href="{% url 'configuracion_temporadas' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_temporadas' or request.resolver_match.url_name == 'kpis_temporadas' or request.resolver_match.url_name == 'administracion_temporadas' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-calendar-check w-4"></i>
+                            <span>TEMPORADAS</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_ornamentacion" %}
+                    <li>
+                        <a href="{% url 'configuracion_ornamentacion' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_ornamentacion' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-wand-magic-sparkles w-4"></i>
+                            <span>ORNAMENTACION</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% endif %}
+
+        </nav>
+    </aside>
+
+    <main id="appMainShell" class="flex-1 flex flex-col overflow-hidden relative md:ml-64">
+
+        <header class="h-20 bg-white/95 backdrop-blur-sm border-b border-[var(--aurora-line)] shadow-sm flex items-center justify-between pl-16 md:pl-8 pr-4 md:pr-8 z-20 relative">
+            <div class="flex items-center gap-4 min-w-0">
+                <div class="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--aurora-ice)] border border-[var(--aurora-line)] overflow-hidden">
+                    <img src="{% static 'core/img/logo_aurora_oficial.png' %}" alt="Aurora Australis" class="h-full w-full object-contain">
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--aurora-sky)]">Aurora Australis</p>
+                    <h2 class="truncate text-lg font-semibold text-[var(--aurora-charcoal)]">{% block header_title %}Panel Principal{% endblock %}</h2>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                {% if TEMATICA_HABILITADA and TEMATICA_CONFIG.permitir_toggle_usuario %}
+                <!-- Toggle Temática Estacional / Festiva -->
+                <button
+                    id="btnToggleFiestasPatrias"
+                    type="button"
+                    onclick="if(window.toggleModoFiestasPatrias) window.toggleModoFiestasPatrias()"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-red-50 px-2.5 py-1.5 text-xs font-black text-red-800 transition hover:bg-red-100 shadow-sm"
+                    title="{{ TEMATICA_NOMBRE }} (clic para pausar/activar)"
+                >
+                    <span class="text-sm">{{ TEMATICA_EMOJI }}</span> <span class="hidden sm:inline">{{ TEMATICA_LABEL }}</span> <span class="h-2 w-2 rounded-full bg-emerald-500 inline-block ml-0.5"></span>
+                </button>
+                {% endif %}
+
+                {% if TEMPORADAS_DISPONIBLES %}
+                {% if not request.user|tiene_permiso:"servicios_externos.portal_contratista" or request.user.is_superuser or request.user|tiene_permiso:"servicios_externos.ver" %}
+                <!-- SELECTOR GLOBAL DE TEMPORADA (CONTEXTO ERP) -->
+                <div class="relative" id="dropdownTemporadaContainer">
+                    <button
+                        id="btnTemporadaDropdown"
+                        type="button"
+                        onclick="toggleTemporadaDropdown(event)"
+                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200/90 bg-slate-50/90 hover:bg-white text-xs font-bold text-slate-800 shadow-sm transition-all hover:border-orange-300 hover:shadow"
+                        title="Contexto de Temporada Activa (Clic para cambiar campaña de trabajo)"
+                        aria-expanded="false"
+                    >
+                        <span class="flex h-5 w-5 items-center justify-center rounded-lg {% if MODO_TODAS_TEMPORADAS %}bg-slate-200 text-slate-700{% else %}bg-orange-500/10 text-[#FF5500]{% endif %} shrink-0">
+                            <i class="fa-solid {% if MODO_TODAS_TEMPORADAS %}fa-globe{% else %}fa-calendar-check{% endif %} text-[11px]"></i>
+                        </span>
+                        <div class="flex flex-col items-start leading-none text-left">
+                            <span class="text-[9px] uppercase tracking-wider font-extrabold text-slate-400">Temporada</span>
+                            <span class="max-w-[130px] sm:max-w-[170px] md:max-w-[210px] truncate text-xs font-black text-[#001E3D]">
+                                {% if MODO_TODAS_TEMPORADAS %}
+                                    Todas / Histórico
+                                {% elif TEMPORADA_ACTIVA_GLOBAL %}
+                                    {{ TEMPORADA_ACTIVA_GLOBAL.nombre }}
+                                {% else %}
+                                    Sin Temporada
+                                {% endif %}
+                            </span>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5 transition-transform duration-200" id="iconTemporadaChevron"></i>
+                    </button>
+
+                    <!-- MENÚ DESPLEGABLE DE TEMPORADAS -->
+                    <div
+                        id="menuTemporadasDropdown"
+                        class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-white shadow-2xl border border-slate-200/80 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+                    >
+                        <div class="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
+                            <span class="text-[10px] uppercase font-black tracking-wider text-slate-400">Contexto de Campaña</span>
+                            <span class="text-[10px] px-2 py-0.5 bg-orange-50 text-[#FF5500] font-bold rounded-full">ERP Activo</span>
+                        </div>
+
+                        <div class="py-1.5 max-h-60 overflow-y-auto space-y-1">
+                            {% for t in TEMPORADAS_DISPONIBLES %}
+                            <button
+                                type="button"
+                                onclick="seleccionarTemporadaGlobal('{{ t.id }}')"
+                                class="w-full flex items-center justify-between p-2 rounded-xl text-xs text-left transition {% if not MODO_TODAS_TEMPORADAS and TEMPORADA_ACTIVA_GLOBAL.id == t.id %}bg-[#001E3D] text-white font-bold shadow-sm{% else %}hover:bg-slate-50 text-slate-700{% endif %}"
+                            >
+                                <div class="flex items-center gap-2 min-w-0 pr-2">
+                                    <span class="w-2 h-2 rounded-full {% if t.estado == 'EN_CURSO' %}bg-emerald-500{% elif t.estado == 'FINALIZADA' %}bg-slate-300{% else %}bg-amber-400{% endif %} shrink-0"></span>
+                                    <div class="min-w-0">
+                                        <div class="truncate font-extrabold {% if not MODO_TODAS_TEMPORADAS and TEMPORADA_ACTIVA_GLOBAL.id == t.id %}text-white{% else %}text-slate-800{% endif %}">
+                                            {{ t.nombre }}
+                                        </div>
+                                        <div class="text-[10px] {% if not MODO_TODAS_TEMPORADAS and TEMPORADA_ACTIVA_GLOBAL.id == t.id %}text-orange-200{% else %}text-slate-400{% endif %} font-medium">
+                                            {{ t.fecha_inicio|date:"d/m/Y" }} &bull; {{ t.get_estado_display }}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% if not MODO_TODAS_TEMPORADAS and TEMPORADA_ACTIVA_GLOBAL.id == t.id %}
+                                <i class="fa-solid fa-check text-orange-400 text-xs shrink-0"></i>
+                                {% elif t.es_vigente_defecto %}
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-orange-100 text-[#FF5500] font-black shrink-0">Vigente</span>
+                                {% endif %}
+                            </button>
+                            {% endfor %}
+
+                            <!-- OPCIÓN: TODAS LAS TEMPORADAS / HISTÓRICO -->
+                            <button
+                                type="button"
+                                onclick="seleccionarTemporadaGlobal('todas')"
+                                class="w-full flex items-center justify-between p-2 rounded-xl text-xs text-left transition {% if MODO_TODAS_TEMPORADAS %}bg-[#001E3D] text-white font-bold shadow-sm{% else %}hover:bg-slate-50 text-slate-700{% endif %}"
+                            >
+                                <div class="flex items-center gap-2">
+                                    <span class="w-5 h-5 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-[10px]">
+                                        <i class="fa-solid fa-globe"></i>
+                                    </span>
+                                    <div>
+                                        <div class="font-extrabold {% if MODO_TODAS_TEMPORADAS %}text-white{% else %}text-slate-800{% endif %}">Todas las Temporadas</div>
+                                        <div class="text-[10px] {% if MODO_TODAS_TEMPORADAS %}text-slate-300{% else %}text-slate-400{% endif %}">Vista histórica completa</div>
+                                    </div>
+                                </div>
+                                {% if MODO_TODAS_TEMPORADAS %}
+                                <i class="fa-solid fa-check text-orange-400 text-xs"></i>
+                                {% endif %}
+                            </button>
+                        </div>
+
+                        {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
+                        <div class="pt-1.5 mt-1 border-t border-slate-100">
+                            <a
+                                href="{% url 'configuracion_temporadas' %}?tab=gestion"
+                                class="w-full flex items-center gap-2 p-2 rounded-xl text-[11px] font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition"
+                            >
+                                <i class="fa-solid fa-gear text-slate-400"></i>
+                                <span>Administrar Temporadas</span>
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <script>
+                function toggleTemporadaDropdown(e) {
+                    if (e) e.stopPropagation();
+                    const menu = document.getElementById('menuTemporadasDropdown');
+                    const chevron = document.getElementById('iconTemporadaChevron');
+                    if (!menu) return;
+                    const isHidden = menu.classList.contains('hidden');
+                    if (isHidden) {
+                        menu.classList.remove('hidden');
+                        if (chevron) chevron.classList.add('rotate-180');
+                    } else {
+                        menu.classList.add('hidden');
+                        if (chevron) chevron.classList.remove('rotate-180');
+                    }
+                }
+
+                document.addEventListener('click', function(e) {
+                    const container = document.getElementById('dropdownTemporadaContainer');
+                    const menu = document.getElementById('menuTemporadasDropdown');
+                    const chevron = document.getElementById('iconTemporadaChevron');
+                    if (container && menu && !container.contains(e.target)) {
+                        menu.classList.add('hidden');
+                        if (chevron) chevron.classList.remove('rotate-180');
+                    }
+                });
+
+                function seleccionarTemporadaGlobal(tempId) {
+                    const form = new FormData();
+                    form.append('temporada_id', tempId);
+
+                    const csrfToken = typeof getCsrfToken === 'function' ? getCsrfToken() : (
+                        (document.cookie.split('; ').find(row => row.startsWith('csrftoken=')) || '').split('=')[1]
+                        || document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    );
+
+                    fetch("{% url 'cambiar_temporada_activa' %}", {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: form
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.ok) {
+                            window.location.reload();
+                        } else {
+                            window.location.href = "{% url 'cambiar_temporada_activa' %}?temporada_id=" + encodeURIComponent(tempId);
+                        }
+                    })
+                    .catch(() => {
+                        window.location.href = "{% url 'cambiar_temporada_activa' %}?temporada_id=" + encodeURIComponent(tempId);
+                    });
+                }
+                </script>
+                {% endif %}
+                {% endif %}
+
+                <!-- Componente Notificaciones Globales (Core) -->
+                <div class="relative" data-notifications-menu>
+                    <button
+                        type="button"
+                        id="btnNotificacionesCampana"
+                        class="relative h-10 w-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 transition hover:bg-slate-50 hover:text-[var(--aurora-navy)] focus:outline-none focus:ring-2 focus:ring-[var(--aurora-orange)] shadow-sm"
+                        aria-label="Notificaciones"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        title="Notificaciones"
+                    >
+                        <i class="fa-regular fa-bell text-base"></i>
+                        <!-- Badge de no leídas -->
+                        <span
+                            id="badgeNotificacionesConteo"
+                            class="absolute -top-1.5 -right-1.5 hidden min-w-[1.25rem] h-5 px-1 bg-[#FF5500] text-white text-[10px] font-extrabold rounded-full flex items-center justify-center shadow-md ring-2 ring-white"
+                        >0</span>
+                    </button>
+
+                    <!-- Desplegable de Notificaciones -->
+                    <div
+                        id="panelNotificacionesDesplegable"
+                        class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-2xl z-50 hidden overflow-hidden transition-all duration-200 opacity-0 transform scale-95"
+                    >
+                        <!-- Cabecera del panel -->
+                        <div class="px-4 py-3 bg-[var(--aurora-ice)] border-b border-slate-100 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-[#FF5500]"></span>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--aurora-navy)]">Notificaciones</h3>
+                            </div>
+                            <button
+                                type="button"
+                                id="btnMarcarTodasLeidas"
+                                class="text-xs font-semibold text-slate-500 hover:text-[var(--aurora-orange)] transition"
+                            >
+                                Marcar todas leídas
+                            </button>
+                        </div>
+
+                        <!-- Lista con scroll -->
+                        <div id="listaNotificacionesDesplegable" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100">
+                            <div class="p-6 text-center text-xs text-slate-400">
+                                <i class="fa-regular fa-bell-slash text-2xl text-slate-300 mb-2 block"></i>
+                                No tienes notificaciones pendientes
+                            </div>
+                        </div>
+
+                        <!-- Pie del panel -->
+                        <div class="p-2 bg-slate-50 border-t border-slate-100 text-center">
+                            <a
+                                href="{% url 'centro_notificaciones' %}"
+                                class="block w-full py-2 text-xs font-bold text-[var(--aurora-navy)] hover:text-[var(--aurora-orange)] transition rounded-lg hover:bg-white"
+                            >
+                                Ver todas las notificaciones →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-right">
+                    <p class="text-sm font-bold text-[var(--aurora-charcoal)]">{{ request.user|user_display_name }}</p>
+                </div>
+                <a
+                    href="{% url 'my_profile' %}"
+                    class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                    <i class="fa-solid fa-id-card text-slate-500"></i>
+                    Mi perfil
+                </a>
+                <div class="relative" data-user-menu>
+                    <button
+                        type="button"
+                        class="h-9 w-9 rounded-full bg-[var(--aurora-navy)] flex items-center justify-center text-white font-bold text-sm shadow-md shadow-slate-900/20 transition hover:bg-[var(--aurora-navy-soft)] overflow-hidden ring-2 ring-white"
+                        data-user-menu-trigger
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                        aria-label="Abrir menu de usuario"
+                    >
+                        {% with photo_url=request.user|user_photo_url %}
+                            {% if photo_url %}
+                                <img src="{{ photo_url }}" alt="Perfil" class="w-full h-full object-cover">
+                            {% else %}
+                                {{ request.user|user_initials }}
+                            {% endif %}
+                        {% endwith %}
+                    </button>
+                    <div class="absolute right-0 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl z-50 hidden" data-user-menu-panel>
+                        <a href="{% url 'my_profile' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-100">
+                            <i class="fa-solid fa-id-card w-4 text-slate-500"></i>
+                            Mi perfil
+                        </a>
+                        <form action="{% url 'logout' %}" method="post" class="mt-1">
+                            {% csrf_token %}
+                            <button type="submit" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-red-600 transition hover:bg-red-50">
+                                <i class="fa-solid fa-arrow-right-from-bracket w-4"></i>
+                                Cerrar sesión
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenedor de Toasts Reactivos para Notificaciones Globales SSE -->
+        <div id="toastNotificationsContainer" class="fixed top-24 right-5 z-[100] flex flex-col gap-3 max-w-sm w-full pointer-events-none" aria-live="polite"></div>
+
+        {% if messages %}
+        <div id="message-container" class="fixed top-20 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none">
+            {% for message in messages %}
+            <div class="message-toast pointer-events-auto transform transition-all duration-500 ease-in-out flex items-center p-4 text-sm rounded-lg shadow-xl border-l-4 bg-white
+                {% if message.tags == 'success' %}border-green-500 text-green-800
+                {% elif message.tags == 'error' %}border-red-500 text-red-800
+                {% else %}border-blue-500 text-blue-800{% endif %}"
+                role="alert">
+                <div class="mr-3 text-lg">
+                    {% if message.tags == 'success' %}<i class="fa-solid fa-circle-check text-green-500"></i>
+                    {% elif message.tags == 'error' %}<i class="fa-solid fa-circle-exclamation text-red-500"></i>
+                    {% else %}<i class="fa-solid fa-circle-info text-blue-500"></i>{% endif %}
+                </div>
+                <div class="font-medium flex-1">{{ message }}</div>
+                <button type="button" class="ml-3 text-slate-400 hover:text-slate-900" onclick="this.parentElement.remove()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                document.querySelectorAll('.message-toast').forEach(msg => {
+                    setTimeout(() => {
+                        msg.classList.add('opacity-0', 'translate-x-full');
+                        setTimeout(() => msg.remove(), 500);
+                    }, 4500);
+                });
+            });
+        </script>
+        {% endif %}
+
+        <div id="auroraVeloPosicion" class="absolute inset-x-0 top-20 bottom-0 z-10 flex-col items-center justify-center gap-3 bg-[#F8FAFC]" role="status" aria-live="polite">
+            <div class="relative w-10 h-10">
+                <div class="absolute inset-0 rounded-full border-[3px] border-slate-200"></div>
+                <div class="absolute inset-0 rounded-full border-[3px] border-[#FF5500] border-t-transparent animate-spin"></div>
+            </div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-slate-400">Cargando vista</p>
+        </div>
+
+        <section id="appMainScrollRegion" class="flex-1 overflow-y-auto p-4 md:p-8">
+            {% block content %}{% endblock %}
+        </section>
+    </main>
+</div>
+
+<script>
+    // Gestión Universal y Robusta de Tokens CSRF
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function getCsrfToken() {
+        return getCookie('csrftoken') || (document.querySelector('[name=csrfmiddlewaretoken]')?.value) || '{{ csrf_token }}';
+    }
+
+    // Auto-recarga si la página es restaurada desde BFCache (evita tokens caducados tras navegar hacia atrás)
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted) {
+            window.location.reload();
+        }
+    });
+
+    // Interceptor universal de envío de formularios para sincronizar CSRF con la cookie en tiempo real
+    document.addEventListener('submit', function(e) {
+        const form = e.target;
+        if (form && form.method && form.method.toUpperCase() === 'POST') {
+            const liveToken = getCsrfToken();
+            if (liveToken) {
+                let input = form.querySelector('input[name="csrfmiddlewaretoken"]');
+                if (input) {
+                    input.value = liveToken;
+                } else {
+                    input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'csrfmiddlewaretoken';
+                    input.value = liveToken;
+                    form.appendChild(input);
+                }
+            }
+        }
+    }, true);
+
+    // Loader global
+    function mostrarLoader(msg = 'Procesando...') {
+        document.getElementById('loaderMensaje').innerText = msg;
+        document.getElementById('globalLoader').classList.remove('hidden');
+    }
+    
+    function ocultarLoader() {
+        document.getElementById('globalLoader').classList.add('hidden');
+    }
+
+    // Menú desplegable lateral
+    function toggleMenu(id) {
+        const menu = document.getElementById(id);
+        const icon = document.getElementById('icon' + id.replace('menu', ''));
+        if (menu) menu.classList.toggle('hidden');
+        if (icon) icon.classList.toggle('rotate-180');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const scrollRegion = document.getElementById('appMainScrollRegion');
+        // La llave se calcula al momento de guardar: los listados reescriben
+        // su URL con los filtros (history.replaceState) y al volver con
+        // "Atrás" se llega a esa URL, no a la original.
+        const scrollStorageKey = () => `aurora-scroll:${window.location.pathname}${window.location.search}`;
+        const raiz = document.documentElement;
+
+        const saveScrollPosition = () => {
+            if (raiz.classList.contains('aurora-restaurando')) {
+                return;
+            }
+            const currentPosition = scrollRegion
+                ? scrollRegion.scrollTop
+                : (window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0);
+            try {
+                sessionStorage.setItem(scrollStorageKey(), String(Math.max(0, Math.round(currentPosition))));
+            } catch (e) {}
+        };
+
+        const finalizarRestauracion = () => {
+            raiz.classList.remove('aurora-restaurando');
+        };
+
+        // Se ubica la vista de golpe (sin animación) mientras la pantalla de
+        // carga la cubre; se espera a que cada módulo termine de desplegar
+        // sus secciones (sus DOMContentLoaded corren antes que este) y se
+        // vuelve a fijar en el cuadro siguiente por si el alto cambió.
+        const restoreScrollPosition = () => {
+            if (!raiz.classList.contains('aurora-restaurando')) {
+                return;
+            }
+            let savedPosition = NaN;
+            try {
+                savedPosition = Number.parseInt(sessionStorage.getItem(scrollStorageKey()) || '', 10);
+            } catch (e) {}
+            if (!Number.isFinite(savedPosition) || savedPosition <= 0) {
+                finalizarRestauracion();
+                return;
+            }
+            const aplicar = () => {
+                if (scrollRegion) {
+                    scrollRegion.style.scrollBehavior = 'auto';
+                    scrollRegion.scrollTop = savedPosition;
+                    scrollRegion.style.scrollBehavior = '';
+                } else {
+                    window.scrollTo({ top: savedPosition, behavior: 'auto' });
+                }
+            };
+            const seguridad = window.setTimeout(finalizarRestauracion, 2500);
+            requestAnimationFrame(() => {
+                aplicar();
+                requestAnimationFrame(() => {
+                    aplicar();
+                    window.clearTimeout(seguridad);
+                    finalizarRestauracion();
+                });
+            });
+        };
+
+        let pendingScrollSaveFrame = null;
+        const scheduleSaveScrollPosition = () => {
+            if (pendingScrollSaveFrame !== null) {
+                return;
+            }
+            pendingScrollSaveFrame = window.requestAnimationFrame(() => {
+                pendingScrollSaveFrame = null;
+                saveScrollPosition();
+            });
+        };
+
+        restoreScrollPosition();
+
+        (scrollRegion || window).addEventListener('scroll', scheduleSaveScrollPosition, { passive: true });
+        window.addEventListener('beforeunload', saveScrollPosition);
+        window.addEventListener('pagehide', saveScrollPosition);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                saveScrollPosition();
+            }
+        });
+        document.querySelectorAll('form').forEach((form) => {
+            form.addEventListener('submit', saveScrollPosition);
+        });
+
+        {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'intranet_home' or request.resolver_match.url_name == 'intranet_news' or request.resolver_match.url_name == 'intranet_minutes' or request.resolver_match.url_name == 'intranet_organization' or request.resolver_match.url_name == 'intranet_benefits' or request.resolver_match.url_name == 'intranet_culture' or request.resolver_match.url_name == 'intranet_resources' %}
+        const iconIntranet = document.getElementById('iconIntranet');
+        if (iconIntranet) iconIntranet.classList.add('rotate-180');
+        {% endif %}
+
+        {% if request.resolver_match.url_name == 'gdo_hub' or 'dotacion' in request.path or 'asistencia' in request.path or 'accesos' in request.path or 'transporte' in request.path or 'reclutamiento' in request.path or 'intranet/gestion' in request.path or 'gdo/proyectos' in request.path or 'comunicaciones' in request.path %}
+        const iconGdo = document.getElementById('iconGdo');
+        if (iconGdo) iconGdo.classList.add('rotate-180');
+        {% endif %}
+
+        {% if request.resolver_match.url_name == 'collaborative_tools_hub' or request.resolver_match.url_name == 'evaluation_form_list' or request.resolver_match.url_name == 'evaluation_form_builder' or request.resolver_match.url_name == 'evaluation_form_preview' %}
+        const iconCollaborative = document.getElementById('iconCollaborative');
+        if (iconCollaborative) iconCollaborative.classList.add('rotate-180');
+        {% endif %}
+
+        {% if 'dotacion' in request.path %}
+        const iconDotacion = document.getElementById('iconDotacion');
+        if (iconDotacion) iconDotacion.classList.add('rotate-180');
+        {% endif %}
+
+        {% if 'asistencia' in request.path %}
+        const iconAsistencia = document.getElementById('iconAsistencia');
+        if (iconAsistencia) iconAsistencia.classList.add('rotate-180');
+        {% endif %}
+
+        {% if 'casino' in request.path %}
+        const iconCasino = document.getElementById('iconCasino');
+        if (iconCasino) iconCasino.classList.add('rotate-180');
+        {% endif %}
+
+
+        {% if 'configuracion' in request.path %}
+        const iconConfiguracion = document.getElementById('iconConfiguracion');
+        if (iconConfiguracion) iconConfiguracion.classList.add('rotate-180');
+        {% endif %}
+
+        // Loader en envíos de archivos tradicionales (ignora formularios AJAX o con data-no-loader)
+        document.querySelectorAll('form[enctype="multipart/form-data"]').forEach(form => {
+            form.addEventListener('submit', function (e) {
+                if (e.defaultPrevented || form.dataset.ajax === 'true' || form.hasAttribute('data-no-loader')) {
+                    return;
+                }
+                mostrarLoader('Procesando archivo...');
+            });
+        });
+
+
+        // Lógica del menú Hamburguesa
+        const btnMenu = document.getElementById('btnMenuToggle');
+        const sidebar = document.getElementById('sidebarMenu');
+        const icon = btnMenu ? btnMenu.querySelector('i') : null;
+        const overlay = document.getElementById('sidebarOverlay');
+        const desktopSidebarToggle = document.getElementById('desktopSidebarToggle');
+        const desktopSidebarStorageKey = 'aurora-desktop-sidebar-collapsed';
+
+        function toggleSidebar() {
+            if (sidebar) sidebar.classList.toggle('-translate-x-full');
+            if (overlay) overlay.classList.toggle('hidden');
+            
+            if(sidebar && icon) {
+                if(sidebar.classList.contains('-translate-x-full')) {
+                    icon.classList.remove('fa-xmark');
+                    icon.classList.add('fa-bars');
+                } else {
+                    icon.classList.remove('fa-bars');
+                    icon.classList.add('fa-xmark');
+                }
+            }
+        }
+
+        function applyDesktopSidebarState(isCollapsed) {
+            document.body.classList.toggle('sidebar-collapsed', Boolean(isCollapsed));
+            if (desktopSidebarToggle) {
+                desktopSidebarToggle.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+                desktopSidebarToggle.setAttribute(
+                    'aria-label',
+                    isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'
+                );
+            }
+        }
+
+        try {
+            const storedSidebarState = window.localStorage.getItem(desktopSidebarStorageKey);
+            if (storedSidebarState === 'true' && window.innerWidth >= 768) {
+                applyDesktopSidebarState(true);
+            }
+        } catch (_error) {
+            // Ignorar problemas de storage y usar layout expandido.
+        }
+
+        desktopSidebarToggle?.addEventListener('click', () => {
+            const nextCollapsedState = !document.body.classList.contains('sidebar-collapsed');
+            applyDesktopSidebarState(nextCollapsedState);
+            try {
+                window.localStorage.setItem(desktopSidebarStorageKey, nextCollapsedState ? 'true' : 'false');
+            } catch (_error) {
+                // Ignorar problemas de storage sin romper la UI.
+            }
+        });
+
+        const floatingSidebarTab = document.getElementById('floatingSidebarTab');
+        floatingSidebarTab?.addEventListener('click', () => {
+            applyDesktopSidebarState(false);
+            try {
+                window.localStorage.setItem(desktopSidebarStorageKey, 'false');
+            } catch (_error) {}
+        });
+
+        if (btnMenu) btnMenu.addEventListener('click', toggleSidebar);
+        if (overlay) overlay.addEventListener('click', toggleSidebar);
+
+        const userMenuRoot = document.querySelector('[data-user-menu]');
+        const userMenuTrigger = userMenuRoot?.querySelector('[data-user-menu-trigger]');
+        const userMenuPanel = userMenuRoot?.querySelector('[data-user-menu-panel]');
+
+        if (userMenuRoot && userMenuTrigger && userMenuPanel) {
+            const closeUserMenu = () => {
+                userMenuPanel.classList.add('hidden');
+                userMenuTrigger.setAttribute('aria-expanded', 'false');
+            };
+            const openUserMenu = () => {
+                userMenuPanel.classList.remove('hidden');
+                userMenuTrigger.setAttribute('aria-expanded', 'true');
+            };
+
+            userMenuTrigger.addEventListener('click', (event) => {
+                event.preventDefault();
+                if (userMenuPanel.classList.contains('hidden')) {
+                    openUserMenu();
+                } else {
+                    closeUserMenu();
+                }
+            });
+
+            document.addEventListener('click', (event) => {
+                if (!userMenuRoot.contains(event.target)) {
+                    closeUserMenu();
+                }
+            });
+        }
+
+        const pendingModal = document.querySelector('[data-pending-eval-modal]');
+        if (pendingModal) {
+            const closeButtons = pendingModal.querySelectorAll('[data-pending-eval-close]');
+            closeButtons.forEach((button) => {
+                button.addEventListener('click', () => {
+                    pendingModal.remove();
+                });
+            });
+        }
+    });
+</script>
+<script src="{% static 'core/js/date-cl.js' %}?v=20260908_3"></script>
+<script src="{% static 'core/js/rut.js' %}?v=20260908_3"></script>
+<script src="{% static 'core/js/searchable-select.js' %}?v=20261113_1"></script>
+<script src="{% static 'core/js/cuenta-bancaria.js' %}?v=20261108_1"></script>
+{% block extra_scripts %}{% endblock %}
+
+    <!-- Persistencia global de filtros -->
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // 0. Los formularios (crear/editar) no tienen filtros: sus parámetros son
+        // acciones (ej. ?solicitud_seccion=129) y no deben quedar pegados a los
+        // enlaces. Se declaran con <meta name="persistir-filtros" content="no">.
+        const sinPersistencia = document.querySelector('meta[name="persistir-filtros"][content="no"]');
+        if (sinPersistencia) {
+            sessionStorage.removeItem('filters_' + window.location.pathname);
+        }
+        // 1. Guardar o limpiar filtros actuales
+        if (window.location.search && !sinPersistencia) {
+            if (window.location.search.includes('limpiar=1')) {
+                sessionStorage.removeItem('filters_' + window.location.pathname);
+                // Remover ?limpiar=1 de la URL visualmente
+                const url = new URL(window.location);
+                url.searchParams.delete('limpiar');
+                window.history.replaceState({}, '', url.toString());
+            } else {
+                sessionStorage.setItem('filters_' + window.location.pathname, window.location.search);
+            }
+        }
+
+        // 2. Interceptar enlaces internos
+        const links = document.querySelectorAll('a');
+        links.forEach(link => {
+            if (link.hasAttribute('data-no-persist')) return;
+            const href = link.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+            try {
+                // Verificar que sea un enlace interno de la misma ruta o a otra
+                const linkUrl = new URL(link.href);
+                if (linkUrl.hostname === window.location.hostname) {
+                    // Si el enlace no tiene query params, inyectar los guardados para esa ruta
+                    if (!linkUrl.search) {
+                        const savedFilters = sessionStorage.getItem('filters_' + linkUrl.pathname);
+                        if (savedFilters) {
+                            link.search = savedFilters;
+                        }
+                    }
+                }
+            } catch (e) {
+                // Ignorar enlaces invalidos
+            }
+        });
+    });
+    </script>
+
+    <!-- Navegación Universal por Pestañas con Teclado (F1: Izquierda / F2: Derecha) -->
+    <script>
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'F1' || e.key === 'F2') {
+            e.preventDefault(); // Prevenir ayuda nativa del navegador en F1
+            const direccion = e.key === 'F1' ? -1 : 1;
+
+            // 1. Si la vista actual define su propia función navigateTab, la usamos prioritariamente:
+            if (typeof window.navigateTab === 'function') {
+                window.navigateTab(direccion);
+                return;
+            }
+
+            // 2. Búsqueda automática en contenedores de tabs del DOM:
+            const contenedores = document.querySelectorAll('[role="tablist"], #tabContainer, .tab-container, [data-tabs]');
+            let contenedorActivo = null;
+            for (const c of contenedores) {
+                if (c.offsetParent !== null) {
+                    contenedorActivo = c;
+                    break;
+                }
+            }
+
+            let botones = [];
+            if (contenedorActivo) {
+                botones = Array.from(contenedorActivo.querySelectorAll('button, a[role="tab"], .tab-btn')).filter(b => b.offsetParent !== null && !b.disabled);
+            } else {
+                botones = Array.from(document.querySelectorAll('.tab-btn')).filter(b => b.offsetParent !== null && !b.disabled);
+            }
+
+            if (botones.length > 1) {
+                const indiceActivo = botones.findIndex(b =>
+                    b.classList.contains('active') ||
+                    b.getAttribute('aria-selected') === 'true' ||
+                    b.classList.contains('border-indigo-600') ||
+                    b.classList.contains('border-sky-600') ||
+                    b.classList.contains('border-blue-600') ||
+                    b.classList.contains('text-indigo-600') ||
+                    b.classList.contains('text-sky-600') ||
+                    b.classList.contains('text-blue-600')
+                );
+
+                if (indiceActivo !== -1) {
+                    const nuevoIndice = indiceActivo + direccion;
+                    if (nuevoIndice >= 0 && nuevoIndice < botones.length) {
+                        botones[nuevoIndice].click();
+                        botones[nuevoIndice].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                        // Posicionar automáticamente el cursor en el primer input interactivo de la nueva pestaña
+                        setTimeout(() => {
+                            const panelActivo = document.querySelector('.tab-panel:not(.hidden), [role="tabpanel"]:not(.hidden), .tab-pane.active:not(.hidden)');
+                            if (panelActivo) {
+                                const input = panelActivo.querySelector(
+                                    'input:not([type="hidden"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])'
+                                );
+                                if (input && !input.closest('fieldset[disabled]')) {
+                                    input.focus();
+                                    if (typeof input.select === 'function' && input.type !== 'date') {
+                                        input.select();
+                                    }
+                                }
+                            }
+                        }, 70);
+                    }
+                }
+            }
+        }
+    });
+    </script>
+
+    <script src="{% static 'core/rut.js' %}"></script>
+    {% if request.user.is_authenticated %}
+    <script>
+        window.AURORA_NOTIFICACIONES_CONFIG = {
+            resumenUrl: "{% url 'notificaciones_resumen_api' %}",
+            leerUrlBase: "/notificaciones/api/",
+            leerTodasUrl: "{% url 'notificaciones_leer_todas_api' %}",
+            csrfToken: "{{ csrf_token }}"
+        };
+    </script>
+    <script src="{% static 'core/js/notificaciones.js' %}"></script>
+    {% include 'comunicaciones/_softphone_puente.html' %}
+    {% endif %}
+    {% include 'tematicas/decoracion_scripts.html' %}
+</body>
+</html>

@@ -1,0 +1,164 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if es_confirmacion_citacion or asignacion %}Asistencia Confirmada{% else %}Postulación Exitosa{% endif %} - Aurora Australis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #001428;
+            min-height: 100vh;
+        }
+        .portal-bg-slide {
+            transition: opacity 1.5s ease-in-out, transform 8s ease-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen relative overflow-x-hidden flex items-center justify-center p-4 selection:bg-sky-500 selection:text-white">
+
+    <!-- ======================================================== -->
+    <!-- EJE Z - NIVEL 0: IMÁGENES DE FONDO (z-0)                -->
+    <!-- ======================================================== -->
+    <div id="portalBgContainer" class="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none">
+        {% if fondos_portal %}
+            {% for fondo in fondos_portal %}
+            <div class="portal-bg-slide absolute inset-0 w-full h-full bg-cover bg-center transition-all duration-1000 ease-in-out {% if forloop.first %}opacity-100 scale-100{% else %}opacity-0 scale-105 pointer-events-none{% endif %}"
+                 style="background-image: url('{{ fondo.imagen.url }}'); will-change: opacity, transform;">
+            </div>
+            {% endfor %}
+        {% elif config_gral.imagen_fondo %}
+            <div class="portal-bg-slide absolute inset-0 w-full h-full bg-cover bg-center opacity-100 scale-100"
+                 style="background-image: url('{{ config_gral.imagen_fondo.url }}');">
+            </div>
+        {% else %}
+            <div class="absolute inset-0 w-full h-full bg-gradient-to-br from-[#001E3D] via-[#001428] to-slate-950"></div>
+        {% endif %}
+
+        <!-- ======================================================== -->
+        <!-- EJE Z - NIVEL 1: CAPA COVERTORA ELEGANTE (z-[1], z-[2])  -->
+        <!-- ======================================================== -->
+        <div class="absolute inset-0 z-[1] bg-gradient-to-b from-[#001E3D]/80 via-[#001428]/85 to-slate-950/92 backdrop-blur-[2px]"></div>
+        <div class="absolute inset-0 z-[2] bg-[radial-gradient(circle_at_top,_rgba(2,132,199,0.22)_0%,_transparent_60%)] pointer-events-none"></div>
+        <div class="absolute inset-0 z-[3] bg-[radial-gradient(ellipse_at_center,_transparent_50%,_rgba(0,0,0,0.45)_100%)] pointer-events-none"></div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- EJE Z - NIVEL 10+: TARJETA FLOTANTE DE ÉXITO             -->
+    <!-- ======================================================== -->
+    <div class="relative z-10 bg-white p-8 sm:p-10 rounded-3xl shadow-2xl border border-white/40 text-center max-w-lg w-full mx-4 my-8">
+        
+        <!-- Logo de la Empresa -->
+        <div class="mb-6 flex justify-center">
+            <img src="{% static 'core/img/logo_aurora_oficial.png' %}" alt="Aurora Australis" class="h-10 w-auto object-contain">
+        </div>
+
+        <!-- Icono -->
+        <div class="mb-5 flex justify-center">
+            {% if es_rechazo %}
+            <div class="w-20 h-20 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-3xl shadow-inner border border-slate-200">
+                <i class="fa-solid fa-calendar-xmark"></i>
+            </div>
+            {% else %}
+            <div class="w-20 h-20 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-4xl shadow-inner border border-emerald-100">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            {% endif %}
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2 tracking-tight">
+            {% if es_rechazo %}
+                Respuesta Registrada
+            {% elif es_confirmacion_citacion or asignacion %}
+                ¡Asistencia Confirmada!
+            {% else %}
+                ¡Postulación Exitosa!
+            {% endif %}
+        </h1>
+        <p class="text-slate-600 mb-6 text-sm font-medium leading-relaxed">
+            {{ mensaje_personalizado|default:"Hemos recibido tus antecedentes laborales y datos de contacto correctamente." }}
+        </p>
+
+        {% if asignacion %}
+        <!-- Charla y silla asignadas al confirmar -->
+        <div class="mb-6 rounded-2xl bg-[#001E3D] text-white px-5 py-4">
+            <span class="block text-[11px] font-bold uppercase tracking-widest text-slate-300">Tu ubicación en la inducción</span>
+            <span class="block text-3xl font-black text-[#FF5500] mt-1">Charla {{ asignacion.numero_charla }} &middot; Silla {{ asignacion.numero_silla }}</span>
+            <span class="block text-xs text-slate-300 mt-1">{% if config.fecha_citacion %}{{ config.fecha_citacion }}{% else %}{{ asignacion.fecha|date:"d/m/Y" }}{% endif %}{% if asignacion.hora %} &middot; {{ asignacion.hora }} hrs{% elif config.hora_citacion %} &middot; {{ config.hora_citacion }}{% endif %}</span>
+            {% if asignacion.candidato.email %}<span class="block text-[11px] text-slate-400 mt-2">Te enviaremos este detalle a {{ asignacion.candidato.email }}.</span>{% endif %}
+        </div>
+        {% endif %}
+
+        {% if not es_rechazo %}
+        <!-- Recordatorio de Candado para Casillero -->
+        <div class="bg-amber-50/90 border border-amber-200/90 rounded-2xl p-4 sm:p-5 mb-6 text-left shadow-sm">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="fa-solid fa-lock text-base"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 class="text-xs font-bold text-amber-950 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                        Recordatorio Importante: Traer Candado
+                    </h3>
+                    <p class="text-xs sm:text-sm text-amber-900 leading-relaxed font-medium">
+                        Para el día de tu ingreso e inducción, recuerda traer tu propio <strong>candado</strong> (con llave o combinación) para asegurar tu <strong>casillero personal</strong> en los vestidores.
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if mensaje_citacion %}
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-5 mb-6 text-left">
+            <h3 class="text-sky-950 font-bold mb-1.5 flex items-center gap-2 text-xs uppercase tracking-wider">
+                <i class="fa-solid fa-calendar-check text-sky-600"></i> Recordatorio de Citación
+            </h3>
+            <p class="text-sky-900 text-sm whitespace-pre-line leading-relaxed">{{ mensaje_citacion }}</p>
+        </div>
+        {% else %}
+        {% if not es_confirmacion_citacion and not asignacion and not es_rechazo %}
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-6 text-xs text-slate-600 text-left flex items-start gap-2.5">
+            <i class="fa-solid fa-circle-info text-sky-600 mt-0.5 text-sm shrink-0"></i>
+            <span>Tu perfil ha quedado registrado en nuestra base de talentos. Si cumples con los requisitos de las vacantes activas, el equipo de selección se comunicará contigo vía WhatsApp o telefónicamente.</span>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        {% if es_confirmacion_citacion and config and config.archivo_recorrido %}
+        <div class="mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+            <p class="text-xs uppercase font-bold text-slate-500 mb-3 tracking-wider">Documento / Mapa de la Citación</p>
+            {% if config.archivo_recorrido.url|slice:"-4:" == ".pdf" or config.archivo_recorrido.url|slice:"-4:" == ".PDF" %}
+            <a href="{{ config.archivo_recorrido.url }}" target="_blank" download class="inline-flex items-center justify-center w-full px-5 py-3 border border-red-600 rounded-xl text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 transition shadow-sm gap-2">
+                <i class="fa-solid fa-file-pdf text-red-600"></i> Descargar Documento / Recorrido (PDF)
+            </a>
+            {% else %}
+            <img src="{{ config.archivo_recorrido.url }}" alt="Mapa del recorrido" class="max-w-full h-auto rounded-xl shadow-sm border border-slate-200 mx-auto">
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <p class="text-[11px] text-slate-400 font-medium">Puedes cerrar esta ventana de forma segura.</p>
+    </div>
+
+    <script>
+        // Rotación suave si hay múltiples imágenes en Eje Z
+        (function() {
+            const slides = document.querySelectorAll('.portal-bg-slide');
+            if (slides.length > 1) {
+                let currentIndex = 0;
+                setInterval(function() {
+                    slides[currentIndex].classList.remove('opacity-100', 'scale-100');
+                    slides[currentIndex].classList.add('opacity-0', 'scale-105');
+                    currentIndex = (currentIndex + 1) % slides.length;
+                    slides[currentIndex].classList.remove('opacity-0', 'scale-105');
+                    slides[currentIndex].classList.add('opacity-100', 'scale-100');
+                }, 8000);
+            }
+        })();
+    </script>
+</body>
+</html>

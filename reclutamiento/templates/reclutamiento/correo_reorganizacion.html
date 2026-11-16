@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{% if cambio_fecha %}Reprogramación de Citación{% elif cambio_hora %}Cambio de Horario de Citación{% else %}Actualización de Citación{% endif %} - Aurora Australis</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #F8FAFC; color: #333333;">
+    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed;">
+        <tr>
+            <td align="center" style="padding: 40px 0;">
+                <table border="0" cellpadding="0" cellspacing="0" width="600" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #E2E8F0;">
+                    <!-- Encabezado -->
+                    <tr>
+                        <td style="background-color: #001E3D; padding: 28px 32px; text-align: center;">
+                            <span style="display: inline-block; color: #FF5500; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;">Aurora Australis</span>
+                            <h1 style="color: #ffffff; margin: 8px 0 0 0; font-size: 22px; font-weight: 600;">
+                                {% if cambio_fecha %}
+                                Reprogramación de citación
+                                {% elif cambio_hora %}
+                                Cambio de horario de citación
+                                {% else %}
+                                Puesto de inducción actualizado
+                                {% endif %}
+                            </h1>
+                        </td>
+                    </tr>
+                    <!-- Cuerpo -->
+                    <tr>
+                        <td style="padding: 32px;">
+                            <p style="font-size: 16px; line-height: 1.6; color: #1E293B; margin-top: 0;">Hola {{ nombre }},</p>
+
+                            {% if cambio_fecha %}
+                            <p style="font-size: 15px; line-height: 1.6; color: #475569; margin-bottom: 16px;">
+                                Te informamos que la fecha de tu citación para la inducción ha sido <strong>reprogramada</strong>.
+                            </p>
+
+                            <!-- Banner de Cambio de Fecha -->
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FFF7ED; border-left: 4px solid #FF5500; border-radius: 8px; margin: 0 0 24px 0;">
+                                <tr>
+                                    <td style="padding: 16px 20px;">
+                                        <span style="display: block; color: #C2410C; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;">Aviso Importante &middot; Nueva Fecha de Ingreso</span>
+                                        <p style="margin: 6px 0 0 0; font-size: 15px; color: #9A3412; line-height: 1.5;">
+                                            {% if fecha_anterior_formateada %}
+                                            Tu citación anterior programada para el <strong>{{ fecha_anterior_formateada }}</strong> ha sido trasladada al <strong>{{ fecha_nueva_formateada }}</strong>.
+                                            {% else %}
+                                            Tu nueva fecha de citación es el <strong>{{ fecha_nueva_formateada }}</strong>.
+                                            {% endif %}
+                                        </p>
+                                        {% if cambio_hora and hora_anterior %}
+                                        <p style="margin: 8px 0 0 0; font-size: 13px; color: #9A3412; line-height: 1.4;">
+                                            <strong>Cambio de horario:</strong> Anteriormente a las {{ hora_anterior }} hrs, ahora debes presentarte a las <strong>{{ asignacion.hora }} hrs</strong>.
+                                        </p>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                            {% elif cambio_hora %}
+                            <p style="font-size: 15px; line-height: 1.6; color: #475569; margin-bottom: 16px;">
+                                Te informamos que el horario de tu citación para la inducción ha sido <strong>modificado</strong>.
+                            </p>
+
+                            <!-- Banner de Cambio de Horario -->
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #F0FDF4; border-left: 4px solid #10B981; border-radius: 8px; margin: 0 0 24px 0;">
+                                <tr>
+                                    <td style="padding: 16px 20px;">
+                                        <span style="display: block; color: #15803D; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;">Aviso &middot; Nuevo Horario</span>
+                                        <p style="margin: 6px 0 0 0; font-size: 15px; color: #166534; line-height: 1.5;">
+                                            Tu horario anterior a las <strong>{{ hora_anterior }} hrs</strong> fue trasladado a las <strong>{{ asignacion.hora }} hrs</strong>.
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+                            {% else %}
+                            <p style="font-size: 15px; line-height: 1.6; color: #475569;">
+                                Te informamos que <strong>tu puesto ha sido actualizado</strong>. A continuación te detallamos la ubicación asignada para tu charla de inducción:
+                            </p>
+                            {% endif %}
+
+                            <!-- Charla y silla asignada -->
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin: 20px 0 24px 0;">
+                                <tr>
+                                    <td align="center" style="background-color: #001E3D; border-radius: 12px; padding: 22px;">
+                                        <span style="display: block; color: #94A3B8; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;">Tu puesto asignado</span>
+                                        <span style="display: block; color: #FF5500; font-size: 30px; font-weight: 800; margin-top: 6px;">Charla {{ asignacion.numero_charla }} &middot; Silla {{ asignacion.numero_silla }}</span>
+                                        {% if cambio_puesto and puesto_anterior_texto %}
+                                        <span style="display: block; color: #CBD5E1; font-size: 12px; margin-top: 6px;">(Puesto anterior: {{ puesto_anterior_texto }})</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Datos de la citación -->
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="font-size: 14px; color: #334155; border-collapse: collapse;">
+                                <tr>
+                                    <td style="padding: 10px 0; color: #64748B; width: 110px; border-bottom: 1px solid #F1F5F9;">Fecha</td>
+                                    <td style="padding: 10px 0; font-weight: 600; border-bottom: 1px solid #F1F5F9;">
+                                        <span style="color: #001E3D; font-size: 15px;">{{ fecha_nueva_formateada }}</span>
+                                        {% if cambio_fecha and fecha_anterior_formateada %}
+                                        <span style="display: block; font-size: 12px; color: #DC2626; font-weight: 600; margin-top: 2px;">
+                                            (Reprogramada &middot; Fecha anterior: {{ fecha_anterior_formateada }})
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px 0; color: #64748B; border-bottom: 1px solid #F1F5F9;">Hora</td>
+                                    <td style="padding: 10px 0; font-weight: 600; border-bottom: 1px solid #F1F5F9;">
+                                        {% if asignacion.hora %}{{ asignacion.hora }} hrs{% elif config.hora_citacion %}{{ config.hora_citacion }}{% else %}-{% endif %}
+                                        {% if cambio_hora and hora_anterior %}
+                                        <span style="display: block; font-size: 12px; color: #DC2626; font-weight: 600; margin-top: 2px;">
+                                            (Antes: {{ hora_anterior }} hrs)
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% if config.lugar_citacion %}
+                                <tr>
+                                    <td style="padding: 10px 0; color: #64748B; border-bottom: 1px solid #F1F5F9;">Lugar</td>
+                                    <td style="padding: 10px 0; font-weight: 600; border-bottom: 1px solid #F1F5F9;">{{ config.lugar_citacion }}</td>
+                                </tr>
+                                {% endif %}
+                                {% if solicitud %}
+                                <tr>
+                                    <td style="padding: 10px 0; color: #64748B;">Cargo</td>
+                                    <td style="padding: 10px 0; font-weight: 600;">{{ solicitud.cargo }}{% if solicitud.seccion %} ({{ solicitud.seccion }}){% endif %}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+
+                            <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 26px 0 20px 0;">
+                            <p style="font-size: 14px; color: #475569; margin: 0; line-height: 1.5;">
+                                {% if cambio_fecha %}
+                                <strong>Por favor ten muy en cuenta esta nueva fecha para tu presentación.</strong> Al presentarte en el lugar de inducción, indica este número de Charla y Silla.
+                                {% else %}
+                                Al presentarte a la inducción, por favor indica este nuevo número de charla y silla.
+                                {% endif %}
+                            </p>
+                        </td>
+                    </tr>
+                    <!-- Pie -->
+                    <tr>
+                        <td style="background-color: #F1F5F9; padding: 20px 32px; text-align: center; font-size: 12px; color: #64748B;">
+                            Aurora Australis &middot; Reclutamiento &middot; {{ anio }}<br>
+                            Este correo se envió automáticamente para notificarte la actualización de tu asignación.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

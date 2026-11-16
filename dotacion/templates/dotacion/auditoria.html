@@ -1,0 +1,1674 @@
+{% extends 'core/base.html' %}
+{% load static auth_extras %}
+
+{% block title %}{% if modo_vista == 'PERMISOS' %}Permisos de Usuario | Aurora HR{% else %}Auditoría (SU) | Aurora HR{% endif %}{% endblock %}
+{% block header_title %}{% if modo_vista == 'PERMISOS' %}Gestión de Usuarios y Permisos Granulares{% else %}Dashboard de Auditoría General (Superusuario){% endif %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Banner informativo -->
+    {% if modo_vista == 'PERMISOS' %}
+    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex items-start gap-4 text-indigo-900 shadow-sm">
+        <div class="p-2 bg-indigo-100 rounded-lg text-indigo-700">
+            <i class="fa-solid fa-user-shield text-xl"></i>
+        </div>
+        <div class="flex-1 text-sm">
+            <p class="font-bold text-indigo-950">Administración de Permisos y Roles de Usuario</p>
+            <p class="text-indigo-800 mt-0.5">
+                Configura roles, grupos y permisos granulares por módulo para los colaboradores del sistema con trazabilidad completa de cambios.
+            </p>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-4 text-amber-900 shadow-sm">
+        <div class="p-2 bg-amber-100 rounded-lg text-amber-700">
+            <i class="fa-solid fa-shield-halved text-xl"></i>
+        </div>
+        <div class="flex-1 text-sm">
+            <p class="font-bold text-amber-950">Acceso Restringido a Superusuario (SU) & Auto-limpieza (60 Días)</p>
+            <p class="text-amber-800 mt-0.5">
+                Esta sección registra el <strong>100% de movimientos</strong> del sistema (visualizaciones, creaciones, ediciones, eliminaciones y exportaciones). Los registros mayores a <strong>2 meses (60 días)</strong> son purgados automáticamente.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if modo_vista != 'PERMISOS' %}
+    {% if request.user.is_superuser or request.user|tiene_permiso:"auditoria.cerrar_sesiones" %}
+    <!-- Boton de panico para sesiones -->
+    <div class="flex justify-end">
+        <form action="{% url 'cerrar_todas_las_sesiones' %}" method="post" id="formCerrarSesiones">
+            {% csrf_token %}
+            <button type="button" onclick="confirmarCierreSesiones()" class="brand-btn brand-btn-primary bg-red-600 hover:bg-red-700 border-red-700 text-white shadow-md shadow-red-600/20 px-5">
+                <i class="fa-solid fa-power-off mr-2"></i> Botar Todas las Conexiones
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Metricas de Actividad (Ultimas 24 Horas) -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="brand-panel rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Conexiones Exitosas (24h)</p>
+                <p class="text-3xl font-black text-[var(--aurora-sky)] mt-1">{{ logins_24h }}</p>
+            </div>
+            <div class="h-12 w-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-user-check"></i>
+            </div>
+        </div>
+
+        <div class="brand-panel rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Movimientos / Visitas (24h)</p>
+                <p class="text-3xl font-black text-indigo-600 mt-1">{{ navigation_24h }}</p>
+            </div>
+            <div class="h-12 w-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-compass"></i>
+            </div>
+        </div>
+
+        <div class="brand-panel rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Modificaciones BD (24h)</p>
+                <p class="text-3xl font-black text-emerald-600 mt-1">{{ activity_24h }}</p>
+            </div>
+            <div class="h-12 w-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-pen-to-square"></i>
+            </div>
+        </div>
+
+        <div class="brand-panel rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Intentos Fallidos (24h)</p>
+                <p class="text-3xl font-black text-rose-600 mt-1">{{ failed_logins_24h }}</p>
+            </div>
+            <div class="h-12 w-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario de Filtros de Auditoria -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <form method="get" action="{% url 'configuracion_auditoria' %}" class="space-y-4">
+            <input type="hidden" name="tipo_log" value="{{ tipo_log_seleccionado }}" id="inputTipoLog">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+                <!-- Filtro por RUT -->
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase block mb-1">Buscar por RUT</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-id-card absolute left-3 top-3 text-slate-400 text-sm"></i>
+                        <input type="text" name="q_rut" value="{{ q_rut }}" placeholder="Ej: 12.345.678-9"
+                            class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Filtro por Nombre -->
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase block mb-1">Buscar por Nombre</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3 top-3 text-slate-400 text-sm"></i>
+                        <input type="text" name="q_nombre" value="{{ q_nombre }}" placeholder="Ej: Juan Pérez"
+                            class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Filtro por Modulo -->
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase block mb-1">Módulo</label>
+                    <select name="modulo" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                        <option value="">Todos los módulos</option>
+                        {% for mod in modulos_disponibles %}
+                            <option value="{{ mod }}" {% if modulo_seleccionado == mod %}selected{% endif %}>{{ mod }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filtro por Tipo de Acción -->
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase block mb-1">Tipo Acción</label>
+                    <select name="q_action" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                        <option value="">Todas las acciones</option>
+                        {% for code, label in acciones_disponibles %}
+                            <option value="{{ code }}" {% if q_action == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Fecha Inicio -->
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase block mb-1">Fecha Desde</label>
+                    <input type="date" name="fecha_inicio" value="{{ fecha_inicio }}"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+
+                <!-- Fecha Fin -->
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase block mb-1">Fecha Hasta</label>
+                    <input type="date" name="fecha_fin" value="{{ fecha_fin }}"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-100 pt-3">
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold hover:bg-slate-800 transition flex items-center gap-2">
+                        <i class="fa-solid fa-filter"></i> Aplicar Filtros
+                    </button>
+                    <a href="{% url 'configuracion_auditoria' %}" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-200 transition">
+                        Limpiar Filtros
+                    </a>
+                </div>
+                <span class="text-xs text-slate-500">
+                    {% if q_rut or q_nombre or modulo_seleccionado or q_action or fecha_inicio or fecha_fin %}
+                        <i class="fa-solid fa-circle-info text-blue-500"></i> Filtros activos aplicados
+                    {% endif %}
+                </span>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Pestañas de Navegacion por Tipo de Auditoria -->
+    {% if modo_vista != 'PERMISOS' %}
+    <div class="border-b border-slate-200 flex gap-2">
+        <button onclick="cambiarPestana('NAVEGACION')" id="tabNAVEGACION"
+            class="tab-btn px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 {% if tipo_log_seleccionado == 'NAVEGACION' or tipo_log_seleccionado == 'TODOS' %}border-[#FF5500] text-[#001E3D]{% else %}border-transparent text-slate-500 hover:text-slate-700{% endif %}">
+            <i class="fa-solid fa-compass"></i> Movimientos y Visitas
+            <span class="ml-1 rounded-full bg-orange-50 text-[#FF5500] border border-orange-200 px-2 py-0.5 text-xs font-bold">{{ page_logs.paginator.count }}</span>
+        </button>
+
+        <button onclick="cambiarPestana('LOGIN')" id="tabLOGIN"
+            class="tab-btn px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 {% if tipo_log_seleccionado == 'LOGIN' %}border-[#FF5500] text-[#001E3D]{% else %}border-transparent text-slate-500 hover:text-slate-700{% endif %}">
+            <i class="fa-solid fa-users"></i> Conexiones e Inicios de Sesión
+            <span class="ml-1 rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-xs font-semibold">{{ login_logs.paginator.count }}</span>
+        </button>
+
+        <button onclick="cambiarPestana('ACTIVIDAD')" id="tabACTIVIDAD"
+            class="tab-btn px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 {% if tipo_log_seleccionado == 'ACTIVIDAD' %}border-[#FF5500] text-[#001E3D]{% else %}border-transparent text-slate-500 hover:text-slate-700{% endif %}">
+            <i class="fa-solid fa-database"></i> Modificaciones Base de Datos
+            <span class="ml-1 rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-xs font-semibold">{{ activity_logs.paginator.count }}</span>
+        </button>
+    </div>
+    {% endif %}
+
+    {% if modo_vista != 'PERMISOS' %}
+    <!-- Pestaña 1: Navegación, Visitas y Exportaciones -->
+    <div id="secNAVEGACION" class="tab-content {% if tipo_log_seleccionado != 'NAVEGACION' and tipo_log_seleccionado != 'TODOS' %}hidden{% endif %}">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-600">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                        <tr>
+                            <th class="px-6 py-4 font-semibold">Nombre Completo</th>
+                            <th class="px-6 py-4 font-semibold">RUT</th>
+                            <th class="px-6 py-4 font-semibold">Acción / Movimiento</th>
+                            <th class="px-6 py-4 font-semibold">Módulo</th>
+                            <th class="px-6 py-4 font-semibold">Página / Sección Visitada</th>
+                            <th class="px-6 py-4 font-semibold">Método / IP</th>
+                            <th class="px-6 py-4 font-semibold text-right">Fecha y Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for log in page_logs %}
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="px-6 py-4 font-bold text-slate-900">
+                                {% if log.user_nombre %}{{ log.user_nombre }}{% elif log.user %}{{ log.user.get_full_name|default:log.user.username }}{% else %}Anónimo / No Autenticado{% endif %}
+                            </td>
+                            <td class="px-6 py-4 font-mono text-xs text-slate-700">
+                                {{ log.user_rut|default:"-" }}
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if log.action_type == 'EXPORTACION' %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 border border-amber-200">
+                                        <i class="fa-solid fa-file-export"></i> Exportación
+                                    </span>
+                                {% elif log.action_type == 'CREACION' %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
+                                        <i class="fa-solid fa-plus"></i> Creación
+                                    </span>
+                                {% elif log.action_type == 'MODIFICACION' %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-800 border border-blue-200">
+                                        <i class="fa-solid fa-pen"></i> Edición
+                                    </span>
+                                {% elif log.action_type == 'ELIMINACION' %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-800 border border-rose-200">
+                                        <i class="fa-solid fa-trash"></i> Eliminación
+                                    </span>
+                                {% elif log.action_type == 'AUTENTICACION' %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-purple-50 px-2.5 py-1 text-xs font-bold text-purple-800 border border-purple-200">
+                                        <i class="fa-solid fa-key"></i> Autenticación
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 border border-slate-200">
+                                        <i class="fa-solid fa-eye"></i> Visualización
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="inline-flex items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 border border-indigo-200">
+                                    {{ log.module }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 max-w-xs">
+                                <p class="font-bold text-xs text-slate-800">{{ log.page_name|default:log.path }}</p>
+                                <p class="font-mono text-[11px] text-slate-400 truncate" title="{{ log.path }}">{{ log.path }}</p>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-0.5 text-[10px] font-bold rounded {% if log.method == 'POST' %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-700{% endif %}">
+                                    {{ log.method }}
+                                </span>
+                                <span class="block font-mono text-[11px] text-slate-400 mt-0.5">{{ log.ip_address|default:"-" }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-right whitespace-nowrap text-xs text-slate-500">
+                                {{ log.timestamp|date:"d/m/Y H:i:s" }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-slate-400">
+                                <i class="fa-solid fa-compass text-3xl mb-2 block text-slate-300"></i>
+                                No se encontraron movimientos con los filtros seleccionados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginador Navegación -->
+            {% if page_logs.has_other_pages %}
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                <span>Página <strong>{{ page_logs.number }}</strong> de <strong>{{ page_logs.paginator.num_pages }}</strong></span>
+                <div class="flex gap-2">
+                    {% if page_logs.has_previous %}
+                        <a href="?page={{ page_logs.previous_page_number }}&q_rut={{ q_rut }}&q_nombre={{ q_nombre }}&modulo={{ modulo_seleccionado }}&q_action={{ q_action }}&tipo_log=NAVEGACION&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}"
+                           class="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 transition font-semibold">Anterior</a>
+                    {% endif %}
+                    {% if page_logs.has_next %}
+                        <a href="?page={{ page_logs.next_page_number }}&q_rut={{ q_rut }}&q_nombre={{ q_nombre }}&modulo={{ modulo_seleccionado }}&q_action={{ q_action }}&tipo_log=NAVEGACION&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}"
+                           class="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 transition font-semibold">Siguiente</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Pestaña 2: Conexiones y Logins -->
+    <div id="secLOGIN" class="tab-content {% if tipo_log_seleccionado != 'LOGIN' %}hidden{% endif %}">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-600">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                        <tr>
+                            <th class="px-6 py-4 font-semibold">Nombre Completo</th>
+                            <th class="px-6 py-4 font-semibold">RUT</th>
+                            <th class="px-6 py-4 font-semibold">Usuario Intentado</th>
+                            <th class="px-6 py-4 font-semibold">Estado Conexión</th>
+                            <th class="px-6 py-4 font-semibold">Dirección IP</th>
+                            <th class="px-6 py-4 font-semibold text-right">Fecha y Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for log in login_logs %}
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="px-6 py-4 font-bold text-slate-900">
+                                {% if log.user_nombre %}{{ log.user_nombre }}{% elif log.user %}{{ log.user.get_full_name|default:log.username_attempted }}{% else %}{{ log.username_attempted }}{% endif %}
+                            </td>
+                            <td class="px-6 py-4 font-mono text-xs text-slate-700">
+                                {{ log.user_rut|default:"-" }}
+                            </td>
+                            <td class="px-6 py-4 text-xs font-mono text-slate-600">
+                                {{ log.username_attempted }}
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if log.is_success %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 border border-green-200">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span> Conexión Exitosa
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 border border-red-200">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span> Intento Fallido
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 font-mono text-xs text-slate-500">{{ log.ip_address|default:"-" }}</td>
+                            <td class="px-6 py-4 text-right whitespace-nowrap text-xs text-slate-500">
+                                {{ log.timestamp|date:"d/m/Y H:i:s" }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="px-6 py-12 text-center text-slate-400">
+                                <i class="fa-solid fa-users text-3xl mb-2 block text-slate-300"></i>
+                                No se encontraron registros de login con los filtros seleccionados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginador Logins -->
+            {% if login_logs.has_other_pages %}
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                <span>Página <strong>{{ login_logs.number }}</strong> de <strong>{{ login_logs.paginator.num_pages }}</strong></span>
+                <div class="flex gap-2">
+                    {% if login_logs.has_previous %}
+                        <a href="?page={{ login_logs.previous_page_number }}&q_rut={{ q_rut }}&q_nombre={{ q_nombre }}&modulo={{ modulo_seleccionado }}&q_action={{ q_action }}&tipo_log=LOGIN&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}"
+                           class="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 transition font-semibold">Anterior</a>
+                    {% endif %}
+                    {% if login_logs.has_next %}
+                        <a href="?page={{ login_logs.next_page_number }}&q_rut={{ q_rut }}&q_nombre={{ q_nombre }}&modulo={{ modulo_seleccionado }}&q_action={{ q_action }}&tipo_log=LOGIN&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}"
+                           class="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 transition font-semibold">Siguiente</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Pestaña 3: Modificaciones de Base de Datos -->
+    <div id="secACTIVIDAD" class="tab-content {% if tipo_log_seleccionado != 'ACTIVIDAD' %}hidden{% endif %}">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-600">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                        <tr>
+                            <th class="px-6 py-4 font-semibold">Nombre Completo</th>
+                            <th class="px-6 py-4 font-semibold">RUT</th>
+                            <th class="px-6 py-4 font-semibold">Acción Realizada</th>
+                            <th class="px-6 py-4 font-semibold">Modelo Afectado</th>
+                            <th class="px-6 py-4 font-semibold">Objeto / Registro</th>
+                            <th class="px-6 py-4 font-semibold text-right">Fecha y Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for log in activity_logs %}
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="px-6 py-4 font-bold text-slate-900">
+                                {% if log.user_nombre %}{{ log.user_nombre }}{% elif log.user %}{{ log.user.get_full_name|default:log.user.username }}{% else %}Sistema{% endif %}
+                            </td>
+                            <td class="px-6 py-4 font-mono text-xs text-slate-700">
+                                {{ log.user_rut|default:"-" }}
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if log.action == 'CREATE' %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
+                                        <i class="fa-solid fa-plus text-xs"></i> Creación
+                                    </span>
+                                {% elif log.action == 'UPDATE' %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200">
+                                        <i class="fa-solid fa-pen text-xs"></i> Modificación
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 border border-rose-200">
+                                        <i class="fa-solid fa-trash text-xs"></i> Eliminación
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 font-semibold text-slate-800">
+                                {{ log.model_name }}
+                            </td>
+                            <td class="px-6 py-4 text-xs font-mono text-slate-600 max-w-xs truncate" title="{{ log.object_repr }}">
+                                {{ log.object_repr }}
+                            </td>
+                            <td class="px-6 py-4 text-right whitespace-nowrap text-xs text-slate-500">
+                                {{ log.timestamp|date:"d/m/Y H:i:s" }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="px-6 py-12 text-center text-slate-400">
+                                <i class="fa-solid fa-database text-3xl mb-2 block text-slate-300"></i>
+                                No se encontraron modificaciones con los filtros seleccionados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginador Modificaciones -->
+            {% if activity_logs.has_other_pages %}
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                <span>Página <strong>{{ activity_logs.number }}</strong> de <strong>{{ activity_logs.paginator.num_pages }}</strong></span>
+                <div class="flex gap-2">
+                    {% if activity_logs.has_previous %}
+                        <a href="?page={{ activity_logs.previous_page_number }}&q_rut={{ q_rut }}&q_nombre={{ q_nombre }}&modulo={{ modulo_seleccionado }}&q_action={{ q_action }}&tipo_log=ACTIVIDAD&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}"
+                           class="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 transition font-semibold">Anterior</a>
+                    {% endif %}
+                    {% if activity_logs.has_next %}
+                        <a href="?page={{ activity_logs.next_page_number }}&q_rut={{ q_rut }}&q_nombre={{ q_nombre }}&modulo={{ modulo_seleccionado }}&q_action={{ q_action }}&tipo_log=ACTIVIDAD&fecha_inicio={{ fecha_inicio }}&fecha_fin={{ fecha_fin }}"
+                           class="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 transition font-semibold">Siguiente</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if modo_vista == 'PERMISOS' and request.user.is_superuser or modo_vista == 'PERMISOS' and request.user|tiene_permiso:"configuracion.administrar_permisos" or modo_vista == 'PERMISOS' and request.user|tiene_permiso:"auditoria.administrar_permisos" %}
+    <!-- Gestión de Permisos de Usuarios (Granular) -->
+    <div id="secPERMISOS" class="tab-content space-y-5">
+
+        <!-- Encabezado de Sección con Botón de Creación Rápida -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-xl bg-[#001E3D] text-[#FF5500] flex items-center justify-center text-xl shadow-inner font-bold border border-slate-700">
+                    <i class="fa-solid fa-users-gear"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#FF5500]"></span>
+                        <h2 class="text-lg font-black text-[#001E3D] tracking-tight uppercase">Matriz de Permisos y Cuentas de Acceso</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Administra privilegios granulares, roles institucionales y crea nuevos usuarios con acceso instantáneo.</p>
+                </div>
+            </div>
+            <button type="button" onclick="abrirModalCrearUsuario()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#FF5500] hover:bg-[#e04b00] text-white rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition cursor-pointer self-start sm:self-auto">
+                <i class="fa-solid fa-user-plus text-sm"></i>
+                <span>+ Crear Nuevo Usuario</span>
+            </button>
+        </div>
+
+        <!-- Métricas Rápidas de Permisos y Cuentas -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Cuentas Registradas</p>
+                    <p class="text-2xl font-black text-slate-900 mt-0.5">{{ total_usuarios }}</p>
+                    <p class="text-xs text-slate-500 mt-1">Usuarios en la plataforma</p>
+                </div>
+                <div class="h-11 w-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Modo Granular</p>
+                    <p class="text-2xl font-black text-indigo-600 mt-0.5">{{ total_personalizados }}</p>
+                    <p class="text-xs text-slate-500 mt-1">Con permisos específicos</p>
+                </div>
+                <div class="h-11 w-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-user-gear"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Superusuarios</p>
+                    <p class="text-2xl font-black text-amber-600 mt-0.5">{{ total_superusuarios }}</p>
+                    <p class="text-xs text-slate-500 mt-1">Acceso irrestricto al sistema</p>
+                </div>
+                <div class="h-11 w-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtros de Usuarios -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+            <form method="get" action="{% url 'configuracion_permisos' %}" class="flex flex-col md:flex-row gap-3 items-center justify-between">
+                <input type="hidden" name="tipo_log" value="PERMISOS">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full md:w-auto flex-1">
+                    <!-- Buscar por RUT -->
+                    <div class="relative">
+                        <i class="fa-solid fa-id-card absolute left-3 top-3 text-slate-400 text-xs"></i>
+                        <input type="text" name="q_usuario_rut" value="{{ q_usuario_rut }}" placeholder="Ej: 12.345.678-9" data-rut-input="true"
+                            class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+
+                    <!-- Buscar por Nombre / Usuario -->
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3 top-3 text-slate-400 text-xs"></i>
+                        <input type="text" name="q_usuario_nombre" value="{{ q_usuario_nombre }}" placeholder="Ej: Juan Pérez o jperez..."
+                            class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+
+                    <!-- Filtro por Rol / Grupo -->
+                    <div>
+                        <select name="filtro_rol" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                            <option value="">Todos los roles y grupos</option>
+                            <option value="__SUPERUSUARIO__" {% if filtro_rol == '__SUPERUSUARIO__' %}selected{% endif %}>Superusuarios (SU)</option>
+                            {% for grupo in grupos_disponibles %}
+                                <option value="{{ grupo }}" {% if filtro_rol == grupo %}selected{% endif %}>{{ grupo }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Filtro por Modo de Permisos -->
+                    <div>
+                        <select name="filtro_modo" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                            <option value="">Todos los modos</option>
+                            <option value="ESTANDAR" {% if filtro_modo == 'ESTANDAR' %}selected{% endif %}>Modo Rol Estándar</option>
+                            <option value="PERSONALIZADO" {% if filtro_modo == 'PERSONALIZADO' %}selected{% endif %}>Modo Personalizado (Granular)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-filter"></i> Filtrar
+                    </button>
+                    <a href="{% url 'configuracion_permisos' %}" class="px-3 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-200 transition">
+                        Limpiar
+                    </a>
+                    <button type="button" onclick="abrirModalCrearUsuario()" class="px-4 py-2 bg-[#FF5500] hover:bg-[#e04b00] text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-user-plus"></i> Crear Usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabla de Usuarios y Permisos -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-600">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                        <tr>
+                            <th class="w-12 px-4 py-3.5 text-center">
+                                <input type="checkbox" id="checkTodosUsuarios" onchange="toggleSeleccionarTodosUsuarios(this)"
+                                       class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                            </th>
+                            <th class="px-5 py-3.5 font-bold">Colaborador / Usuario</th>
+                            <th class="px-5 py-3.5 font-bold">Rol / Grupos Asignados</th>
+                            <th class="px-5 py-3.5 font-bold">Modo de Permiso</th>
+                            <th class="px-5 py-3.5 font-bold">Permisos Activos</th>
+                            <th class="px-5 py-3.5 font-bold text-right">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100" id="tablaUsuariosCuerpo">
+                        {% for item in lista_usuarios %}
+                        <tr class="hover:bg-slate-50/80 transition cursor-pointer fila-usuario" id="filaUser_{{ item.user.id }}" onclick="toggleFilaUsuario(event, '{{ item.user.id }}')">
+                            <!-- Checkbox Selección -->
+                            <td class="px-4 py-3 text-center" onclick="event.stopPropagation()">
+                                <input type="checkbox" class="check-usuario w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                       value="{{ item.user.id }}"
+                                       data-username="{{ item.user.username }}"
+                                       data-nombre="{{ item.nombre_completo }}"
+                                       data-modo="{% if item.es_personalizado %}PERSONALIZADO{% else %}ESTANDAR{% endif %}"
+                                       onchange="actualizarBarraFlotanteUsuarios()">
+                            </td>
+
+                            <!-- Identificador con Avatar Circular -->
+                            <td class="px-5 py-3">
+                                <div class="flex items-center gap-3">
+                                    {% if item.foto_url %}
+                                        <img src="{{ item.foto_url }}" alt="{{ item.nombre_completo }}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shadow-sm shrink-0">
+                                    {% else %}
+                                        <div class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center border border-slate-200 shadow-sm shrink-0">
+                                            {{ item.user|user_initials }}
+                                        </div>
+                                    {% endif %}
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-slate-900 text-sm truncate">{{ item.nombre_completo }}</p>
+                                        <div class="flex items-center gap-2 text-xs text-slate-500">
+                                            <span class="font-mono">{{ item.rut_identificador }}</span>
+                                            {% if item.user.username != item.rut_identificador %}
+                                                <span>• {{ item.user.username }}</span>
+                                            {% endif %}
+                                            {% if item.cargo %}
+                                                <span class="text-slate-400">| {{ item.cargo }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Rol / Grupos -->
+                            <td class="px-5 py-3">
+                                <div class="flex flex-wrap gap-1.5 max-w-xs">
+                                    {% if item.user.is_superuser %}
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900 border border-amber-300">
+                                            <i class="fa-solid fa-crown text-[10px]"></i> Superusuario (SU)
+                                        </span>
+                                    {% endif %}
+                                    {% for g in item.grupos %}
+                                        <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 border border-slate-200">
+                                            {{ g }}
+                                        </span>
+                                    {% empty %}
+                                        {% if not item.user.is_superuser %}
+                                            <span class="text-xs text-slate-400 italic">Sin roles asignados</span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </td>
+
+                            <!-- Modo de Permiso -->
+                            <td class="px-5 py-3">
+                                {% if item.es_personalizado %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 border border-amber-200">
+                                        <i class="fa-solid fa-sliders text-[11px]"></i> Personalizado
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 border border-slate-200">
+                                        <i class="fa-solid fa-layer-group text-[11px]"></i> Rol Estándar
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Permisos Activos con Barra de Progreso -->
+                            <td class="px-5 py-3">
+                                <div class="w-36">
+                                    <div class="flex justify-between items-center text-xs mb-1">
+                                        <span class="font-bold {% if item.permisos_activos_cnt == item.total_catalogo %}text-emerald-700{% elif item.permisos_activos_cnt > 0 %}text-[#001E3D]{% else %}text-slate-400{% endif %}">
+                                            {{ item.permisos_activos_cnt }} / {{ item.total_catalogo }}
+                                        </span>
+                                        <span class="text-[10px] text-slate-400 font-semibold">{{ item.porcentaje_permisos }}%</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                        <div class="h-1.5 rounded-full {% if item.permisos_activos_cnt == item.total_catalogo %}bg-emerald-500{% elif item.permisos_activos_cnt > 0 %}bg-[#001E3D]{% else %}bg-slate-300{% endif %}"
+                                             style="width: {{ item.porcentaje_permisos }}%"></div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Estado / Último Acceso -->
+                            <td class="px-5 py-3 text-right whitespace-nowrap text-xs">
+                                {% if item.user.is_active %}
+                                    <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                                        <i class="fa-solid fa-circle text-[7px] text-emerald-500"></i> Activo
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 text-rose-600 font-semibold">
+                                        <i class="fa-solid fa-circle text-[7px] text-rose-500"></i> Inactivo
+                                    </span>
+                                {% endif %}
+                                <p class="text-[11px] text-slate-400 mt-0.5">
+                                    {% if item.user.last_login %}
+                                        Acceso: {{ item.user.last_login|date:"d/m/Y H:i" }}
+                                    {% else %}
+                                        Sin accesos
+                                    {% endif %}
+                                </p>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="px-6 py-12 text-center text-slate-400">
+                                <i class="fa-solid fa-user-xmark text-3xl mb-2 block text-slate-300"></i>
+                                No se encontraron usuarios con los filtros aplicados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginador de Usuarios -->
+            {% if usuarios_logs.has_other_pages %}
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                <span>Mostrando página <strong>{{ usuarios_logs.number }}</strong> de <strong>{{ usuarios_logs.paginator.num_pages }}</strong> ({{ usuarios_logs.paginator.count }} usuarios en total)</span>
+                <div class="flex gap-2">
+                    {% if usuarios_logs.has_previous %}
+                        <a href="?page_usuario={{ usuarios_logs.previous_page_number }}&q_usuario_rut={{ q_usuario_rut }}&q_usuario_nombre={{ q_usuario_nombre }}&filtro_rol={{ filtro_rol }}&filtro_modo={{ filtro_modo }}&tipo_log=PERMISOS"
+                           class="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 transition font-semibold">Anterior</a>
+                    {% endif %}
+                    {% if usuarios_logs.has_next %}
+                        <a href="?page_usuario={{ usuarios_logs.next_page_number }}&q_usuario_rut={{ q_usuario_rut }}&q_usuario_nombre={{ q_usuario_nombre }}&filtro_rol={{ filtro_rol }}&filtro_modo={{ filtro_modo }}&tipo_log=PERMISOS"
+                           class="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 transition font-semibold">Siguiente</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Barra Flotante Inferior de Acciones ("Push Abajo" para Usuarios) -->
+    <div id="barraFlotanteUsuarios" class="hidden fixed bottom-6 left-1/2 transform -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white px-6 py-3.5 rounded-2xl shadow-2xl border border-slate-800 flex items-center gap-4 transition-all duration-300 animate-bounce-subtle">
+        <div class="flex items-center gap-2 text-xs font-bold border-r border-slate-700 pr-4">
+            <span class="flex h-2 w-2 rounded-full bg-[#FF5500] animate-pulse"></span>
+            <span id="contadorUsuariosSeleccionados">0 seleccionados</span>
+        </div>
+
+        <!-- Acciones con 1 Usuario Seleccionado -->
+        <div id="accionesUsuarioIndividual" class="hidden flex items-center gap-2">
+            <button type="button" onclick="abrirModalPermisosSeleccionado()" class="px-4 py-2 bg-[#001E3D] hover:bg-[#002e5d] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-sliders text-[#FF5500]"></i> Configurar Permisos
+            </button>
+            <button type="button" onclick="ejecutarRestablecerEstandarSeleccionados()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700">
+                <i class="fa-solid fa-arrow-rotate-left"></i> Restablecer a Rol Estándar
+            </button>
+        </div>
+
+        <!-- Acciones con Múltiples Usuarios Seleccionados -->
+        <div id="accionesUsuariosMultiples" class="hidden flex items-center gap-2">
+            <select id="selectRolMasivo" class="bg-slate-800 text-white text-xs rounded-xl px-3 py-2 border border-slate-700 focus:outline-none focus:ring-1 focus:ring-[#FF5500]">
+                <option value="">Seleccionar rol a asignar...</option>
+                {% for grupo in grupos_disponibles %}
+                    <option value="{{ grupo }}">{{ grupo }}</option>
+                {% endfor %}
+            </select>
+            <button type="button" onclick="ejecutarAsignarRolMasivo()" class="px-3.5 py-2 bg-[#001E3D] hover:bg-[#002e5d] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-user-group text-[#FF5500]"></i> Asignar Rol
+            </button>
+            <button type="button" onclick="ejecutarRestablecerEstandarSeleccionados()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700">
+                <i class="fa-solid fa-arrow-rotate-left"></i> Restablecer a Estándar
+            </button>
+        </div>
+
+        <!-- Botón Limpiar Selección -->
+        <button type="button" onclick="deseleccionarTodosUsuarios()" class="text-xs text-slate-400 hover:text-white transition px-2 py-1">
+            Limpiar
+        </button>
+    </div>
+
+    <!-- Modal / Drawer de Configuración Granular de Permisos -->
+    <div id="modalConfigurarPermisos" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-6 flex flex-col max-h-[90vh]">
+            
+            <!-- Encabezado del Modal -->
+            <div class="px-6 py-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div id="modalUserAvatar" class="w-10 h-10 rounded-full bg-slate-800 text-white font-bold text-sm flex items-center justify-center border border-slate-700">
+                        ??
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-base text-white" id="modalUserNombre">Cargando...</h3>
+                            <span id="modalUserBadgeSU" class="hidden rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 text-[10px] font-bold">
+                                Superusuario
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5" id="modalUserMeta">RUT: - | Usuario: -</p>
+                    </div>
+                </div>
+                <button type="button" onclick="cerrarModalPermisos()" class="text-slate-400 hover:text-white text-lg p-1 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Cuerpo del Modal (Scrollable) -->
+            <div class="p-6 overflow-y-auto space-y-6 flex-1 bg-slate-50/50">
+                <input type="hidden" id="modalUserId" value="">
+
+                <!-- Selector de Modo de Operación -->
+                <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+                    <label class="text-xs font-bold text-slate-500 uppercase block mb-3">Modo de Administración</label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition" id="labelModoEstandar">
+                            <input type="radio" name="modoPermisoRadio" value="ESTANDAR" onchange="conmutarModoPermisos('ESTANDAR')" class="mt-1 text-blue-600 focus:ring-blue-500">
+                            <div>
+                                <p class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-layer-group text-slate-500"></i> Rol Estándar por Grupo
+                                </p>
+                                <p class="text-xs text-slate-500 mt-0.5">Hereda los permisos predeterminados del rol o grupo asignado en Django.</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition" id="labelModoPersonalizado">
+                            <input type="radio" name="modoPermisoRadio" value="PERSONALIZADO" onchange="conmutarModoPermisos('PERSONALIZADO')" class="mt-1 text-blue-600 focus:ring-blue-500">
+                            <div>
+                                <p class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-sliders text-amber-600"></i> Permisos Granulares Específicos
+                                </p>
+                                <p class="text-xs text-slate-500 mt-0.5">Permite activar o desactivar cada acción y visualización de forma quirúrgica.</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Selector de Roles / Grupos (Visible en modo estándar o editable) -->
+                <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm" id="seccionGruposModal">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-xs font-bold text-slate-500 uppercase block">Grupos / Roles Asignados al Usuario</label>
+                        <span class="text-[11px] text-slate-400">Selecciona uno o varios roles para el usuario</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {% for grupo in grupos_disponibles %}
+                        <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700 transition">
+                            <input type="checkbox" name="modalGrupoCheck" value="{{ grupo }}" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                            <span>{{ grupo }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Barra de Presets Rápidos (Visible en modo granular) -->
+                <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-2" id="seccionPresetsModal">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-slate-500 uppercase block">Plantillas Rápidas (Presets)</label>
+                        <span class="text-[11px] text-slate-400">Aplica configuraciones estándar con un clic</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="aplicarPreset('SOLO_VER')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-regular fa-eye"></i> Solo Ver (Lectura Total)
+                        </button>
+                        <button type="button" onclick="aplicarPreset('OPERADOR_DOTACION')" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-users"></i> Operador Dotación
+                        </button>
+                        <button type="button" onclick="aplicarPreset('OPERADOR_RECLUTAMIENTO')" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-plus"></i> Operador Reclutamiento
+                        </button>
+                        <button type="button" onclick="aplicarPreset('OPERADOR_ASISTENCIA')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-clock"></i> Operador Asistencia
+                        </button>
+                        <button type="button" onclick="aplicarPreset('OPERADOR_ACCESOS')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-id-badge"></i> Operador Portería
+                        </button>
+                        <button type="button" onclick="aplicarPreset('TODO')" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-star"></i> Acceso Total
+                        </button>
+                        <button type="button" onclick="aplicarPreset('NADA')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-ban"></i> Limpiar Todo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Matriz Granular por Módulo (Dividida en VER y HACER) -->
+                <div class="space-y-4" id="seccionMatrizModal">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-slate-500 uppercase block">Matriz de Permisos Específicos</label>
+                        <span class="text-[11px] text-slate-400">Control individual de visualización y acciones operativas</span>
+                    </div>
+
+                    {% for mod in matriz_permisos_catalogo %}
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden modulo-tarjeta-permisos">
+                        <!-- Cabecera del Módulo -->
+                        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                            <div class="flex items-center gap-2.5 font-bold text-sm text-slate-800">
+                                <i class="{{ mod.icono }} text-slate-500"></i>
+                                <span>{{ mod.modulo }}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="marcarTodosModulo('{{ mod.modulo }}', true)" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800">Todos</button>
+                                <span class="text-slate-300">|</span>
+                                <button type="button" onclick="marcarTodosModulo('{{ mod.modulo }}', false)" class="text-[11px] font-semibold text-slate-500 hover:text-slate-700">Ninguno</button>
+                            </div>
+                        </div>
+
+                        <!-- 2 Columnas: VER vs HACER -->
+                        <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            
+                            <!-- Columna 1: ¿Qué puede VER? -->
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700 border-b border-slate-100 pb-1.5 uppercase">
+                                    <i class="fa-regular fa-eye text-blue-500"></i>
+                                    <span>¿Qué puede VER? (Visibilidad)</span>
+                                </div>
+                                
+                                <div class="space-y-2.5">
+                                    {% for p in mod.ver %}
+                                    <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition">
+                                        <input type="checkbox"
+                                               class="check-permiso-item mt-1 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                               data-codename="{{ p.codename }}"
+                                               data-modulo="{{ mod.modulo }}"
+                                               data-cat="VER"
+                                               id="chk_{{ p.codename|slugify }}">
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-xs font-bold text-slate-800 leading-snug">{{ p.nombre }}</p>
+                                            <p class="text-[11px] text-slate-500 leading-tight mt-0.5">{{ p.descripcion }}</p>
+                                        </div>
+                                    </label>
+                                    {% empty %}
+                                        <p class="text-xs text-slate-400 italic py-1">Sin permisos de visualización específicos.</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Columna 2: ¿Qué puede HACER? -->
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700 border-b border-slate-100 pb-1.5 uppercase">
+                                    <i class="fa-solid fa-bolt text-amber-500"></i>
+                                    <span>¿Qué puede HACER? (Acciones)</span>
+                                </div>
+
+                                <div class="space-y-2.5">
+                                    {% for p in mod.hacer %}
+                                    <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition">
+                                        <input type="checkbox"
+                                               class="check-permiso-item mt-1 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                               data-codename="{{ p.codename }}"
+                                               data-modulo="{{ mod.modulo }}"
+                                               data-cat="HACER"
+                                               id="chk_{{ p.codename|slugify }}">
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-xs font-bold text-slate-800 leading-snug">{{ p.nombre }}</p>
+                                            <p class="text-[11px] text-slate-500 leading-tight mt-0.5">{{ p.descripcion }}</p>
+                                        </div>
+                                    </label>
+                                    {% empty %}
+                                        <p class="text-xs text-slate-400 italic py-1">Sin acciones operativas específicas.</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+            </div>
+
+            <!-- Pie del Modal -->
+            <div class="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
+                <button type="button" onclick="cerrarModalPermisos()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    Cancelar
+                </button>
+
+                <div class="flex items-center gap-3">
+                    <span id="modalGuardandoSpinner" class="hidden text-xs text-slate-500 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-notch fa-spin text-[#FF5500]"></i> Guardando cambios...
+                    </span>
+                    <button type="button" onclick="guardarPermisosUsuario()" id="btnGuardarPermisos" class="px-5 py-2.5 bg-[#001E3D] hover:bg-[#002e5d] text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-md">
+                        <i class="fa-solid fa-check text-[#FF5500]"></i> Guardar Permisos
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+{% endif %}
+
+
+    <!-- Modal de Creación Rápida de Usuario -->
+    <div id="modalCrearUsuario" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-200 overflow-hidden my-8">
+            <!-- Header -->
+            <div class="bg-[#001E3D] px-6 py-4 flex items-center justify-between text-white border-b border-slate-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[#FF5500]/20 text-[#FF5500] flex items-center justify-center text-lg font-bold border border-[#FF5500]/30">
+                        <i class="fa-solid fa-user-plus"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-white">Crear Nuevo Usuario</h3>
+                        <p class="text-xs text-slate-300">Alta rápida de credenciales y roles para la plataforma</p>
+                    </div>
+                </div>
+                <button type="button" onclick="cerrarModalCrearUsuario()" class="text-slate-400 hover:text-white text-lg p-1 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                <!-- Buscador de Colaborador (Opcional) -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles text-[#FF5500] mr-1"></i> Autocompletar desde Colaborador (Opcional)
+                    </label>
+                    <div class="relative">
+                        <i class="fa-solid fa-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                        <input type="text" id="crearUserBuscarColaborador" placeholder="Escribe RUT o nombre para autocompletar datos..."
+                            class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#FF5500] outline-none bg-white">
+                        <div id="crearUserSugerenciasColab" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-48 overflow-y-auto"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1.5">Si es un colaborador vigente de dotación, selecciónalo para rellenar automáticamente su RUT, nombres, apellidos y correo.</p>
+                </div>
+
+                <!-- Formulario Principal -->
+                <form id="formCrearUsuarioRapido" onsubmit="event.preventDefault(); enviarCreacionUsuario();" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de Usuario / RUT *</label>
+                            <input type="text" id="crearUserUsername" required placeholder="Ej: 12345678-9 o jperez" data-rut-input="true"
+                                class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            <span class="text-[10px] text-slate-400">Identificador único de inicio de sesión.</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico</label>
+                            <input type="email" id="crearUserEmail" placeholder="correo@aurora.cl"
+                                class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nombres</label>
+                            <input type="text" id="crearUserNombres" placeholder="Ej: Juan Andrés"
+                                class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Apellidos</label>
+                            <input type="text" id="crearUserApellidos" placeholder="Ej: Pérez González"
+                                class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Contraseña -->
+                    <div class="bg-amber-50/60 p-3.5 rounded-xl border border-amber-200">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-bold text-slate-800">Contraseña Inicial *</label>
+                            <button type="button" onclick="generarPasswordAleatoria()" class="text-xs font-bold text-amber-700 hover:text-amber-900 underline flex items-center gap-1">
+                                <i class="fa-solid fa-key text-[10px]"></i> Generar Clave
+                            </button>
+                        </div>
+                        <input type="text" id="crearUserPassword" required placeholder="Ingresa contraseña inicial..."
+                            class="w-full px-3 py-2 text-xs border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none font-mono bg-white">
+                        <p class="text-[10px] text-amber-700 mt-1">El usuario podrá utilizar esta contraseña tanto en la web como en la app móvil.</p>
+                    </div>
+
+                    <!-- Selección de Roles / Grupos -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider">
+                                Roles y Módulos a Asignar
+                            </label>
+                            <span class="text-[11px] text-slate-500">Selecciona los roles requeridos</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 cursor-pointer transition">
+                                <input type="checkbox" name="crearUserGrupos" value="Chofer" class="mt-0.5 rounded text-[#FF5500] focus:ring-[#FF5500]">
+                                <div>
+                                    <span class="font-bold text-[#FF5500] flex items-center gap-1"><i class="fa-solid fa-bus text-xs"></i> Chofer</span>
+                                    <p class="text-[10px] text-slate-500">Conductor: Iniciar viajes y transmitir GPS en vivo</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 cursor-pointer transition">
+                                <input type="checkbox" name="crearUserGrupos" value="APP" checked class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500">
+                                <div>
+                                    <span class="font-bold text-indigo-700 flex items-center gap-1"><i class="fa-solid fa-mobile-screen text-xs"></i> APP (Colaborador)</span>
+                                    <p class="text-[10px] text-slate-500">Acceso a App móvil, noticias, minuta y buses en vivo</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 cursor-pointer transition">
+                                <input type="checkbox" name="crearUserGrupos" value="Guardias" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500">
+                                <div>
+                                    <span class="font-bold text-blue-800 flex items-center gap-1"><i class="fa-solid fa-shield-halved text-xs"></i> Guardias / Portería</span>
+                                    <p class="text-[10px] text-slate-500">Control de accesos y reconocimiento facial</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 cursor-pointer transition">
+                                <input type="checkbox" name="crearUserGrupos" value="Transporte" class="mt-0.5 rounded text-amber-600 focus:ring-amber-500">
+                                <div>
+                                    <span class="font-bold text-amber-800 flex items-center gap-1"><i class="fa-solid fa-route text-xs"></i> Transporte (Admin)</span>
+                                    <p class="text-[10px] text-slate-500">Gestión de flota, recorridos y bitácora de garita</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 cursor-pointer transition">
+                                <input type="checkbox" name="crearUserGrupos" value="RRHH_Dotacion" class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500">
+                                <div>
+                                    <span class="font-bold text-emerald-800 flex items-center gap-1"><i class="fa-solid fa-users text-xs"></i> RRHH Dotación</span>
+                                    <p class="text-[10px] text-slate-500">Fichas de personal y contratos</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 cursor-pointer transition">
+                                <input type="checkbox" name="crearUserGrupos" value="RRHH_Asistencia" class="mt-0.5 rounded text-teal-600 focus:ring-teal-500">
+                                <div>
+                                    <span class="font-bold text-teal-800 flex items-center gap-1"><i class="fa-solid fa-clock text-xs"></i> RRHH Asistencia</span>
+                                    <p class="text-[10px] text-slate-500">Marcaciones y turnos de asistencia</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 cursor-pointer transition">
+                                <input type="checkbox" name="crearUserGrupos" value="Reclutamiento" class="mt-0.5 rounded text-purple-600 focus:ring-purple-500">
+                                <div>
+                                    <span class="font-bold text-purple-800 flex items-center gap-1"><i class="fa-solid fa-briefcase text-xs"></i> Reclutamiento</span>
+                                    <p class="text-[10px] text-slate-500">Selección de personal y postulantes</p>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-2.5 p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 cursor-pointer transition">
+                                <input type="checkbox" name="crearUserGrupos" value="Contratistas" class="mt-0.5 rounded text-slate-600 focus:ring-slate-500">
+                                <div>
+                                    <span class="font-bold text-slate-800 flex items-center gap-1"><i class="fa-solid fa-building text-xs"></i> Contratistas</span>
+                                    <p class="text-[10px] text-slate-500">Portal externo para empresas contratistas</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Flags Administrativas -->
+                    <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="crearUserActivo" checked class="rounded text-emerald-600 focus:ring-emerald-500">
+                            <span>Usuario Activo</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="crearUserStaff" class="rounded text-blue-600 focus:ring-blue-500">
+                            <span>Acceso Staff (Django Admin)</span>
+                        </label>
+                        {% if request.user.is_superuser %}
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="crearUserSuperuser" class="rounded text-amber-600 focus:ring-amber-500">
+                            <span class="text-amber-800 font-bold">Superusuario (Acceso Total)</span>
+                        </label>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer -->
+            <div class="bg-slate-50 px-6 py-4 flex items-center justify-between border-t border-slate-200">
+                <button type="button" onclick="cerrarModalCrearUsuario()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-white hover:bg-slate-100 rounded-xl border border-slate-300 transition">
+                    Cancelar
+                </button>
+                <div class="flex items-center gap-2">
+                    <span id="crearUserSpinner" class="hidden text-xs text-slate-500 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-notch fa-spin text-[#FF5500]"></i> Creando usuario...
+                    </span>
+                    <button type="button" onclick="enviarCreacionUsuario()" id="btnConfirmarCrearUser" class="px-5 py-2.5 bg-[#FF5500] hover:bg-[#e04b00] text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-md">
+                        <i class="fa-solid fa-check"></i> Crear Usuario
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Toast Flotante -->
+<div id="toastAuditoria" class="hidden fixed top-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm font-semibold transition-all duration-300">
+    <i id="toastIcon" class="fa-solid fa-check text-emerald-400"></i>
+    <span id="toastMensaje">Acción completada con éxito.</span>
+</div>
+
+<script>
+function cambiarPestana(tipo) {
+    document.getElementById('inputTipoLog').value = tipo;
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-[#FF5500]', 'text-[#001E3D]');
+        btn.classList.add('border-transparent', 'text-slate-500');
+    });
+
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.add('hidden');
+    });
+
+    const targetTab = document.getElementById('tab' + tipo);
+    const targetSec = document.getElementById('sec' + tipo);
+
+    if (targetTab && targetSec) {
+        targetTab.classList.remove('border-transparent', 'text-slate-500');
+        targetTab.classList.add('border-[#FF5500]', 'text-[#001E3D]');
+        targetSec.classList.remove('hidden');
+    }
+}
+
+function confirmarCierreSesiones() {
+    if (confirm('¿Estás seguro? Esto cerrará inmediatamente todas las sesiones activas en el sistema. Los usuarios tendrán que volver a ingresar sus credenciales. Tu sesión actual se mantendrá abierta.')) {
+        document.getElementById('formCerrarSesiones').submit();
+    }
+}
+
+// ── Control de Tabla y Barra Flotante de Usuarios (AGENTS.md) ────────────────────────
+function actualizarBarraFlotanteUsuarios() {
+    const seleccionados = document.querySelectorAll('.check-usuario:checked');
+    const barra = document.getElementById('barraFlotanteUsuarios');
+    const contador = document.getElementById('contadorUsuariosSeleccionados');
+    const ind = document.getElementById('accionesUsuarioIndividual');
+    const multi = document.getElementById('accionesUsuariosMultiples');
+    const checkMaster = document.getElementById('checkTodosUsuarios');
+
+    if (!barra) return;
+
+    const count = seleccionados.length;
+    if (count > 0) {
+        barra.classList.remove('hidden');
+        contador.textContent = `${count} usuario${count > 1 ? 's' : ''} seleccionado${count > 1 ? 's' : ''}`;
+
+        if (count === 1) {
+            ind.classList.remove('hidden');
+            multi.classList.add('hidden');
+        } else {
+            ind.classList.add('hidden');
+            multi.classList.remove('hidden');
+        }
+    } else {
+        barra.classList.add('hidden');
+        if (checkMaster) checkMaster.checked = false;
+    }
+}
+
+function toggleSeleccionarTodosUsuarios(master) {
+    document.querySelectorAll('.check-usuario').forEach(chk => {
+        chk.checked = master.checked;
+    });
+    actualizarBarraFlotanteUsuarios();
+}
+
+function deseleccionarTodosUsuarios() {
+    document.querySelectorAll('.check-usuario').forEach(chk => {
+        chk.checked = false;
+    });
+    const master = document.getElementById('checkTodosUsuarios');
+    if (master) master.checked = false;
+    actualizarBarraFlotanteUsuarios();
+}
+
+function toggleFilaUsuario(event, userId) {
+    if (event.target.tagName === 'INPUT' || event.target.tagName === 'A' || event.target.tagName === 'BUTTON') {
+        return;
+    }
+    const chk = document.querySelector(`.check-usuario[value="${userId}"]`);
+    if (chk) {
+        chk.checked = !chk.checked;
+        actualizarBarraFlotanteUsuarios();
+    }
+}
+
+function showToast(mensaje, tipo = 'success') {
+    const toast = document.getElementById('toastAuditoria');
+    const msgEl = document.getElementById('toastMensaje');
+    const iconEl = document.getElementById('toastIcon');
+    if (!toast) return;
+
+    msgEl.textContent = mensaje;
+    if (tipo === 'success') {
+        iconEl.className = 'fa-solid fa-check text-emerald-400';
+    } else {
+        iconEl.className = 'fa-solid fa-triangle-exclamation text-rose-400';
+    }
+
+    toast.classList.remove('hidden');
+    setTimeout(() => {
+        toast.classList.add('hidden');
+    }, 4000);
+}
+
+// ── Modal de Configuración Granular de Permisos ──────────────────────────────
+async function abrirModalPermisos(userId) {
+    const modal = document.getElementById('modalConfigurarPermisos');
+    document.getElementById('modalUserId').value = userId;
+
+    // Spinner inicial o placeholder
+    document.getElementById('modalUserNombre').textContent = 'Cargando información...';
+    document.getElementById('modalUserMeta').textContent = '';
+    modal.classList.remove('hidden');
+
+    try {
+        const resp = await fetch(`/dotacion/auditoria/usuarios/${userId}/permisos/`, {
+            headers: { 'Accept': 'application/json' }
+        });
+        const data = await resp.json();
+
+        if (data.status !== 'ok') {
+            showToast(data.error || 'Error al cargar permisos.', 'error');
+            cerrarModalPermisos();
+            return;
+        }
+
+        // Poblar datos usuario
+        document.getElementById('modalUserNombre').textContent = data.nombre_completo;
+        document.getElementById('modalUserMeta').textContent = `Usuario: ${data.username} | Email: ${data.email || 'Sin correo registrado'}`;
+        
+        const avatarEl = document.getElementById('modalUserAvatar');
+        const initials = data.nombre_completo.split(' ').map(t => t[0]).slice(0, 2).join('').toUpperCase();
+        avatarEl.textContent = initials || '??';
+
+        const badgeSU = document.getElementById('modalUserBadgeSU');
+        if (data.is_superuser) {
+            badgeSU.classList.remove('hidden');
+        } else {
+            badgeSU.classList.add('hidden');
+        }
+
+        // Modo
+        const modo = data.es_personalizado ? 'PERSONALIZADO' : 'ESTANDAR';
+        const radio = document.querySelector(`input[name="modoPermisoRadio"][value="${modo}"]`);
+        if (radio) radio.checked = true;
+        conmutarModoPermisos(modo);
+
+        // Grupos asignados
+        const gruposAsignados = new Set(data.grupos || []);
+        document.querySelectorAll('input[name="modalGrupoCheck"]').forEach(chk => {
+            chk.checked = gruposAsignados.has(chk.value);
+        });
+
+        // Permisos granulares
+        const permisosActivos = data.permisos || {};
+        document.querySelectorAll('.check-permiso-item').forEach(chk => {
+            const codename = chk.dataset.codename;
+            chk.checked = Boolean(permisosActivos[codename]);
+        });
+
+    } catch (err) {
+        showToast('Error de conexión al cargar permisos.', 'error');
+        cerrarModalPermisos();
+    }
+}
+
+function abrirModalPermisosSeleccionado() {
+    const chk = document.querySelector('.check-usuario:checked');
+    if (chk) {
+        abrirModalPermisos(chk.value);
+    }
+}
+
+function cerrarModalPermisos() {
+    document.getElementById('modalConfigurarPermisos').classList.add('hidden');
+}
+
+function conmutarModoPermisos(modo) {
+    const seccionGrupos = document.getElementById('seccionGruposModal');
+    const seccionPresets = document.getElementById('seccionPresetsModal');
+    const seccionMatriz = document.getElementById('seccionMatrizModal');
+
+    if (modo === 'PERSONALIZADO') {
+        seccionPresets.classList.remove('opacity-50', 'pointer-events-none');
+        seccionMatriz.classList.remove('opacity-50', 'pointer-events-none');
+    } else {
+        seccionPresets.classList.add('opacity-50', 'pointer-events-none');
+        seccionMatriz.classList.add('opacity-50', 'pointer-events-none');
+    }
+}
+
+function aplicarPreset(tipo) {
+    const chks = document.querySelectorAll('.check-permiso-item');
+    chks.forEach(chk => {
+        const codename = chk.dataset.codename;
+        const cat = chk.dataset.cat;
+        const mod = chk.dataset.modulo;
+
+        if (tipo === 'TODO') {
+            chk.checked = true;
+        } else if (tipo === 'NADA') {
+            chk.checked = false;
+        } else if (tipo === 'SOLO_VER') {
+            chk.checked = (cat === 'VER');
+        } else if (tipo === 'OPERADOR_DOTACION') {
+            chk.checked = (mod === 'Dotación') && ['dotacion.ver', 'dotacion.crear', 'dotacion.editar'].includes(codename);
+        } else if (tipo === 'OPERADOR_RECLUTAMIENTO') {
+            chk.checked = (mod === 'Reclutamiento') && ['reclutamiento.ver', 'reclutamiento.crear_solicitud', 'reclutamiento.editar_solicitud', 'reclutamiento.gestionar_etapas'].includes(codename);
+        } else if (tipo === 'OPERADOR_ASISTENCIA') {
+            chk.checked = (mod === 'Asistencia') && ['asistencia.ver', 'asistencia.cargar', 'asistencia.ver_reportes'].includes(codename);
+        } else if (tipo === 'OPERADOR_ACCESOS') {
+            chk.checked = (mod === 'Accesos') && ['accesos.ver', 'accesos.registrar_ingreso', 'accesos.registrar_salida'].includes(codename);
+        }
+    });
+}
+
+function marcarTodosModulo(nombreModulo, marcar) {
+    document.querySelectorAll(`.check-permiso-item[data-modulo="${nombreModulo}"]`).forEach(chk => {
+        chk.checked = marcar;
+    });
+}
+
+async function guardarPermisosUsuario() {
+    const userId = document.getElementById('modalUserId').value;
+    if (!userId) return;
+
+    const spinner = document.getElementById('modalGuardandoSpinner');
+    const btn = document.getElementById('btnGuardarPermisos');
+    spinner.classList.remove('hidden');
+    btn.disabled = true;
+
+    const modoRadio = document.querySelector('input[name="modoPermisoRadio"]:checked');
+    const modo = modoRadio ? modoRadio.value : 'ESTANDAR';
+
+    // Grupos seleccionados
+    const grupos = [];
+    document.querySelectorAll('input[name="modalGrupoCheck"]:checked').forEach(chk => {
+        grupos.push(chk.value);
+    });
+
+    // Permisos seleccionados
+    const permisos = {};
+    document.querySelectorAll('.check-permiso-item').forEach(chk => {
+        permisos[chk.dataset.codename] = chk.checked;
+    });
+
+    try {
+        const resp = await fetch(`/dotacion/auditoria/usuarios/${userId}/permisos/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}',
+            },
+            body: JSON.stringify({
+                modo: modo,
+                grupos: grupos,
+                permisos: permisos,
+            })
+        });
+
+        const data = await resp.json();
+        if (data.status === 'ok') {
+            showToast(data.mensaje || 'Permisos actualizados con éxito.', 'success');
+            cerrarModalPermisos();
+            // Recargar o actualizar fila
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+        } else {
+            showToast(data.error || 'Error al guardar permisos.', 'error');
+        }
+    } catch (err) {
+        showToast('Error de comunicación con el servidor.', 'error');
+    } finally {
+        spinner.classList.add('hidden');
+        btn.disabled = false;
+    }
+}
+
+// ── Acciones Masivas ──────────────────────────────────────────────────────────
+async function ejecutarRestablecerEstandarSeleccionados() {
+    const seleccionados = Array.from(document.querySelectorAll('.check-usuario:checked')).map(c => c.value);
+    if (!seleccionados.length) return;
+
+    if (!confirm(`¿Restablecer los permisos de ${seleccionados.length} usuario(s) al Modo Rol Estándar?`)) {
+        return;
+    }
+
+    try {
+        const resp = await fetch('/dotacion/auditoria/usuarios/accion-masiva/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}',
+            },
+            body: JSON.stringify({
+                accion: 'restablecer_estandar',
+                user_ids: seleccionados,
+            })
+        });
+        const data = await resp.json();
+        if (data.status === 'ok') {
+            showToast(data.mensaje, 'success');
+            deseleccionarTodosUsuarios();
+            setTimeout(() => window.location.reload(), 1000);
+        } else {
+            showToast(data.error || 'Error al restablecer permisos.', 'error');
+        }
+    } catch (err) {
+        showToast('Error de comunicación.', 'error');
+    }
+}
+
+async function ejecutarAsignarRolMasivo() {
+    const seleccionados = Array.from(document.querySelectorAll('.check-usuario:checked')).map(c => c.value);
+    const selectRol = document.getElementById('selectRolMasivo');
+    const rol = selectRol ? selectRol.value : '';
+
+    if (!seleccionados.length) return;
+    if (!rol) {
+        alert('Por favor selecciona un rol para asignar.');
+        return;
+    }
+
+    if (!confirm(`¿Asignar el rol '${rol}' a los ${seleccionados.length} usuario(s) seleccionados?`)) {
+        return;
+    }
+
+    try {
+        const resp = await fetch('/dotacion/auditoria/usuarios/accion-masiva/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}',
+            },
+            body: JSON.stringify({
+                accion: 'asignar_rol',
+                user_ids: seleccionados,
+                rol: rol,
+            })
+        });
+        const data = await resp.json();
+        if (data.status === 'ok') {
+            showToast(data.mensaje, 'success');
+            deseleccionarTodosUsuarios();
+            setTimeout(() => window.location.reload(), 1000);
+        } else {
+            showToast(data.error || 'Error al asignar rol.', 'error');
+        }
+    } catch (err) {
+        showToast('Error de comunicación.', 'error');
+    }
+}
+
+// ── Gestión Rápida de Creación de Usuarios ───────────────────────────────────
+function abrirModalCrearUsuario() {
+    document.getElementById('formCrearUsuarioRapido').reset();
+    document.getElementById('crearUserActivo').checked = true;
+    document.getElementById('crearUserBuscarColaborador').value = '';
+    document.getElementById('crearUserSugerenciasColab').classList.add('hidden');
+    document.getElementById('crearUserSugerenciasColab').innerHTML = '';
+    generarPasswordAleatoria();
+    document.getElementById('modalCrearUsuario').classList.remove('hidden');
+}
+
+function cerrarModalCrearUsuario() {
+    document.getElementById('modalCrearUsuario').classList.add('hidden');
+}
+
+function generarPasswordAleatoria() {
+    const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%';
+    let pass = '';
+    for (let i = 0; i < 9; i++) {
+        pass += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    document.getElementById('crearUserPassword').value = pass;
+}
+
+let debounceTimerColab = null;
+const inputBuscarColab = document.getElementById('crearUserBuscarColaborador');
+if (inputBuscarColab) {
+    inputBuscarColab.addEventListener('input', function(e) {
+        clearTimeout(debounceTimerColab);
+        const term = e.target.value.trim();
+        const contenedor = document.getElementById('crearUserSugerenciasColab');
+        if (term.length < 2) {
+            contenedor.classList.add('hidden');
+            contenedor.innerHTML = '';
+            return;
+        }
+
+        debounceTimerColab = setTimeout(async () => {
+            try {
+                const resp = await fetch(`/configuracion/permisos/api/buscar-colaborador/?q=${encodeURIComponent(term)}`);
+                const data = await resp.json();
+                if (data.status === 'ok' && data.colaboradores && data.colaboradores.length > 0) {
+                    let html = '';
+                    data.colaboradores.forEach(c => {
+                        html += `
+                            <div onclick="seleccionarColaboradorParaUsuario('${encodeURIComponent(JSON.stringify(c))}')"
+                                class="p-2.5 hover:bg-slate-50 border-b border-slate-100 cursor-pointer flex items-center justify-between text-xs transition">
+                                <div>
+                                    <p class="font-bold text-slate-800">${c.nombre_completo}</p>
+                                    <p class="text-[11px] text-slate-500">RUT: ${c.rut} ${c.cargo ? '• ' + c.cargo : ''}</p>
+                                </div>
+                                <span class="text-[10px] font-bold text-[#FF5500] bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
+                                    Seleccionar
+                                </span>
+                            </div>
+                        `;
+                    });
+                    contenedor.innerHTML = html;
+                    contenedor.classList.remove('hidden');
+                } else {
+                    contenedor.innerHTML = '<p class="p-3 text-xs text-slate-400 text-center">No se encontraron colaboradores coincidentes.</p>';
+                    contenedor.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error('Error buscando colaborador:', err);
+            }
+        }, 300);
+    });
+}
+
+function seleccionarColaboradorParaUsuario(encodedData) {
+    const colab = JSON.parse(decodeURIComponent(encodedData));
+    document.getElementById('crearUserUsername').value = colab.rut || '';
+    document.getElementById('crearUserNombres').value = colab.nombres || '';
+    const apellidos = (colab.apellido_paterno + ' ' + (colab.apellido_materno || '')).trim();
+    document.getElementById('crearUserApellidos').value = apellidos;
+    document.getElementById('crearUserEmail').value = colab.email || '';
+    
+    document.getElementById('crearUserBuscarColaborador').value = colab.nombre_completo + ' (' + colab.rut + ')';
+    document.getElementById('crearUserSugerenciasColab').classList.add('hidden');
+}
+
+async function enviarCreacionUsuario() {
+    const username = document.getElementById('crearUserUsername').value.trim();
+    const email = document.getElementById('crearUserEmail').value.trim();
+    const firstName = document.getElementById('crearUserNombres').value.trim();
+    const lastName = document.getElementById('crearUserApellidos').value.trim();
+    const password = document.getElementById('crearUserPassword').value.trim();
+    const isStaff = document.getElementById('crearUserStaff') ? document.getElementById('crearUserStaff').checked : false;
+    const isSuperuser = document.getElementById('crearUserSuperuser') ? document.getElementById('crearUserSuperuser').checked : false;
+    const isActive = document.getElementById('crearUserActivo') ? document.getElementById('crearUserActivo').checked : true;
+
+    if (!username) {
+        alert('Debes ingresar un nombre de usuario o RUT.');
+        return;
+    }
+    if (!password) {
+        alert('Debes definir una contraseña inicial.');
+        return;
+    }
+
+    const grupos = [];
+    document.querySelectorAll('input[name="crearUserGrupos"]:checked').forEach(cb => {
+        grupos.push(cb.value);
+    });
+
+    const spinner = document.getElementById('crearUserSpinner');
+    const btn = document.getElementById('btnConfirmarCrearUser');
+    spinner.classList.remove('hidden');
+    btn.disabled = true;
+
+    try {
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        const resp = await fetch('/configuracion/permisos/api/crear-usuario/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+                username: username,
+                first_name: firstName,
+                last_name: lastName,
+                email: email,
+                password: password,
+                is_staff: isStaff,
+                is_superuser: isSuperuser,
+                is_active: isActive,
+                grupos: grupos
+            })
+        });
+
+        const resData = await resp.json();
+        if (resp.ok && resData.status === 'ok') {
+            cerrarModalCrearUsuario();
+            mostrarToast(resData.message || 'Usuario creado exitosamente.', 'success');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1200);
+        } else {
+            alert('Error: ' + (resData.message || 'No se pudo crear el usuario.'));
+        }
+    } catch (err) {
+        console.error('Error al enviar creación de usuario:', err);
+        alert('Ocurrió un error de red al intentar crear el usuario.');
+    } finally {
+        spinner.classList.add('hidden');
+        btn.disabled = false;
+    }
+}
+
+</script>
+{% endblock %}

@@ -1,0 +1,587 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{{ titulo }} | Aurora HR{% endblock %}
+{% block header_title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<datalist id="datalist-cargos">
+    {% for item in catalogos.cargos %}<option value="{{ item }}"></option>{% endfor %}
+</datalist>
+<datalist id="datalist-areas">
+    {% for item in catalogos.areas %}<option value="{{ item }}"></option>{% endfor %}
+</datalist>
+<datalist id="datalist-secciones">
+    {% for item in catalogos.secciones %}<option value="{{ item }}"></option>{% endfor %}
+</datalist>
+<datalist id="datalist-escolaridad">
+    {% for item in catalogos.escolaridad %}<option value="{{ item }}"></option>{% endfor %}
+</datalist>
+
+<div class="max-w-7xl mx-auto space-y-6">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800">{{ titulo }}</h2>
+            <p class="text-sm text-slate-500 mt-1">{{ subtitulo }}</p>
+        </div>
+        <a
+            href="{% url 'dotacion_perfiles' %}"
+            class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+        >
+            <i class="fa-solid fa-arrow-left"></i> Volver
+        </a>
+    </div>
+
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <details open class="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+            <summary class="flex cursor-pointer items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Identificacion</p>
+                    <p class="mt-1 text-sm text-slate-500">Datos base del cargo usando la misma logica de area y seccion de dotacion.</p>
+                </div>
+                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-6 py-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.cargo_estandar span='xl:col-span-2' %}
+                    {% include 'dotacion/partials/_field.html' with field=form.nombre_cargo span='xl:col-span-2' %}
+                    {% include 'dotacion/partials/_field.html' with field=form.gerencia %}
+                    {% include 'dotacion/partials/_field.html' with field=form.area %}
+                    {% include 'dotacion/partials/_field.html' with field=form.codigo_documento %}
+                    {% include 'dotacion/partials/_field.html' with field=form.version_documento %}
+                    {% include 'dotacion/partials/_field.html' with field=form.fecha_descriptor %}
+                    {% include 'dotacion/partials/_field.html' with field=form.ocupantes %}
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                        <div class="flex items-center gap-3">
+                            {{ form.activo }}
+                            <label for="{{ form.activo.id_for_label }}" class="text-sm font-bold text-slate-700">Perfil activo</label>
+                        </div>
+                        {% if form.activo.errors %}
+                            <p class="mt-1 text-xs font-semibold text-red-600">{{ form.activo.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <details open class="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+            <summary class="flex cursor-pointer items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Jerarquia y supervision</p>
+                    <p class="mt-1 text-sm text-slate-500">Selecciona jefatura y personas a cargo para dejar lista la base del organigrama futuro.</p>
+                </div>
+                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-6 py-6 space-y-4">
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.jefatura_colaborador span='xl:col-span-2' %}
+                    {% include 'dotacion/partials/_field.html' with field=form.total_personal_supervisado %}
+                </div>
+                <div class="grid grid-cols-1 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.colaboradores_a_cargo %}
+                </div>
+            </div>
+        </details>
+
+        <details class="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+            <summary class="flex cursor-pointer items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Objetivo general</p>
+                    <p class="mt-1 text-sm text-slate-500">Define para que existe este cargo dentro del area.</p>
+                </div>
+                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-6 py-6">
+                {% include 'dotacion/partials/_field.html' with field=form.objetivo_cargo %}
+            </div>
+        </details>
+
+        <details class="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+            <summary class="flex cursor-pointer items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Requisitos</p>
+                    <p class="mt-1 text-sm text-slate-500">Bloque compacto con nivel educacional, ingles, experiencia y conocimientos requeridos.</p>
+                </div>
+                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-6 py-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.nivel_educacional %}
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                        <div class="flex items-center gap-3">
+                            {{ form.requiere_ingles }}
+                            <label for="{{ form.requiere_ingles.id_for_label }}" class="text-sm font-bold text-slate-700">Requiere ingles</label>
+                        </div>
+                        {% if form.requiere_ingles.errors %}
+                            <p class="mt-1 text-xs font-semibold text-red-600">{{ form.requiere_ingles.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    {% include 'dotacion/partials/_field.html' with field=form.formacion_academica span='xl:col-span-2' %}
+                    {% include 'dotacion/partials/_field.html' with field=form.experiencia_requerida span='xl:col-span-2' %}
+                    {% include 'dotacion/partials/_field.html' with field=form.conocimientos_especificos span='xl:col-span-2' %}
+                    {% include 'dotacion/partials/_field.html' with field=form.requisitos_adicionales span='xl:col-span-4' %}
+                </div>
+            </div>
+        </details>
+
+        <details class="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" data-formset-root data-prefix="objetivos">
+            <summary class="flex cursor-pointer items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Objetivos especificos</p>
+                    <p class="mt-1 text-sm text-slate-500">Agrega tantas acciones y resultados esperados como necesites.</p>
+                </div>
+                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-6 py-6 space-y-4">
+                {{ formsets.objetivos.management_form }}
+                <div data-formset-items class="space-y-3">
+                    {% for objetivo_form in formsets.objetivos %}
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in objetivo_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[1fr_1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=objetivo_form.accion %}
+                            {% include 'dotacion/partials/_field.html' with field=objetivo_form.resultado_esperado %}
+                            {% if objetivo_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ objetivo_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="button" data-formset-add class="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-100">
+                    <i class="fa-solid fa-plus"></i> Agregar objetivo
+                </button>
+                <template data-formset-template>
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in formsets.objetivos.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[1fr_1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=formsets.objetivos.empty_form.accion %}
+                            {% include 'dotacion/partials/_field.html' with field=formsets.objetivos.empty_form.resultado_esperado %}
+                            {% if formsets.objetivos.empty_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ formsets.objetivos.empty_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </details>
+
+        <details class="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" data-formset-root data-prefix="funciones">
+            <summary class="flex cursor-pointer items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Funciones principales</p>
+                    <p class="mt-1 text-sm text-slate-500">Manten un listado compacto y editable de las responsabilidades clave.</p>
+                </div>
+                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-6 py-6 space-y-4">
+                {{ formsets.funciones.management_form }}
+                <div data-formset-items class="space-y-3">
+                    {% for funcion_form in formsets.funciones %}
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in funcion_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=funcion_form.descripcion %}
+                            {% if funcion_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ funcion_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="button" data-formset-add class="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-100">
+                    <i class="fa-solid fa-plus"></i> Agregar funcion
+                </button>
+                <template data-formset-template>
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in formsets.funciones.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=formsets.funciones.empty_form.descripcion %}
+                            {% if formsets.funciones.empty_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ formsets.funciones.empty_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </details>
+
+        <details class="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" data-formset-root data-prefix="relaciones">
+            <summary class="flex cursor-pointer items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Subrogancias</p>
+                    <p class="mt-1 text-sm text-slate-500">Registra cargos que pueden reemplazar o cubrir este rol.</p>
+                </div>
+                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-6 py-6 space-y-4">
+                {{ formsets.relaciones.management_form }}
+                <div data-formset-items class="space-y-3">
+                    {% for relacion_form in formsets.relaciones %}
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in relacion_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=relacion_form.nombre_cargo %}
+                            {% if relacion_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ relacion_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="button" data-formset-add class="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-100">
+                    <i class="fa-solid fa-plus"></i> Agregar subrogante
+                </button>
+                <template data-formset-template>
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in formsets.relaciones.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=formsets.relaciones.empty_form.nombre_cargo %}
+                            {% if formsets.relaciones.empty_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ formsets.relaciones.empty_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </details>
+
+        <details class="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" data-formset-root data-prefix="sig">
+            <summary class="flex cursor-pointer items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Sistema de gestion integrado</p>
+                    <p class="mt-1 text-sm text-slate-500">Agrega normas, certificaciones o sistemas asociados al cargo.</p>
+                </div>
+                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-6 py-6 space-y-4">
+                {{ formsets.sistema_gestion.management_form }}
+                <div data-formset-items class="space-y-3">
+                    {% for sig_form in formsets.sistema_gestion %}
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in sig_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=sig_form.nombre %}
+                            {% if sig_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ sig_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="button" data-formset-add class="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-100">
+                    <i class="fa-solid fa-plus"></i> Agregar item SIG
+                </button>
+                <template data-formset-template>
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in formsets.sistema_gestion.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=formsets.sistema_gestion.empty_form.nombre %}
+                            {% if formsets.sistema_gestion.empty_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ formsets.sistema_gestion.empty_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </details>
+
+        <details class="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" data-formset-root data-prefix="competencias">
+            <summary class="flex cursor-pointer items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Competencias conductuales</p>
+                    <p class="mt-1 text-sm text-slate-500">Puedes ir agregando competencias y el nivel esperado para el cargo.</p>
+                </div>
+                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-6 py-6 space-y-4">
+                {{ formsets.competencias.management_form }}
+                <div data-formset-items class="space-y-3">
+                    {% for competencia_form in formsets.competencias %}
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in competencia_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[220px_1fr_180px] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=competencia_form.categoria %}
+                            {% include 'dotacion/partials/_field.html' with field=competencia_form.criterio %}
+                            {% include 'dotacion/partials/_field.html' with field=competencia_form.nivel_esperado %}
+                        </div>
+                        <div class="mt-4 grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=competencia_form.descripcion_nivel %}
+                            {% if competencia_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ competencia_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="button" data-formset-add class="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-100">
+                    <i class="fa-solid fa-plus"></i> Agregar competencia
+                </button>
+                <template data-formset-template>
+                    <div class="rounded-lg border border-slate-200 p-4" data-formset-item>
+                        {% for hidden in formsets.competencias.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        <div class="grid grid-cols-1 xl:grid-cols-[220px_1fr_180px] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=formsets.competencias.empty_form.categoria %}
+                            {% include 'dotacion/partials/_field.html' with field=formsets.competencias.empty_form.criterio %}
+                            {% include 'dotacion/partials/_field.html' with field=formsets.competencias.empty_form.nivel_esperado %}
+                        </div>
+                        <div class="mt-4 grid grid-cols-1 xl:grid-cols-[1fr_auto] gap-4 items-start">
+                            {% include 'dotacion/partials/_field.html' with field=formsets.competencias.empty_form.descripcion_nivel %}
+                            {% if formsets.competencias.empty_form.DELETE %}
+                            <div class="pt-6">
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-500">
+                                    {{ formsets.competencias.empty_form.DELETE }} Eliminar
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </details>
+
+        <div class="flex flex-col sm:flex-row justify-end gap-3 border-t border-slate-100 pt-5">
+            <a
+                href="{% url 'dotacion_perfiles' %}"
+                class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+            >
+                Cancelar
+            </a>
+            <button
+                type="submit"
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700"
+            >
+                <i class="fa-solid fa-floppy-disk"></i> {{ accion }}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        function normalizeText(value) {
+            return (value || '')
+                .toString()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function extractNameAndCargo(labelText) {
+            const text = (labelText || '').trim();
+            if (!text) {
+                return '';
+            }
+
+            const separators = [' - ', ' | ', '|'];
+            for (const separator of separators) {
+                if (!text.includes(separator)) {
+                    continue;
+                }
+                const parts = text
+                    .split(separator)
+                    .map(function (part) { return part.trim(); })
+                    .filter(Boolean);
+                if (parts.length >= 2) {
+                    return `${parts[0]} ${parts[1]}`;
+                }
+            }
+            return text;
+        }
+
+        function enhanceCheckboxField(fieldId, config) {
+            const container = document.getElementById(fieldId);
+            if (!container) {
+                return;
+            }
+
+            const rows = Array.from(container.children).filter(function (row) {
+                return !!row.querySelector('input[type="checkbox"]');
+            });
+            if (!rows.length) {
+                return;
+            }
+
+            container.classList.add(
+                'max-h-56',
+                'space-y-2',
+                'overflow-auto',
+                'rounded-lg',
+                'border',
+                'border-slate-300',
+                'bg-white',
+                'p-3'
+            );
+
+            rows.forEach(function (row) {
+                const label = row.querySelector('label');
+                const checkbox = row.querySelector('input[type="checkbox"]');
+                if (!label || !checkbox) {
+                    return;
+                }
+
+                row.classList.add('rounded-md', 'border', 'border-slate-200', 'bg-slate-50', 'px-3', 'py-2');
+                label.classList.add('flex', 'cursor-pointer', 'items-start', 'gap-2', 'text-sm', 'text-slate-700');
+                checkbox.classList.add('mt-0.5', 'h-4', 'w-4', 'rounded', 'border-slate-300', 'text-indigo-600');
+            });
+
+            let searchInput = null;
+            let noResults = null;
+            if (config.enableSearch) {
+                searchInput = document.createElement('input');
+                searchInput.type = 'search';
+                searchInput.placeholder = config.placeholder;
+                searchInput.className = 'mb-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200';
+                container.parentNode.insertBefore(searchInput, container);
+
+                noResults = document.createElement('p');
+                noResults.className = 'mt-2 hidden text-xs text-slate-400';
+                noResults.textContent = config.emptyMessage;
+                container.parentNode.insertBefore(noResults, container.nextSibling);
+            }
+
+            function applyFilter() {
+                const query = searchInput ? normalizeText(searchInput.value) : '';
+                let visibleCount = 0;
+
+                rows.forEach(function (row) {
+                    const label = row.querySelector('label');
+                    const labelText = label ? label.textContent : '';
+                    const sourceText = config.mode === 'cargo'
+                        ? extractNameAndCargo(labelText)
+                        : labelText;
+                    const matches = !query || normalizeText(sourceText).includes(query);
+                    row.classList.toggle('hidden', !matches);
+                    if (matches) {
+                        visibleCount += 1;
+                    }
+                });
+
+                if (noResults) {
+                    noResults.classList.toggle('hidden', visibleCount > 0);
+                }
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', applyFilter);
+            }
+            applyFilter();
+
+            if (config.singleSelect) {
+                container.addEventListener('change', function (event) {
+                    const changed = event.target;
+                    if (!changed.matches('input[type="checkbox"]') || !changed.checked) {
+                        return;
+                    }
+
+                    container.querySelectorAll('input[type="checkbox"]').forEach(function (checkbox) {
+                        if (checkbox !== changed) {
+                            checkbox.checked = false;
+                        }
+                    });
+                });
+            }
+        }
+
+        enhanceCheckboxField('id_jefatura_colaborador', {
+            mode: 'cargo',
+            enableSearch: true,
+            singleSelect: true,
+            placeholder: 'Buscar jefatura por cargo...',
+            emptyMessage: 'No hay cargos que coincidan con la busqueda.',
+        });
+        enhanceCheckboxField('id_colaboradores_a_cargo', {
+            mode: 'cargo',
+            enableSearch: true,
+            singleSelect: false,
+            placeholder: 'Buscar personas a cargo por cargo...',
+            emptyMessage: 'No hay cargos que coincidan con la busqueda.',
+        });
+
+        document.querySelectorAll('[data-formset-root]').forEach(function (root) {
+            const prefix = root.dataset.prefix;
+            const totalInput = root.querySelector(`input[name="${prefix}-TOTAL_FORMS"]`);
+            const container = root.querySelector('[data-formset-items]');
+            const template = root.querySelector('[data-formset-template]');
+            const addButton = root.querySelector('[data-formset-add]');
+
+            if (!totalInput || !container || !template || !addButton) {
+                return;
+            }
+
+            addButton.addEventListener('click', function () {
+                const index = parseInt(totalInput.value, 10);
+                const html = template.innerHTML.replace(/__prefix__/g, index);
+                container.insertAdjacentHTML('beforeend', html);
+                totalInput.value = index + 1;
+
+                const lastItem = container.lastElementChild;
+                if (!lastItem) {
+                    return;
+                }
+
+                const orderInput = lastItem.querySelector('input[name$="-orden"]');
+                if (orderInput && !orderInput.value) {
+                    orderInput.value = index + 1;
+                }
+            });
+        });
+
+        const cargoSelect = document.getElementById('id_cargo_estandar');
+        const nombreInput = document.getElementById('id_nombre_cargo');
+        if (cargoSelect && nombreInput) {
+            cargoSelect.addEventListener('change', function () {
+                if (cargoSelect.selectedIndex > 0 && !nombreInput.value.trim()) {
+                    nombreInput.value = cargoSelect.options[cargoSelect.selectedIndex].text.trim();
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

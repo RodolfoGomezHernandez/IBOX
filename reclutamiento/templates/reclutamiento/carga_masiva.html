@@ -1,0 +1,184 @@
+{% extends "core/base.html" %}
+
+{% block title %}Carga Masiva de Candidatos | Aurora HR{% endblock %}
+{% block header_title %}Carga Masiva de Candidatos{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-8">
+    <div class="bg-white rounded-xl shadow-lg border border-slate-100 p-8">
+        <div class="mb-6 border-b pb-4">
+            <h2 class="text-2xl font-bold text-slate-800"><i class="fa-solid fa-file-excel text-green-600 mr-2"></i> Subir Lista de Candidatos</h2>
+            <p class="text-slate-500 mt-2">Carga un archivo Excel (.xlsx) o CSV con el formato requerido para crear múltiples fichas de candidatos y agregarlas directamente a la Base General.</p>
+        </div>
+
+        <!-- Instrucciones -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200">
+                <div>
+                    <h3 class="text-slate-800 font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-indigo-600"></i> Formato de la Plantilla
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Puedes subir archivos en formato Excel (.xlsx, .xls) o CSV.</p>
+                </div>
+                <a href="{% url 'descargar_plantilla_candidatos' %}" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3.5 rounded-lg shadow-sm transition self-start sm:self-auto" title="Descargar plantilla de Excel para carga masiva">
+                    <i class="fa-solid fa-download"></i> Descargar Plantilla Oficial
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Obligatorios -->
+                <div class="bg-white border border-indigo-100 rounded-lg p-3.5 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Campos Obligatorios</span>
+                        <span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded border border-indigo-200">Requeridos</span>
+                    </div>
+                    <ul class="space-y-1.5 text-xs text-slate-700 font-mono">
+                        <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> <strong>RUT</strong> (o RUT TRABAJADOR)</li>
+                        <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> <strong>NOMBRES</strong></li>
+                        <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> <strong>APELLIDO PATERNO</strong></li>
+                        <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> <strong>TELEFONO</strong> (o CELULAR)</li>
+                    </ul>
+                </div>
+
+                <!-- Opcionales -->
+                <div class="bg-white border border-slate-200 rounded-lg p-3.5 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Campos Opcionales</span>
+                        <span class="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">Opcionales</span>
+                    </div>
+                    <ul class="space-y-1.5 text-xs text-slate-600 font-mono">
+                        <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> APELLIDO MATERNO</li>
+                        <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> SEXO</li>
+                        <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> DIRECCION</li>
+                        <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> FECHA NACIMIENTO</li>
+                        <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> EMAIL</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-200 flex flex-col gap-1 text-xs text-slate-500">
+                <p><i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i> Si el candidato ya existe o es un ex-colaborador finiquitado, los campos opcionales vacíos en la planilla <strong>mantendrán su información previa sin sobrescribirla a vacío</strong>.</p>
+                <p><i class="fa-solid fa-check text-indigo-600 mr-1"></i> Se admiten columnas de nombre descompuestas (Nombres, Apellido Paterno, Apellido Materno) o consolidadas (Nombre Completo), tolerando tildes, minúsculas y sinónimos comunes (ej. Celular, Fono, Correo, Dirección).</p>
+            </div>
+        </div>
+
+        {% if cargados_ok %}
+        <div class="mb-8">
+            <div class="bg-green-50 border border-green-200 rounded-lg p-5 mb-6">
+                <h3 class="text-green-800 font-bold text-lg mb-2"><i class="fa-solid fa-check-circle mr-2"></i>Carga Procesada</h3>
+                <p class="text-green-700">Se han creado <strong>{{ candidatos_creados }}</strong> nuevos candidatos y actualizado <strong>{{ candidatos_actualizados }}</strong>.</p>
+            </div>
+            
+            {% if descartados %}
+            <div class="bg-orange-50 border border-orange-200 rounded-lg p-5">
+                <h3 class="text-orange-800 font-bold text-lg mb-4"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Registros Descartados ({{ descartados|length }})</h3>
+                <p class="text-sm text-orange-700 mb-4">Estos registros no se cargaron: o su RUT no es válido, o la persona ya está vigente en Dotación.</p>
+                <div class="overflow-hidden bg-white border border-orange-200 rounded-lg shadow-sm">
+                    <table class="min-w-full divide-y divide-orange-200">
+                        <thead class="bg-orange-100/50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-orange-800 uppercase tracking-wider">RUT</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-orange-800 uppercase tracking-wider">Nombre</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-orange-800 uppercase tracking-wider">Motivo</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-orange-100">
+                            {% for desc in descartados %}
+                            <tr class="hover:bg-orange-50/50">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{{ desc.rut }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{{ desc.nombre }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 font-semibold">{{ desc.motivo }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if bloqueados %}
+            <div class="bg-red-50 border border-red-200 rounded-lg p-5 mt-6">
+                <h3 class="text-red-800 font-bold text-lg mb-4"><i class="fa-solid fa-user-slash mr-2"></i>Cargados como NO recomendables ({{ bloqueados|length }})</h3>
+                <p class="text-sm text-red-700 mb-4">Estas personas sí se cargaron, pero quedaron marcadas como no recomendables. Revísalas antes de citarlas.</p>
+                <div class="overflow-hidden bg-white border border-red-200 rounded-lg shadow-sm">
+                    <table class="min-w-full divide-y divide-red-200">
+                        <thead class="bg-red-100/50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-red-800 uppercase tracking-wider">RUT</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-red-800 uppercase tracking-wider">Nombre</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-red-800 uppercase tracking-wider">Motivo</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-red-100">
+                            {% for bloq in bloqueados %}
+                            <tr class="hover:bg-red-50/50">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{{ bloq.rut }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{{ bloq.nombre }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 font-semibold">{{ bloq.motivo }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if advertencias_telefono %}
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-5 mt-6">
+                <h3 class="text-amber-800 font-bold text-lg mb-4"><i class="fa-solid fa-phone-slash mr-2"></i>Teléfonos sin formato válido ({{ advertencias_telefono|length }})</h3>
+                <p class="text-sm text-amber-700 mb-4">Estos candidatos se cargaron igual, pero su teléfono no se pudo reconocer como un celular chileno. No se les podrá enviar WhatsApp hasta corregirlo manualmente.</p>
+                <div class="overflow-hidden bg-white border border-amber-200 rounded-lg shadow-sm">
+                    <table class="min-w-full divide-y divide-amber-200">
+                        <thead class="bg-amber-100/50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-amber-800 uppercase tracking-wider">RUT</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-amber-800 uppercase tracking-wider">Nombre</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-amber-800 uppercase tracking-wider">Teléfono cargado</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-amber-100">
+                            {% for adv in advertencias_telefono %}
+                            <tr class="hover:bg-amber-50/50">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{{ adv.rut }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{{ adv.nombre }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 font-semibold">{{ adv.telefono }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="mt-6 flex justify-end">
+                <a href="{% url 'lista_candidatos' %}" class="bg-slate-600 hover:bg-slate-700 text-white font-medium py-2 px-6 rounded-lg transition">
+                    Volver a la Base General
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <!-- Formulario -->
+        <form method="post" enctype="multipart/form-data" class="space-y-6">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-1 gap-8">
+                <!-- Columna: Archivo -->
+                <div class="bg-slate-50 p-6 rounded-xl border border-slate-200">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">1. Seleccionar Archivo</label>
+                    {{ form.archivo }}
+                    <div class="text-xs text-red-500 mt-1">{{ form.archivo.errors }}</div>
+                    <p class="text-xs text-slate-500 mt-2">Todos los candidatos cargados ingresarán directamente a la Base General.</p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-4 pt-6 mt-4 border-t border-slate-100">
+                <a href="{% url 'lista_candidatos' %}" class="text-slate-500 hover:text-slate-700 font-medium px-4 py-2">Cancelar</a>
+                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition flex items-center gap-2" onclick="this.innerHTML='<i class=\'fa-solid fa-spinner fa-spin\'></i> Procesando...'">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Iniciar Carga
+                </button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

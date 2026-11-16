@@ -1,0 +1,30 @@
+{% autoescape off %}Hola {{ nombre }},
+
+{% if cambio_fecha %}IMPORTANTE: REPROGRAMACIÓN DE FECHA DE CITACIÓN
+Te informamos que tu fecha de citación para la inducción ha sido modificada.
+{% if fecha_anterior_formateada %}Fecha anterior: {{ fecha_anterior_formateada }}
+{% endif %}Nueva fecha confirmada: {{ fecha_nueva_formateada }}
+{% if cambio_hora and hora_anterior %}Horario anterior: {{ hora_anterior }} hrs
+Nuevo horario: {{ asignacion.hora }} hrs
+{% endif %}
+{% elif cambio_hora %}AVISO DE CAMBIO DE HORARIO
+Te informamos que el horario de tu citación ha sido modificado.
+Horario anterior: {{ hora_anterior }} hrs
+Nuevo horario: {{ asignacion.hora }} hrs
+{% else %}Te informamos que tu puesto ha sido actualizado.
+{% endif %}
+Datos de tu citación:
+- Charla: {{ asignacion.numero_charla }}
+- Silla: {{ asignacion.numero_silla }}{% if cambio_puesto and puesto_anterior_texto %} (Puesto anterior: {{ puesto_anterior_texto }}){% endif %}
+- Fecha: {{ fecha_nueva_formateada }}
+- Hora: {% if asignacion.hora %}{{ asignacion.hora }} hrs{% elif config.hora_citacion %}{{ config.hora_citacion }}{% else %}-{% endif %}
+{% if config.lugar_citacion %}- Lugar: {{ config.lugar_citacion }}
+{% endif %}{% if solicitud %}- Cargo: {{ solicitud.cargo }}{% if solicitud.seccion %} ({{ solicitud.seccion }}){% endif %}
+{% endif %}
+{% if cambio_fecha %}Por favor ten muy en cuenta esta nueva fecha y preséntate puntualmente indicando tu Charla y Silla.
+{% else %}Al presentarte a la inducción, por favor indica este nuevo número de charla y de silla.
+{% endif %}
+
+Aurora Australis - Reclutamiento
+Este correo se envió automáticamente para notificarte la actualización de tu citación.
+{% endautoescape %}

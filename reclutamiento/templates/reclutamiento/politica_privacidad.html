@@ -1,0 +1,179 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Política de Privacidad y Tratamiento de Datos Personales | Aurora Australis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen py-10 px-4 sm:px-6">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+        
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-sky-950 text-white p-6 sm:p-10 border-b border-slate-800">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <img src="{% static 'core/img/logo_aurora_oficial.png' %}" alt="Aurora Australis" class="h-10 w-auto object-contain bg-white/10 p-1.5 rounded-xl backdrop-blur-sm">
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Política de Privacidad y Protección de Datos</h1>
+                        <p class="text-xs text-sky-300 mt-0.5">Procesos de Reclutamiento, Selección y Contratación Laboral</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="inline-block px-3 py-1 bg-sky-500/20 text-sky-200 border border-sky-400/30 text-xs font-semibold rounded-full">
+                        Ley N° 21.719 / Ley N° 19.628
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenido Legal Detallado -->
+        <div class="p-6 sm:p-10 space-y-8 text-xs sm:text-sm text-slate-600 leading-relaxed">
+
+            <!-- Introducción y Marco Legal -->
+            <section class="space-y-3">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-scale-balanced text-sky-600"></i> 1. Marco Legal y Compromiso de Privacidad
+                </h2>
+                <p>
+                    En cumplimiento de la legislación de la República de Chile, en particular la <strong>Ley N° 19.628 sobre Protección de la Vida Privada</strong> y su modernización integral mediante la <strong>Ley N° 21.719 sobre Protección de Datos Personales</strong>, <strong>AURORA AUSTRALIS S.A.</strong> (en adelante, la "Empresa" o el "Responsable del Tratamiento"), informa a todos los postulantes, trabajadores y ex-trabajadores sobre las políticas, finalidades, bases jurídicas y medidas de seguridad que rigen el tratamiento de sus datos personales.
+                </p>
+            </section>
+
+            <!-- Responsable del Tratamiento -->
+            <section class="space-y-3">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-building text-sky-600"></i> 2. Identidad del Responsable del Tratamiento
+                </h2>
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1 text-xs">
+                    <p><strong>Razón Social:</strong> AURORA AUSTRALIS S.A. (Sociedad Anónima)</p>
+                    <p><strong>Área Encargada:</strong> Gerencia de Desarrollo Organizacional</p>
+                    <p><strong>Canal de Privacidad y Derechos ARCO:</strong> <span class="font-mono text-sky-700">carla.fernandez@auroraa.cl</span></p>
+                    <p><strong>Jurisdicción:</strong> República de Chile</p>
+                </div>
+            </section>
+
+            <!-- Finalidades Específicas -->
+            <section class="space-y-3">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-bullseye text-sky-600"></i> 3. Finalidades del Tratamiento de Datos
+                </h2>
+                <p>
+                    Los datos personales recabados a través de nuestros formularios públicos y plataformas de selección serán tratados exclusivamente para los siguientes fines laborales legítimos:
+                </p>
+                <ul class="list-disc ml-5 space-y-1.5">
+                    <li><strong>Gestión de Postulaciones:</strong> Registrar, clasificar y evaluar antecedentes curriculares para vacantes activas y convocatorias en la Base General de Selección.</li>
+                    <li><strong>Comunicaciones y Citaciones:</strong> Contactar al postulante mediante llamadas telefónicas, correo electrónico y mensajería instantánea autorizada (WhatsApp) para coordinar entrevistas presenciales, exámenes y jornadas de inducción.</li>
+                    <li><strong>Verificación de Idoneidad:</strong> Corroborar datos de identidad, vigencia laboral, antecedentes requeridos para faenas específicas y requerimientos de seguridad.</li>
+                    <li><strong>Gestión de Contratación:</strong> En caso de ser seleccionado, utilizar los datos para la confección del contrato de trabajo, registro de dotación y afiliaciones previsionales ante los organismos correspondientes (AFP, Fonasa/Isapre, AFC, Mutualidades).</li>
+                </ul>
+            </section>
+
+            <!-- Categorías de Datos -->
+            <section class="space-y-3">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-database text-sky-600"></i> 4. Categorías de Datos Recopilados
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <strong class="text-slate-800 block mb-1">Identificación y Contacto</strong>
+                        RUT, nombres y apellidos, fecha de nacimiento, sexo, nacionalidad, dirección particular, comuna, ciudad, número telefónico y correo electrónico.
+                    </div>
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <strong class="text-slate-800 block mb-1">Perfil Laboral y Operativo</strong>
+                        Oficios, habilidades declaradas, experiencias previas en faenas/plantas y disponibilidad de turnos.
+                    </div>
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <strong class="text-slate-800 block mb-1">Previsión y EPP (Seleccionados)</strong>
+                        Sistema de salud, AFP, talla de ropa y calzado de seguridad para dotación de implementos de trabajo.
+                    </div>
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <strong class="text-slate-800 block mb-1">Contacto de Emergencia</strong>
+                        Nombre, parentesco y teléfono de un tercero de contacto en caso de imprevistos.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Base de Licitud y Principios -->
+            <section class="space-y-3">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-gavel text-sky-600"></i> 5. Base de Licitud y Principios de Tratamiento
+                </h2>
+                <p>
+                    El tratamiento se sustenta en el <strong>consentimiento expreso, libre e informado del titular</strong> otorgado al enviar su postulación, y en la ejecución de medidas precontractuales conforme al Código del Trabajo de Chile.
+                </p>
+                <p>
+                    Nos regimos por los principios de <strong>licitud, finalidad, proporcionalidad, calidad, seguridad y responsabilidad</strong>, garantizando que no se recopilarán datos excesivos o innecesarios.
+                </p>
+            </section>
+
+            <!-- No Transferencia a Terceros -->
+            <section class="space-y-3">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-sky-600"></i> 6. Confidencialidad y Destinatarios
+                </h2>
+                <p>
+                    La Empresa <strong>NO comercializa, cede ni arrienda</strong> los datos personales de los postulantes a terceros con fines publicitarios ni ajenos a la relación laboral. Los datos únicamente podrán ser comunicados a proveedores tecnológicos bajo estrictos convenios de confidencialidad (ej: servicios de telecomunicaciones autorizados) o a autoridades públicas en cumplimiento de obligaciones legales.
+                </p>
+            </section>
+
+            <!-- Plazo de Conservación -->
+            <section class="space-y-3">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-sky-600"></i> 7. Plazo de Conservación
+                </h2>
+                <p>
+                    Los datos de los postulantes se conservarán en la Base General de Selección durante la vigencia de las temporadas agrícolas e industriales y procesos de reclutamiento, o hasta que el titular ejerza su derecho de supresión o revocación del consentimiento. En caso de concretarse la contratación, los datos pasarán a formar parte del expediente laboral del trabajador sujeto a los plazos legales laborales.
+                </p>
+            </section>
+
+            <!-- Derechos ARCO+ -->
+            <section class="space-y-3">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-user-gear text-sky-600"></i> 8. Derechos del Titular de Datos (Derechos ARCO+)
+                </h2>
+                <p>
+                    De acuerdo a la Ley N° 21.719, el titular puede ejercer en todo momento y de manera gratuita los siguientes derechos:
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div class="p-3 bg-sky-50/50 rounded-xl border border-sky-100">
+                        <strong>Acceso:</strong> Conocer si sus datos están siendo tratados y acceder a ellos.
+                    </div>
+                    <div class="p-3 bg-sky-50/50 rounded-xl border border-sky-100">
+                        <strong>Rectificación:</strong> Modificar datos inexactos, desactualizados o incompletos.
+                    </div>
+                    <div class="p-3 bg-sky-50/50 rounded-xl border border-sky-100">
+                        <strong>Supresión / Cancelación:</strong> Solicitar la eliminación de sus datos de la base de selección.
+                    </div>
+                    <div class="p-3 bg-sky-50/50 rounded-xl border border-sky-100">
+                        <strong>Oposición y Portabilidad:</strong> Oponerse a tratamientos específicos o solicitar copia estructurada de sus antecedentes.
+                    </div>
+                </div>
+                <p class="pt-2 text-xs">
+                    Para ejercer cualquiera de estos derechos, el titular puede enviar una solicitud por escrito acreditando su identidad al correo <strong>carla.fernandez@auroraa.cl</strong> (Gerencia de Desarrollo Organizacional).
+                </p>
+            </section>
+
+        </div>
+
+        <!-- Footer del Documento -->
+        <div class="p-6 sm:p-8 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <span class="text-xs text-slate-500">
+                Versión 1.0 &bull; Actualizada conforme a la Ley N° 21.719
+            </span>
+            <button type="button" onclick="window.close();" class="px-6 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition shadow">
+                Cerrar Ventana
+            </button>
+        </div>
+
+    </div>
+
+</body>
+</html>

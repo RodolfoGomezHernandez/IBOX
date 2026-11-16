@@ -1,0 +1,917 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{{ titulo }} | Aurora HR{% endblock %}
+{% block header_title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-4">
+            {% if form.instance.pk %}
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-200 border-2 border-slate-300 overflow-hidden flex-shrink-0 flex items-center justify-center shadow-md">
+                {% if form.instance.foto %}
+                    <button type="button" onclick="document.getElementById('fotoModal').classList.remove('hidden')" title="Haz clic para ampliar la foto" class="w-full h-full block cursor-pointer">
+                        <img src="{{ form.instance.foto.url }}" alt="Avatar" class="w-full h-full object-cover hover:scale-110 transition-transform duration-300">
+                    </button>
+                {% else %}
+                    <span class="text-slate-500 font-bold text-3xl">{{ form.instance.nombre_completo|default:"?"|slice:":1"|upper }}</span>
+                {% endif %}
+            </div>
+            {% endif %}
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-2xl font-bold text-slate-800">{{ titulo }}</h2>
+                    {% if solo_lectura %}
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200 inline-flex items-center gap-1 shadow-sm">
+                            <i class="fa-solid fa-eye text-[11px]"></i> Modo Visualización (Solo Lectura)
+                        </span>
+                    {% endif %}
+                    {% if form.instance.pk %}
+                        {% if form.instance.esta_bloqueado %}
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200">
+                                <i class="fa-solid fa-ban mr-1"></i> Bloqueado
+                            </span>
+                        {% elif form.instance.estado == 'VIGENTE' %}
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                <i class="fa-solid fa-circle-check mr-1"></i> Vigente
+                            </span>
+                        {% else %}
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                {{ form.instance.estado }}
+                            </span>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                <p class="text-sm text-slate-500 mt-1">{{ subtitulo }}</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            {% if form.instance.pk %}
+                <a
+                    href="{% url 'dotacion_colaborador_ficha_pdf' form.instance.rut %}"
+                    target="_blank"
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 shadow-sm"
+                    title="Descargar Ficha para Contratación en PDF"
+                >
+                    <i class="fa-solid fa-file-pdf"></i> Ficha PDF
+                </a>
+            {% endif %}
+            {% if solo_lectura and form.instance.pk %}
+                <a
+                    href="{% url 'dotacion_colaborador_editar' form.instance.rut %}"
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-700 shadow-sm"
+                >
+                    <i class="fa-solid fa-pen-to-square"></i> Editar Ficha
+                </a>
+            {% elif form.instance.pk %}
+                {% if form.instance.estado == 'VIGENTE' %}
+                <button type="button" onclick="document.getElementById('modalFiniquitoFicha').classList.remove('hidden')" class="inline-flex items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-bold text-rose-700 transition hover:bg-rose-100 shadow-sm">
+                    <i class="fa-solid fa-user-xmark"></i> Finiquitar Ficha
+                </button>
+                {% else %}
+                <form method="post" action="{% url 'dotacion_colaborador_reactivar' form.instance.rut %}" class="inline" onsubmit="return confirm('¿Confirmas reactivar esta ficha a estado VIGENTE?');">
+                    {% csrf_token %}
+                    <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100 shadow-sm">
+                        <i class="fa-solid fa-user-check"></i> Reactivar a Vigente
+                    </button>
+                </form>
+                {% endif %}
+            {% endif %}
+            <a
+                href="{% url 'dotacion_mantenedor' %}"
+                class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-50 shadow-sm"
+            >
+                <i class="fa-solid fa-arrow-left"></i> Volver
+            </a>
+        </div>
+    </div>
+
+    <!-- Navegación por Pestañas (Tabs) -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+        <div class="flex border-b border-slate-200 bg-slate-50/70 overflow-x-auto no-scrollbar" id="tabContainer" role="tablist">
+            <button type="button" onclick="switchTab('tab-personales')" class="tab-btn active px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b-2 border-indigo-600 bg-white flex items-center gap-1.5 whitespace-nowrap transition" id="btn-tab-personales">
+                <i class="fa-solid fa-user"></i> 1. Personales & EPP
+            </button>
+            <button type="button" onclick="switchTab('tab-contacto')" class="tab-btn px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-700 border-b-2 border-transparent flex items-center gap-1.5 whitespace-nowrap transition" id="btn-tab-contacto">
+                <i class="fa-solid fa-address-book"></i> 2. Contacto & Emergencia
+            </button>
+            <button type="button" onclick="switchTab('tab-laborales')" class="tab-btn px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-700 border-b-2 border-transparent flex items-center gap-1.5 whitespace-nowrap transition" id="btn-tab-laborales">
+                <i class="fa-solid fa-briefcase"></i> 3. Laborales & Org.
+            </button>
+            <button type="button" onclick="switchTab('tab-prevision')" class="tab-btn px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-700 border-b-2 border-transparent flex items-center gap-1.5 whitespace-nowrap transition" id="btn-tab-prevision">
+                <i class="fa-solid fa-heart-pulse"></i> 4. Previsión & Salud
+            </button>
+            <button type="button" onclick="switchTab('tab-bancarios')" class="tab-btn px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-700 border-b-2 border-transparent flex items-center gap-1.5 whitespace-nowrap transition" id="btn-tab-bancarios">
+                <i class="fa-solid fa-building-columns"></i> 5. Datos Bancarios
+            </button>
+            <button type="button" onclick="switchTab('tab-fueros')" class="tab-btn px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-700 border-b-2 border-transparent flex items-center gap-1.5 whitespace-nowrap transition" id="btn-tab-fueros">
+                <i class="fa-solid fa-shield-halved"></i> 6. Fueros & Bloqueos
+            </button>
+            <button type="button" onclick="switchTab('tab-historial')" class="tab-btn px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-700 border-b-2 border-transparent flex items-center gap-1.5 whitespace-nowrap transition" id="btn-tab-historial">
+                <i class="fa-solid fa-timeline"></i> 7. Historial Empresa
+                {% if historial_laboral and historial_laboral.veces_trabajadas %}
+                <span class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-mono font-bold">{{ historial_laboral.veces_trabajadas }}</span>
+                {% endif %}
+            </button>
+            <div class="hidden lg:flex items-center gap-2 px-3 py-2 text-[11px] font-medium text-slate-400 border-l border-slate-200 ml-auto whitespace-nowrap bg-slate-50/80 select-none">
+                <span class="flex items-center gap-1"><kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-white border border-slate-300 rounded shadow-xs text-slate-700 font-bold">F1</kbd> Anterior</span>
+                <span class="text-slate-300">&bull;</span>
+                <span class="flex items-center gap-1"><kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-white border border-slate-300 rounded shadow-xs text-slate-700 font-bold">F2</kbd> Siguiente</span>
+            </div>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="p-6 space-y-6" id="formColaborador" novalidate>
+            {% csrf_token %}
+
+            <fieldset {% if solo_lectura %}disabled class="space-y-6"{% else %}class="space-y-6"{% endif %}>
+
+            {% if form.non_field_errors %}
+                <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <!-- 1. PESTAÑA: DATOS PERSONALES & EPP -->
+            <div id="tab-personales" class="tab-panel space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Identificación y Datos Personales</h3>
+                    <p class="text-xs text-slate-400">Información básica, demográfica y tallas para uniformes/EPP.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.rut %}
+                    {% include 'dotacion/partials/_field.html' with field=form.codigo_ficha %}
+                    {% include 'dotacion/partials/_field.html' with field=form.nombres %}
+                    {% include 'dotacion/partials/_field.html' with field=form.primer_apellido %}
+                    {% include 'dotacion/partials/_field.html' with field=form.segundo_apellido %}
+                    {% include 'dotacion/partials/_field.html' with field=form.fecha_nacimiento %}
+                    {% include 'dotacion/partials/_field.html' with field=form.sexo %}
+                    {% include 'dotacion/partials/_field.html' with field=form.estado_civil %}
+                    {% include 'dotacion/partials/_field.html' with field=form.nacionalidad %}
+                    {% include 'dotacion/partials/_field.html' with field=form.escolaridad %}
+                    {% include 'dotacion/partials/_field.html' with field=form.titulo_profesional span='lg:col-span-2' %}
+                    {% include 'dotacion/partials/_field.html' with field=form.talla_ropa %}
+                    {% include 'dotacion/partials/_field.html' with field=form.numero_calzado %}
+                    {% include 'dotacion/partials/_field.html' with field=form.foto span='lg:col-span-4' %}
+                </div>
+            </div>
+
+            <!-- 2. PESTAÑA: CONTACTO Y EMERGENCIA -->
+            <div id="tab-contacto" class="tab-panel hidden space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Contacto y Residencia</h3>
+                    <p class="text-xs text-slate-400">Ubicación, medios de contacto y persona ante emergencias.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.telefono %}
+                    {% include 'dotacion/partials/_field.html' with field=form.email %}
+                    {% include 'dotacion/partials/_field.html' with field=form.correo_institucional span='lg:col-span-2' %}
+                    <div class="md:col-span-2 lg:col-span-4">
+                        {% include 'dotacion/partials/_field.html' with field=form.direccion %}
+                    </div>
+                    {% include 'dotacion/partials/_field.html' with field=form.region %}
+                    {% include 'dotacion/partials/_field.html' with field=form.ciudad %}
+                    {% include 'dotacion/partials/_field.html' with field=form.comuna %}
+                    {% include 'dotacion/partials/_field.html' with field=form.sector %}
+                    {% include 'dotacion/partials/_field.html' with field=form.contacto_emergencia_nombre %}
+                    {% include 'dotacion/partials/_field.html' with field=form.contacto_emergencia_parentesco %}
+                    {% include 'dotacion/partials/_field.html' with field=form.contacto_emergencia_telefono span='lg:col-span-2' %}
+                </div>
+            </div>
+
+            <!-- 3. PESTAÑA: LABORALES Y ORGANIZACIÓN -->
+            <div id="tab-laborales" class="tab-panel hidden space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Contrato y Estructura Organizacional</h3>
+                    <p class="text-xs text-slate-400">Información contractual, cargo, área y modo de asignación de perfil.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.tipo_contrato %}
+                    {% include 'dotacion/partials/_field.html' with field=form.temporada %}
+                    {% include 'dotacion/partials/_field.html' with field=form.faena %}
+                    {% include 'dotacion/partials/_field.html' with field=form.fecha_ingreso %}
+                    {% include 'dotacion/partials/_field.html' with field=form.fecha_termino_contrato %}
+                    {% include 'dotacion/partials/_field.html' with field=form.fecha_renovacion_contrato %}
+                    {% include 'dotacion/partials/_field.html' with field=form.centro_costo %}
+                    {% include 'dotacion/partials/_field.html' with field=form.turno %}
+                    {% include 'dotacion/partials/_field.html' with field=form.supervisor_rut %}
+                    {% include 'dotacion/partials/_field.html' with field=form.supervisor_nombre %}
+                    {% include 'dotacion/partials/_field.html' with field=form.numero_casillero %}
+                    {% include 'dotacion/partials/_field.html' with field=form.numero_tarjeta %}
+                    {% include 'dotacion/partials/_field.html' with field=form.rol_privado %}
+                    {% include 'dotacion/partials/_field.html' with field=form.acceso_intranet_habilitado %}
+                </div>
+
+                <div class="border-t border-slate-100 pt-4 space-y-3">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Puesto y Ubicación Organizacional</h4>
+                        <p class="text-xs text-slate-400">Cargo del colaborador, homologación estándar y área/sección a la que pertenece.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {% include 'dotacion/partials/_field.html' with field=form.cargo %}
+                        {% include 'dotacion/partials/_field.html' with field=form.cargo_estandar %}
+                        {% include 'dotacion/partials/_field.html' with field=form.area %}
+                        {% include 'dotacion/partials/_field.html' with field=form.seccion %}
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4 space-y-3">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Perfil de Cargo Asociado</h4>
+                        <p class="text-xs text-slate-400">Define si el perfil se autodetecta por cargo y área o si se asigna de forma manual.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {% include 'dotacion/partials/_field.html' with field=form.modo_asignacion_perfil %}
+                        <div id="perfilAutoWrap">
+                            {% include 'dotacion/partials/_field.html' with field=form.perfil_auto_detectado %}
+                        </div>
+                        <div id="perfilManualWrap" class="hidden">
+                            {% include 'dotacion/partials/_field.html' with field=form.perfil_cargo %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. PESTAÑA: PREVISIÓN Y SALUD -->
+            <div id="tab-prevision" class="tab-panel hidden space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Previsión, Salud e Inclusión (Leyes Chilenas)</h3>
+                    <p class="text-xs text-slate-400">Seguridad social, cotizaciones previsionales, condición de pensionado y Ley 21.015.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.afp %}
+                    {% include 'dotacion/partials/_field.html' with field=form.sistema_salud %}
+                    <div id="isapreWrap">
+                        {% include 'dotacion/partials/_field.html' with field=form.isapre %}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+                    <!-- Pensionado -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/60 space-y-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-person-cane text-indigo-600"></i>
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Condición Previsional / Jubilación</h4>
+                        </div>
+                        {% include 'dotacion/partials/_field.html' with field=form.es_pensionado %}
+                        {% include 'dotacion/partials/_field.html' with field=form.tipo_pension %}
+                        <p class="text-xs text-slate-500">
+                            Pensionados por vejez o invalidez total están exentos por ley de cotizar en AFP y Seguro de Cesantía.
+                        </p>
+                    </div>
+
+                    <!-- Discapacidad Ley 21.015 -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/60 space-y-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-wheelchair text-emerald-600"></i>
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Inclusión Laboral (Ley 21.015)</h4>
+                        </div>
+                        {% include 'dotacion/partials/_field.html' with field=form.tiene_discapacidad %}
+                        {% include 'dotacion/partials/_field.html' with field=form.tipo_discapacidad %}
+                        <p class="text-xs text-slate-500">
+                            Acredita cumplimiento del 1% de cuota de inclusión laboral ante la Dirección del Trabajo (RND / COMPIN).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.seguro_cesantia %}
+                    {% include 'dotacion/partials/_field.html' with field=form.trabajo_pesado %}
+                </div>
+            </div>
+
+            <!-- 5. PESTAÑA: DATOS BANCARIOS Y PAGO -->
+            <div id="tab-bancarios" class="tab-panel hidden space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Datos Bancarios para Pago de Remuneraciones</h3>
+                    <p class="text-xs text-slate-400">Información para depósitos, transferencias de anticipos y liquidaciones.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {% include 'dotacion/partials/_field.html' with field=form.banco %}
+                    {% include 'dotacion/partials/_field.html' with field=form.tipo_cuenta %}
+                    {% include 'dotacion/partials/_field.html' with field=form.numero_cuenta span='lg:col-span-2' %}
+                    {% include 'dotacion/partials/_field.html' with field=form.forma_pago span='lg:col-span-2' %}
+                </div>
+                <div id="msgCuentaRut" class="hidden text-xs text-emerald-700 font-medium flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                    <span>Cuenta RUT detectada: El número de cuenta se autocompletó con los primeros dígitos del RUT (sin dígito verificador ni guión) y banco BancoEstado.</span>
+                </div>
+                <p id="msgServipag" class="hidden text-xs text-slate-600 font-medium bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    Servipag es pago presencial: el tipo y el número de cuenta quedan vacíos.
+                </p>
+            </div>
+
+            <!-- 6. PESTAÑA: FUEROS, SINDICATO Y BLOQUEOS -->
+            <div id="tab-fueros" class="tab-panel hidden space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Aspectos Legales, Sindicales y Restricciones</h3>
+                    <p class="text-xs text-slate-400">Protección legal, pertenencia a sindicatos y control de recontratación.</p>
+                </div>
+
+                <!-- Sindicato y Fuero -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/60 space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {% include 'dotacion/partials/_field.html' with field=form.sindicato %}
+                        {% include 'dotacion/partials/_field.html' with field=form.tiene_fuero %}
+                        {% include 'dotacion/partials/_field.html' with field=form.motivo_fuero %}
+                        {% include 'dotacion/partials/_field.html' with field=form.inicio_fuero %}
+                        {% include 'dotacion/partials/_field.html' with field=form.termino_fuero %}
+                        {% include 'dotacion/partials/_field.html' with field=form.estado %}
+                    </div>
+                </div>
+
+                <!-- Bloqueo y No Recomendable -->
+                <div class="rounded-xl border border-rose-200 bg-rose-50/50 p-5 space-y-4">
+                    <div class="flex items-start gap-3">
+                        {{ form.no_recomendable }}
+                        <div>
+                            <label for="{{ form.no_recomendable.id_for_label }}" class="text-sm font-bold text-rose-900 flex items-center gap-2">
+                                <i class="fa-solid fa-user-slash text-rose-600"></i> Marcar como NO RECOMENDABLE (Bloquear)
+                            </label>
+                            <p class="mt-1 text-xs text-rose-700">{{ form.no_recomendable.help_text }}</p>
+                        </div>
+                    </div>
+
+                    <div id="alertaNoRecomendable" class="hidden rounded-lg border border-red-200 bg-red-100 p-3">
+                        <p class="text-xs font-bold text-red-900">⚠️ Esta ficha quedará finiquitada y sincronizada con la Lista de Bloqueados.</p>
+                    </div>
+
+                    {% include 'dotacion/partials/_field.html' with field=form.motivo_bloqueo %}
+                </div>
+            </div>
+
+            <!-- 7. PESTAÑA: HISTORIAL EN LA EMPRESA -->
+            <div id="tab-historial" class="tab-panel hidden space-y-6">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Historial Laboral en la Empresa</h3>
+                    <p class="text-xs text-slate-400">Trayectoria histórica, temporadas de asistencia, procesos de reclutamiento y evaluaciones.</p>
+                </div>
+
+                <!-- Métricas -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <span class="text-xs font-bold text-slate-500 uppercase block mb-1">Temporadas / Veces</span>
+                        <span class="text-2xl font-black text-slate-900">{{ historial_laboral.veces_trabajadas|default:"0" }}</span>
+                        <span class="text-[11px] text-slate-400 block mt-0.5">{% if historial_laboral.es_ex_colaborador %}Registrado en Dotación{% else %}Nuevo{% endif %}</span>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <span class="text-xs font-bold text-slate-500 uppercase block mb-1">Último Cargo</span>
+                        <span class="text-base font-bold text-slate-900 truncate block">{{ historial_laboral.ultimo_cargo|default:"Sin registro previo" }}</span>
+                        <span class="text-[11px] text-slate-400 block mt-0.5">{{ historial_laboral.ultima_area|default:"Área no especificada" }}</span>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <span class="text-xs font-bold text-slate-500 uppercase block mb-1">Estado en Dotación</span>
+                        <span class="text-base font-bold text-slate-900 block">{{ historial_laboral.estado_dotacion|default:"REGISTRADO" }}</span>
+                        <span class="text-[11px] text-slate-400 block mt-0.5">RUT: {{ colaborador.rut }}</span>
+                    </div>
+                </div>
+
+                <!-- Temporadas de Asistencia -->
+                <div class="p-4 bg-white rounded-xl border border-slate-200 space-y-3">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase">Años y Temporadas de Asistencia</h4>
+                    {% if historial_laboral.asistencias_resumen %}
+                    <div class="flex flex-wrap gap-2">
+                        {% for anio in historial_laboral.asistencias_resumen %}
+                        <span class="px-3.5 py-1.5 bg-slate-100 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-calendar-day text-sky-600"></i> Temporada {{ anio }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-xs text-slate-400">No hay registros de asistencia en temporadas históricas.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Solicitudes y Procesos de Reclutamiento -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <div class="p-3 bg-slate-50 border-b border-slate-200">
+                        <h4 class="text-xs font-bold text-slate-700 uppercase">Procesos de Reclutamiento y Postulaciones</h4>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-xs text-left">
+                            <thead class="bg-slate-50 text-slate-500 font-semibold uppercase">
+                                <tr>
+                                    <th class="px-4 py-2.5">Fecha</th>
+                                    <th class="px-4 py-2.5">Solicitud / Cargo</th>
+                                    <th class="px-4 py-2.5">Área</th>
+                                    <th class="px-4 py-2.5">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                                {% for cand in historial_laboral.solicitudes_previas %}
+                                <tr class="hover:bg-slate-50/60">
+                                    <td class="px-4 py-2.5 font-mono text-slate-500">{{ cand.fecha_postulacion|date:"d/m/Y H:i"|default:"-" }}</td>
+                                    <td class="px-4 py-2.5 font-bold text-slate-900">{% if cand.solicitud_asociada %}{{ cand.solicitud_asociada.cargo }} (Sol #{{ cand.solicitud_asociada.id }}){% else %}Base General{% endif %}</td>
+                                    <td class="px-4 py-2.5 text-slate-600">{{ cand.solicitud_asociada.area|default:cand.area|default:"-" }}</td>
+                                    <td class="px-4 py-2.5">
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-bold {% if cand.estado == 'CONTRATADO' %}bg-emerald-100 text-emerald-800{% elif cand.estado == 'DESCARTADO' %}bg-rose-100 text-rose-800{% else %}bg-slate-100 text-slate-700{% endif %}">
+                                            {{ cand.estado }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="px-4 py-4 text-center text-slate-400">No hay postulaciones registradas en reclutamiento.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                                <!-- Modificaciones Contractuales y Anexos -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                    <div class="p-3 bg-violet-50/60 border-b border-violet-100 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-file-contract text-violet-600"></i>
+                            <h4 class="text-xs font-bold text-violet-900 uppercase">Modificaciones Contractuales y Anexos de Contrato</h4>
+                        </div>
+                        <span class="px-2 py-0.5 bg-violet-100 text-violet-800 font-bold text-[11px] rounded">
+                            {{ colaborador.modificaciones_laborales.count }} registros
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-xs text-left">
+                            <thead class="bg-slate-50 text-slate-500 font-semibold uppercase">
+                                <tr>
+                                    <th class="px-4 py-2.5">Fecha Aplicación</th>
+                                    <th class="px-4 py-2.5">Concepto</th>
+                                    <th class="px-4 py-2.5">Cambio Realizado</th>
+                                    <th class="px-4 py-2.5">Motivo</th>
+                                    <th class="px-4 py-2.5 text-center">Tipo</th>
+                                    <th class="px-4 py-2.5">Registrado Por</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                                {% for mod in colaborador.modificaciones_laborales.all %}
+                                <tr class="hover:bg-slate-50/60">
+                                    <td class="px-4 py-2.5 font-mono text-slate-600 font-semibold">{{ mod.fecha_aplicacion|date:"d/m/Y" }}</td>
+                                    <td class="px-4 py-2.5 font-bold text-slate-900">{{ mod.get_concepto_display }}</td>
+                                    <td class="px-4 py-2.5">
+                                        <span class="text-slate-500 font-mono">{{ mod.valor_anterior|default:"-" }}</span>
+                                        <i class="fa-solid fa-arrow-right text-[10px] text-violet-600 mx-1"></i>
+                                        <span class="text-slate-900 font-semibold font-mono">{{ mod.valor_nuevo|default:"-" }}</span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-slate-600 max-w-xs truncate" title="{{ mod.motivo }}">{{ mod.motivo|default:"-" }}</td>
+                                    <td class="px-4 py-2.5 text-center">
+                                        {% if mod.genera_anexo %}
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-800">
+                                            <i class="fa-solid fa-stamp text-[9px]"></i> Anexo
+                                        </span>
+                                        {% else %}
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                                            Interno
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-4 py-2.5 text-slate-500">{{ mod.modificado_por.get_full_name|default:mod.modificado_por.username|default:"Sistema" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="px-4 py-4 text-center text-slate-400">No se registran traslados de faena ni modificaciones contractuales previas.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Línea de Tiempo del Flujo de Vida Laboral -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                    <div class="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <h4 class="text-xs font-bold text-slate-700 uppercase">Línea de Tiempo del Flujo de Vida Laboral</h4>
+                        <span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 font-bold text-[11px] rounded border border-indigo-100">
+                            {{ historial_laboral.eventos_flujo|length }} eventos
+                        </span>
+                    </div>
+                    <div class="p-4">
+                        {% if historial_laboral.eventos_flujo %}
+                        <div class="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+                            {% for ev in historial_laboral.eventos_flujo %}
+                            <div class="relative group">
+                                <div class="absolute -left-6 top-1 w-5 h-5 rounded-full bg-white border-2 border-indigo-500 flex items-center justify-center shadow-sm">
+                                    <div class="w-2 h-2 rounded-full bg-indigo-600"></div>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200/80">
+                                    <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+                                        <h5 class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                                            <i class="{{ ev.icono }} text-indigo-600"></i>
+                                            {{ ev.titulo }}
+                                        </h5>
+                                        <span class="text-[10px] font-semibold text-slate-500 font-mono">
+                                            {{ ev.fecha|date:"d/m/Y H:i"|default:"-" }}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 leading-relaxed">{{ ev.descripcion }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-xs text-slate-400">Sin eventos registrados en la línea de tiempo.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            </fieldset>
+
+            <!-- Botones de Acción -->
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-slate-100 pt-5">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="navigateTab(-1)" id="btnPrevTab" class="hidden px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" title="Pestaña anterior (F1)">
+                        <i class="fa-solid fa-chevron-left mr-1"></i> Pestaña Anterior <span class="text-[10px] font-mono opacity-60 ml-1 font-bold">(F1)</span>
+                    </button>
+                    <button type="button" onclick="navigateTab(1)" id="btnNextTab" class="px-4 py-2 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition" title="Siguiente pestaña (F2)">
+                        Siguiente Pestaña <span class="text-[10px] font-mono opacity-60 mr-1 font-bold">(F2)</span> <i class="fa-solid fa-chevron-right ml-1"></i>
+                    </button>
+                </div>
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+                    {% if solo_lectura %}
+                        <a
+                            href="{% url 'dotacion_mantenedor' %}"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50 shadow-sm"
+                        >
+                            <i class="fa-solid fa-arrow-left"></i> Volver a la Lista
+                        </a>
+                        {% if form.instance.pk %}
+                        <a
+                            href="{% url 'dotacion_colaborador_editar' form.instance.rut %}"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 shadow-sm"
+                        >
+                            <i class="fa-solid fa-pen-to-square"></i> Editar Ficha
+                        </a>
+                        {% endif %}
+                    {% else %}
+                        <a
+                            href="{% url 'dotacion_mantenedor' %}"
+                            class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                        >
+                            Cancelar
+                        </a>
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 shadow-sm"
+                        >
+                            <i class="fa-solid fa-floppy-disk"></i> {{ accion }}
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if form.instance.foto %}
+<div id="fotoModal" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 transition-opacity" onclick="this.classList.add('hidden')">
+    <div class="relative max-w-4xl max-h-[90vh]" onclick="event.stopPropagation()">
+        <button type="button" onclick="document.getElementById('fotoModal').classList.add('hidden')" class="absolute -top-10 right-0 text-white hover:text-slate-300 transition text-3xl">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img src="{{ form.instance.foto.url }}" alt="Avatar ampliado" class="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl">
+    </div>
+</div>
+{% endif %}
+
+{% if form.instance.pk and form.instance.estado == 'VIGENTE' %}
+<!-- Modal Finiquito de Ficha -->
+<div id="modalFiniquitoFicha" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onclick="document.getElementById('modalFiniquitoFicha').classList.add('hidden')">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 relative border border-slate-100" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2 text-rose-600">
+                <i class="fa-solid fa-user-xmark text-lg"></i>
+                <h3 class="font-bold text-slate-900 text-base">Finiquitar Ficha del Colaborador</h3>
+            </div>
+            <button type="button" onclick="document.getElementById('modalFiniquitoFicha').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <p class="text-xs text-slate-500">Al confirmar, el estado del colaborador pasará a <strong>FINIQUITADO</strong>, se deshabilitará el acceso a intranet y se registrará en el historial laboral.</p>
+
+        <form method="post" action="{% url 'dotacion_colaborador_finiquitar' form.instance.rut %}" class="space-y-4">
+            {% csrf_token %}
+            <div>
+                <label for="fechaTerminoInput" class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha de Término / Finiquito</label>
+                <input type="date" id="fechaTerminoInput" name="fecha_termino" required value="{% now 'Y-m-d' %}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200">
+            </div>
+
+            <div>
+                <label for="motivoTerminoInput" class="block text-xs font-bold text-slate-700 uppercase mb-1">Motivo (Opcional)</label>
+                <textarea id="motivoTerminoInput" name="motivo" rows="2" placeholder="Ej: Término de faena, renuncia voluntaria, etc." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('modalFiniquitoFicha').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-check"></i> Confirmar Finiquito
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const tabs = ['tab-personales', 'tab-contacto', 'tab-laborales', 'tab-prevision', 'tab-bancarios', 'tab-fueros', 'tab-historial'];
+    let currentTabIndex = 0;
+
+    function switchTab(tabId) {
+        currentTabIndex = tabs.indexOf(tabId);
+        if (currentTabIndex === -1) currentTabIndex = 0;
+
+        // Ocultar todos los paneles y remover estilos activos
+        tabs.forEach(id => {
+            const panel = document.getElementById(id);
+            const btn = document.getElementById(`btn-${id}`);
+            if (panel) panel.classList.add('hidden');
+            if (btn) {
+                btn.classList.remove('text-indigo-600', 'border-indigo-600', 'bg-white');
+                btn.classList.add('text-slate-500', 'border-transparent');
+            }
+        });
+
+        // Mostrar panel activo y aplicar estilos
+        const activePanel = document.getElementById(tabId);
+        const activeBtn = document.getElementById(`btn-${tabId}`);
+        if (activePanel) {
+            activePanel.classList.remove('hidden');
+            // Al cambiar de pestaña, colocar automáticamente el cursor en el primer input interactivo
+            setTimeout(() => {
+                const primerInput = activePanel.querySelector(
+                    'input:not([type="hidden"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])'
+                );
+                if (primerInput && !primerInput.closest('fieldset[disabled]')) {
+                    primerInput.focus();
+                    if (typeof primerInput.select === 'function' && primerInput.type !== 'date') {
+                        primerInput.select();
+                    }
+                }
+            }, 60);
+        }
+        if (activeBtn) {
+            activeBtn.classList.remove('text-slate-500', 'border-transparent');
+            activeBtn.classList.add('text-indigo-600', 'border-indigo-600', 'bg-white');
+            activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+
+        // Actualizar botones prev/next
+        const btnPrev = document.getElementById('btnPrevTab');
+        const btnNext = document.getElementById('btnNextTab');
+        if (btnPrev) btnPrev.classList.toggle('hidden', currentTabIndex === 0);
+        if (btnNext) btnNext.classList.toggle('hidden', currentTabIndex === tabs.length - 1);
+    }
+
+    function navigateTab(direction) {
+        const nextIndex = currentTabIndex + direction;
+        if (nextIndex >= 0 && nextIndex < tabs.length) {
+            switchTab(tabs[nextIndex]);
+        }
+    }
+
+    // Exponer globalmente para soporte universal de teclas F1 / F2
+    window.navigateTab = navigateTab;
+    window.switchTab = switchTab;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // Si hay errores de validación tras un POST, abrir la pestaña con el primer error
+        const primerError = document.querySelector('.tab-panel p.text-red-600, .tab-panel .text-red-700');
+        if (primerError) {
+            const tabPadre = primerError.closest('.tab-panel');
+            if (tabPadre) {
+                switchTab(tabPadre.id);
+            }
+        } else {
+            switchTab('tab-personales');
+        }
+
+        // Modo Perfil de Cargo
+        const modo = document.getElementById('{{ form.modo_asignacion_perfil.id_for_label }}');
+        const manualWrap = document.getElementById('perfilManualWrap');
+        const autoWrap = document.getElementById('perfilAutoWrap');
+
+        function syncPerfilMode() {
+            const isManual = modo && modo.value === 'MANUAL';
+            if (manualWrap) manualWrap.classList.toggle('hidden', !isManual);
+            if (autoWrap) autoWrap.classList.toggle('hidden', isManual);
+        }
+
+        if (modo) {
+            modo.addEventListener('change', syncPerfilMode);
+            syncPerfilMode();
+        }
+
+        // Isapre condicional
+        const sistemaSalud = document.getElementById('{{ form.sistema_salud.id_for_label }}');
+        const isapreWrap = document.getElementById('isapreWrap');
+        function syncIsapre() {
+            if (sistemaSalud && isapreWrap) {
+                const esIsapre = sistemaSalud.value === 'ISAPRE';
+                isapreWrap.classList.toggle('hidden', !esIsapre);
+            }
+        }
+        if (sistemaSalud) {
+            sistemaSalud.addEventListener('change', syncIsapre);
+            syncIsapre();
+        }
+
+        // Autocompletado de Cuenta RUT (Chile) - Estándar Reclutamiento
+        const selectTipoCuenta = document.getElementById('{{ form.tipo_cuenta.id_for_label }}');
+        const inputNumeroCuenta = document.getElementById('{{ form.numero_cuenta.id_for_label }}');
+        const selectBanco = document.getElementById('{{ form.banco.id_for_label }}');
+        const inputRut = document.getElementById('{{ form.rut.id_for_label }}');
+        const msgCuentaRut = document.getElementById('msgCuentaRut');
+
+        function extraerCuerpoRut(rawRut) {
+            if (!rawRut) return '';
+            const r = String(rawRut).trim();
+            if (r.includes('-')) {
+                return r.split('-')[0].replace(/\D/g, '');
+            }
+            const limpio = r.replace(/[^0-9kK]/g, '');
+            if (limpio.length >= 2) {
+                return limpio.slice(0, -1).replace(/\D/g, '');
+            }
+            return limpio.replace(/\D/g, '');
+        }
+
+        function autocompletarCuentaRut() {
+            if (!selectTipoCuenta || !inputNumeroCuenta) return;
+            if (selectTipoCuenta.value === 'RUT') {
+                const rawRut = (inputRut ? inputRut.value : '{{ colaborador.rut|default:"" }}') || '';
+                const cuerpoRut = extraerCuerpoRut(rawRut);
+                if (cuerpoRut) {
+                    inputNumeroCuenta.value = cuerpoRut;
+                }
+                // Bloquear campo para que no lo puedan editar cuando sea Cuenta RUT
+                inputNumeroCuenta.readOnly = true;
+                inputNumeroCuenta.classList.add('bg-slate-100', 'cursor-not-allowed', 'text-slate-600');
+                inputNumeroCuenta.setAttribute('title', 'El número de Cuenta RUT corresponde automáticamente al RUT sin dígito verificador y está bloqueado.');
+
+                if (selectBanco && (!selectBanco.value || selectBanco.value === '')) {
+                    selectBanco.value = 'BANCO_ESTADO';
+                    selectBanco.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (msgCuentaRut) msgCuentaRut.classList.remove('hidden');
+            } else {
+                // Desbloquear campo para otros tipos de cuenta
+                inputNumeroCuenta.readOnly = false;
+                inputNumeroCuenta.classList.remove('bg-slate-100', 'cursor-not-allowed', 'text-slate-600');
+                inputNumeroCuenta.removeAttribute('title');
+                if (msgCuentaRut) msgCuentaRut.classList.add('hidden');
+            }
+        }
+
+        if (selectTipoCuenta) {
+            selectTipoCuenta.addEventListener('change', autocompletarCuentaRut);
+            if (selectTipoCuenta.value === 'RUT') {
+                autocompletarCuentaRut();
+            }
+        }
+        if (inputRut) {
+            inputRut.addEventListener('input', function() {
+                if (selectTipoCuenta && selectTipoCuenta.value === 'RUT') {
+                    autocompletarCuentaRut();
+                }
+            });
+        }
+        // El número de cuenta se guarda sin espacios
+        if (inputNumeroCuenta) {
+            inputNumeroCuenta.addEventListener('input', function() {
+                const sinEspacios = this.value.replace(/\s+/g, '');
+                if (sinEspacios !== this.value) this.value = sinEspacios;
+            });
+        }
+
+        // Servipag es pago presencial: tipo y número de cuenta se bloquean y quedan vacíos
+        vincularBancoSinCuenta({
+            banco: selectBanco,
+            tipoCuenta: selectTipoCuenta,
+            numeroCuenta: inputNumeroCuenta,
+            mensaje: document.getElementById('msgServipag'),
+            mensajeCuentaRut: msgCuentaRut,
+        });
+
+        // Bloqueo y No Recomendable
+        const noRecomendable = document.getElementById('{{ form.no_recomendable.id_for_label }}');
+        const estado = document.getElementById('{{ form.estado.id_for_label }}');
+        const alerta = document.getElementById('alertaNoRecomendable');
+
+        function syncNoRecomendable() {
+            const marcado = Boolean(noRecomendable && noRecomendable.checked);
+            if (alerta) alerta.classList.toggle('hidden', !marcado);
+            if (estado) {
+                if (marcado) estado.value = 'FINIQUITADO';
+                estado.classList.toggle('bg-slate-100', marcado);
+                estado.classList.toggle('cursor-not-allowed', marcado);
+            }
+        }
+
+        if (noRecomendable) {
+            noRecomendable.addEventListener('change', syncNoRecomendable);
+            syncNoRecomendable();
+        }
+        if (estado) {
+            estado.addEventListener('change', function () {
+                if (noRecomendable && noRecomendable.checked) {
+                    estado.value = 'FINIQUITADO';
+                }
+            });
+        }
+
+        // Cascada Dinámica de Ubicaciones: Región -> Ciudad -> Comuna -> Sector
+        const inputRegion = document.getElementById('{{ form.region.id_for_label }}');
+        const inputCiudad = document.getElementById('{{ form.ciudad.id_for_label }}');
+        const inputComuna = document.getElementById('{{ form.comuna.id_for_label }}');
+        const inputSector = document.getElementById('{{ form.sector.id_for_label }}');
+
+        if (inputRegion && inputCiudad) {
+            let mapaArbol = null;
+
+            async function cargarArbolUbicaciones() {
+                try {
+                    const resp = await fetch('{% url "dotacion_api_ubicaciones" %}?arbol=1');
+                    if (resp.ok) {
+                        const json = await resp.json();
+                        mapaArbol = json.arbol || [];
+                    }
+                } catch (e) {
+                    console.error("Error cargando jerarquía territorial:", e);
+                }
+            }
+
+            cargarArbolUbicaciones();
+
+            inputRegion.addEventListener('change', function() {
+                const regVal = this.value;
+                if (!mapaArbol) return;
+                const regObj = mapaArbol.find(r => r.nombre === regVal);
+                if (regObj && regObj.ciudades) {
+                    const currentCiu = inputCiudad.value;
+                    const opciones = ['<option value="">Selecciona una Ciudad</option>'];
+                    regObj.ciudades.forEach(c => {
+                        opciones.push(`<option value="${c.nombre}">${c.nombre}</option>`);
+                    });
+                    inputCiudad.innerHTML = opciones.join('');
+                    if (currentCiu && regObj.ciudades.some(c => c.nombre === currentCiu)) {
+                        inputCiudad.value = currentCiu;
+                    }
+                }
+            });
+
+            if (inputComuna) {
+                inputCiudad.addEventListener('change', function() {
+                    const ciuVal = this.value;
+                    if (!mapaArbol) return;
+                    let ciuObj = null;
+                    for (const r of mapaArbol) {
+                        const c = (r.ciudades || []).find(x => x.nombre === ciuVal);
+                        if (c) { ciuObj = c; break; }
+                    }
+                    if (ciuObj && ciuObj.comunas) {
+                        const currentCom = inputComuna.value;
+                        const opciones = ['<option value="">Selecciona una Comuna</option>'];
+                        ciuObj.comunas.forEach(com => {
+                            opciones.push(`<option value="${com.nombre}">${com.nombre}</option>`);
+                        });
+                        inputComuna.innerHTML = opciones.join('');
+                        if (currentCom && ciuObj.comunas.some(com => com.nombre === currentCom)) {
+                            inputComuna.value = currentCom;
+                        }
+                    }
+                });
+            }
+
+            if (inputSector && inputComuna) {
+                inputComuna.addEventListener('change', function() {
+                    const comVal = this.value;
+                    if (!mapaArbol) return;
+                    let comObj = null;
+                    for (const r of mapaArbol) {
+                        for (const c of (r.ciudades || [])) {
+                            const com = (c.comunas || []).find(x => x.nombre === comVal);
+                            if (com) { comObj = com; break; }
+                        }
+                        if (comObj) break;
+                    }
+                    if (comObj && comObj.sectores) {
+                        const currentSec = inputSector.value;
+                        const opciones = ['<option value="">Selecciona un Sector</option>'];
+                        comObj.sectores.forEach(s => {
+                            opciones.push(`<option value="${s.nombre}">${s.nombre}</option>`);
+                        });
+                        inputSector.innerHTML = opciones.join('');
+                        if (currentSec && comObj.sectores.some(s => s.nombre === currentSec)) {
+                            inputSector.value = currentSec;
+                        }
+                    }
+                });
+            }
+        }
+    });
+</script>
+{% endblock %}
