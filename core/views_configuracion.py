@@ -11,6 +11,8 @@ Centraliza la administración transversal de:
 
 import json
 import logging
+from datetime import timedelta
+from django.utils import timezone
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -607,4 +609,342 @@ def api_crear_usuario_rapido(request):
     except Exception as e:
         logger.error(f"Error al crear usuario rápido: {str(e)}", exc_info=True)
         return JsonResponse({'status': 'error', 'message': f'Ocurrió un error inesperado al crear el usuario: {str(e)}'}, status=500)
+
+
+# ── 6. JERARQUÍA Y DELEGACIÓN DE USUARIOS (ÁRBOL ORGANIZACIONAL) ─────────────────
+
+@login_required
+def configuracion_jerarquia_view(request):
+    """
+    Vista principal del Árbol Jerárquico de Usuarios y Delegación.
+    Permite al Superusuario y Administradores Gerenciales visualizar la estructura
+    de usuarios, subordinados, roles delegados y métricas en tiempo real.
+    """
+    from core.services.jerarquia import obtener_perfil_seguridad
+    from dotacion.models import GerenciaArea, Seccion
+    from core.permissions import tiene_permiso, CATALOGO_PERMISOS
+
+    perfil = obtener_perfil_seguridad(request.user)
+    puede_acceder = (
+        request.user.is_superuser or
+        perfil.es_superusuario_global or
+        perfil.puede_crear_usuarios or
+        perfil.nivel_jerarquico < UserSecurityProfile.NivelJerarquico.OPERATIVO or
+        tiene_permiso(request.user, 'auditoria.administrar_permisos') or
+        tiene_permiso(request.user, 'configuracion.administrar_permisos')
+    )
+
+    if not puede_acceder:
+        messages.error(request, "No cuentas con autorización para acceder a la gestión jerárquica de usuarios.")
+        return redirect('dashboard')
+
+    es_su = perfil.es_superusuario_global
+
+    # Catálogos para el modal de delegación
+    if es_su:
+        gerencias_qs = GerenciaArea.objects.filter(activo=True).order_by('orden', 'nombre')
+    elif perfil.gerencia_asignada:
+        gerencias_qs = GerenciaArea.objects.filter(id=perfil.gerencia_asignada_id)
+    else:
+        gerencias_qs = GerenciaArea.objects.none()
+
+    secciones_qs = Seccion.objects.filter(activo=True).select_related('gerencia').order_by('nombre')
+    if not es_su and perfil.gerencia_asignada_id:
+        secciones_qs = secciones_qs.filter(gerencia_id=perfil.gerencia_asignada_id)
+
+    # Opciones de niveles que este usuario puede delegar
+    todos_niveles = UserSecurityProfile.NivelJerarquico.choices
+    if es_su:
+        niveles_delegables = todos_niveles
+    else:
+        # Solo niveles estrictamente menores en rango (número mayor)
+        niveles_delegables = [
+            (val, lbl) for val, lbl in todos_niveles
+            if val > perfil.nivel_jerarquico
+        ]
+
+    # Métricas del alcance del usuario
+    users_scope = User.objects.all().select_related('security_profile')
+    if not es_su and perfil.gerencia_asignada_id:
+        users_scope = users_scope.filter(security_profile__gerencia_asignada_id=perfil.gerencia_asignada_id)
+
+    total_usuarios = users_scope.count()
+    total_delegados = users_scope.filter(security_profile__puede_crear_usuarios=True).count()
+    total_activos = users_scope.filter(is_active=True).count()
+    total_bloqueados = users_scope.filter(is_active=False).count()
+
+    context = {
+        'modo_vista': 'JERARQUIA',
+        'perfil_usuario': perfil,
+        'es_superusuario': es_su,
+        'mi_nivel': perfil.nivel_jerarquico,
+        'mi_nivel_display': perfil.get_nivel_jerarquico_display(),
+        'mi_gerencia': perfil.gerencia_asignada,
+        'gerencias': gerencias_qs,
+        'secciones': secciones_qs,
+        'niveles_delegables': niveles_delegables,
+        'catalogo_permisos': CATALOGO_PERMISOS,
+        'total_usuarios': total_usuarios,
+        'total_delegados': total_delegados,
+        'total_activos': total_activos,
+        'total_bloqueados': total_bloqueados,
+    }
+    return render(request, 'core/configuracion/jerarquia.html', context)
+
+
+@login_required
+def api_arbol_jerarquico(request):
+    """
+    Retorna la estructura recursiva del árbol jerárquico en JSON según el ámbito
+    y permisos del usuario autenticado.
+    """
+    from core.services.jerarquia import construir_arbol_jerarquico, obtener_perfil_seguridad
+
+    perfil = obtener_perfil_seguridad(request.user)
+    gerencia_id = request.GET.get('gerencia_id')
+    try:
+        gerencia_id = int(gerencia_id) if gerencia_id else None
+    except ValueError:
+        gerencia_id = None
+
+    arbol = construir_arbol_jerarquico(usuario_consultor=request.user, gerencia_id=gerencia_id)
+    return JsonResponse({
+        'status': 'ok',
+        'arbol': arbol,
+        'mi_id': request.user.id,
+        'es_superusuario': perfil.es_superusuario_global,
+        'puede_crear_usuarios': perfil.puede_crear_usuarios,
+    })
+
+
+@login_required
+def api_crear_usuario_delegado(request):
+    """
+    Endpoint para que un Superusuario o Administrador delegado cree una cuenta
+    dentro de su jerarquía y ámbito organizacional.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'Método no permitido.'}, status=405)
+
+    try:
+        data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': f'Datos inválidos: {str(e)}'}, status=400)
+
+    from core.services.jerarquia import crear_usuario_jerarquico, serializar_nodo_usuario
+
+    username = str(data.get('username') or '').strip()
+    email = str(data.get('email') or '').strip()
+    first_name = str(data.get('first_name') or '').strip()
+    last_name = str(data.get('last_name') or '').strip()
+    password = str(data.get('password') or '').strip()
+    nivel_jerarquico = data.get('nivel_jerarquico')
+    gerencia_id = data.get('gerencia_id') or None
+    seccion_id = data.get('seccion_id') or None
+    puede_crear_usuarios = bool(data.get('puede_crear_usuarios', False))
+    permisos_personalizados = data.get('permisos_personalizados') or {}
+    grupos_ids = data.get('grupos') or []
+
+    if not username:
+        return JsonResponse({'status': 'error', 'message': 'El identificador o RUT es obligatorio.'}, status=400)
+    if not password or len(password) < 4:
+        return JsonResponse({'status': 'error', 'message': 'La contraseña inicial debe tener al menos 4 caracteres.'}, status=400)
+    if nivel_jerarquico is None:
+        return JsonResponse({'status': 'error', 'message': 'El nivel jerárquico es obligatorio.'}, status=400)
+
+    try:
+        nuevo_user = crear_usuario_jerarquico(
+            creador=request.user,
+            username=username,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+            password=password,
+            nivel_jerarquico=int(nivel_jerarquico),
+            gerencia_id=gerencia_id,
+            seccion_id=seccion_id,
+            puede_crear_usuarios=puede_crear_usuarios,
+            permisos_personalizados=permisos_personalizados,
+            grupos_ids=grupos_ids,
+            ip_origen=request.META.get('REMOTE_ADDR'),
+        )
+
+        nodo = serializar_nodo_usuario(nuevo_user, request.user)
+        return JsonResponse({
+            'status': 'ok',
+            'message': f'Usuario "{nuevo_user.username}" delegado y creado con éxito.',
+            'nodo': nodo,
+        })
+    except PermissionDenied as pe:
+        return JsonResponse({'status': 'error', 'message': str(pe)}, status=403)
+    except ValidationError as ve:
+        return JsonResponse({'status': 'error', 'message': str(ve)}, status=400)
+    except Exception as e:
+        logger.error(f"Error inesperado al crear usuario delegado: {e}", exc_info=True)
+        return JsonResponse({'status': 'error', 'message': f'Error en el servidor: {str(e)}'}, status=500)
+
+
+@login_required
+def api_actualizar_usuario_jerarquico(request):
+    """
+    Actualiza el perfil o facultades de un usuario subordinado.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'Método no permitido.'}, status=405)
+
+    try:
+        data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': f'Datos inválidos: {str(e)}'}, status=400)
+
+    from core.services.jerarquia import actualizar_usuario_jerarquico, serializar_nodo_usuario
+    from core.permissions import actualizar_permisos_usuario
+
+    user_id = data.get('user_id')
+    if not user_id:
+        return JsonResponse({'status': 'error', 'message': 'ID de usuario no especificado.'}, status=400)
+
+    target_user = User.objects.filter(id=user_id).first()
+    if not target_user:
+        return JsonResponse({'status': 'error', 'message': 'Usuario no encontrado.'}, status=404)
+
+    try:
+        actualizado = actualizar_usuario_jerarquico(
+            modificador=request.user,
+            target_user=target_user,
+            datos=data
+        )
+
+        # Actualizar permisos si se enviaron
+        if 'permisos_personalizados' in data and isinstance(data['permisos_personalizados'], dict):
+            actualizar_permisos_usuario(
+                user=target_user,
+                usar_personalizados=bool(data.get('usar_permisos_personalizados', True)),
+                permisos_nuevos=data['permisos_personalizados'],
+                actor=request.user
+            )
+
+        # Si se solicitó cambio o reseteo de contraseña
+        nueva_password = str(data.get('nueva_password') or '').strip()
+        if nueva_password:
+            if len(nueva_password) < 4:
+                return JsonResponse({'status': 'error', 'message': 'La nueva contraseña debe tener al menos 4 caracteres.'}, status=400)
+            target_user.set_password(nueva_password)
+            target_user.security_profile.force_password_change = True
+            target_user.security_profile.save(update_fields=['force_password_change'])
+            target_user.save()
+
+        nodo = serializar_nodo_usuario(target_user, request.user)
+        return JsonResponse({
+            'status': 'ok',
+            'message': f'Usuario "{target_user.username}" actualizado correctamente.',
+            'nodo': nodo,
+        })
+    except PermissionDenied as pe:
+        return JsonResponse({'status': 'error', 'message': str(pe)}, status=403)
+    except ValidationError as ve:
+        return JsonResponse({'status': 'error', 'message': str(ve)}, status=400)
+    except Exception as e:
+        logger.error(f"Error actualizando usuario jerárquico: {e}", exc_info=True)
+        return JsonResponse({'status': 'error', 'message': f'Error en el servidor: {str(e)}'}, status=500)
+
+
+@login_required
+def api_usuario_detalle(request, user_id):
+    """
+    Retorna el detalle completo de un usuario, su perfil de seguridad,
+    roles/permisos y logs recientes para el panel lateral (Drawer).
+    """
+    from core.services.jerarquia import obtener_perfil_seguridad, serializar_nodo_usuario
+    from core.permissions import obtener_permisos_usuario
+    from core.models import LoginLog, ActivityLog
+
+    target_user = User.objects.filter(id=user_id).first()
+    if not target_user:
+        return JsonResponse({'status': 'error', 'message': 'Usuario no encontrado.'}, status=404)
+
+    perfil_consultor = obtener_perfil_seguridad(request.user)
+    if not (perfil_consultor.es_superusuario_global or perfil_consultor.puede_administrar_a(target_user) or target_user == request.user):
+        return JsonResponse({'status': 'error', 'message': 'Acceso no autorizado al detalle del usuario.'}, status=403)
+
+    nodo = serializar_nodo_usuario(target_user, request.user)
+
+    # Permisos granulares
+    catalogo_modulos = obtener_permisos_usuario(target_user)
+
+    # Logs recientes
+    logins = list(LoginLog.objects.filter(
+        username_attempted__iexact=target_user.username
+    ).order_by('-timestamp')[:8].values('timestamp', 'ip_address', 'is_success'))
+
+    actividades = list(ActivityLog.objects.filter(
+        user=target_user
+    ).order_by('-timestamp')[:8].values('timestamp', 'action', 'model_name', 'object_repr'))
+
+    return JsonResponse({
+        'status': 'ok',
+        'usuario': nodo,
+        'usar_permisos_personalizados': target_user.security_profile.usar_permisos_personalizados,
+        'permisos_modulos': catalogo_modulos,
+        'logins_recientes': logins,
+        'actividades_recientes': actividades,
+    })
+
+
+@login_required
+def api_bloquear_usuario_jerarquico(request):
+    """
+    Bloquea o desbloquea temporalmente el acceso de un usuario.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'Método no permitido.'}, status=405)
+
+    try:
+        data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': f'Datos inválidos: {str(e)}'}, status=400)
+
+    from core.services.jerarquia import obtener_perfil_seguridad
+
+    user_id = data.get('user_id')
+    accion = data.get('accion')  # 'bloquear' o 'desbloquear'
+
+    target_user = User.objects.filter(id=user_id).first()
+    if not target_user:
+        return JsonResponse({'status': 'error', 'message': 'Usuario no encontrado.'}, status=404)
+
+    perfil_consultor = obtener_perfil_seguridad(request.user)
+    if not (perfil_consultor.es_superusuario_global or perfil_consultor.puede_administrar_a(target_user)):
+        return JsonResponse({'status': 'error', 'message': 'No tienes permisos para cambiar el estado de este usuario.'}, status=403)
+
+    perfil_target = target_user.security_profile
+    if accion == 'bloquear':
+        dias = int(data.get('dias', 30))
+        perfil_target.bloqueado_hasta = timezone.now() + timedelta(days=dias)
+        target_user.is_active = False
+        msg = f'Usuario "{target_user.username}" bloqueado por {dias} días.'
+    else:
+        perfil_target.bloqueado_hasta = None
+        perfil_target.intentos_fallidos = 0
+        target_user.is_active = True
+        msg = f'Usuario "{target_user.username}" desbloqueado exitosamente.'
+
+    perfil_target.save()
+    target_user.save()
+
+    # Log de actividad
+    try:
+        ActivityLog.objects.create(
+            user=request.user,
+            user_rut=getattr(request.user, 'username', ''),
+            user_nombre=request.user.get_full_name() or request.user.username,
+            action=ActivityLog.ActionChoices.UPDATE,
+            model_name='Seguridad Usuario',
+            object_id=str(target_user.id),
+            object_repr=f"Estado de acceso de '{target_user.username}': {accion.upper()}"
+        )
+    except Exception:
+        pass
+
+    return JsonResponse({'status': 'ok', 'message': msg, 'is_active': target_user.is_active, 'is_blocked': perfil_target.esta_bloqueado()})
 

@@ -1,0 +1,949 @@
+{% extends "core/base.html" %}
+{% load static auth_extras %}
+
+{% block title %}Jerarquía de Usuarios y Delegación | Nimbus{% endblock %}
+{% block header_title %}Árbol Jerárquico de Usuarios y Delegación en Cascada{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4 md:p-6 lg:p-8 max-w-7xl" x-data="jerarquiaApp()">
+
+    <!-- Encabezado y Navegación de Migas -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1">
+                <span class="text-slate-500">Configuración</span>
+                <span>/</span>
+                <span class="text-slate-700 font-bold">Jerarquía y Delegación</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+                <div class="p-2.5 bg-orange-50 text-[#FF5500] rounded-xl border border-orange-200">
+                    <i class="fa-solid fa-diagram-project text-xl"></i>
+                </div>
+                <span>Estructura Jerárquica y Delegación de Cuentas</span>
+            </h1>
+            <p class="text-slate-500 text-sm mt-1">
+                Administración de cuentas en cascada delimitada por Gerencia, con techos jerárquicos y trazabilidad total.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <div class="px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-2
+                {% if es_superusuario %}
+                    bg-purple-50 text-purple-700 border-purple-200
+                {% else %}
+                    bg-blue-50 text-blue-700 border-blue-200
+                {% endif %}">
+                <i class="fa-solid {% if es_superusuario %}fa-crown text-purple-600{% else %}fa-building-user text-blue-600{% endif %}"></i>
+                <span>{{ mi_nivel_display }} {% if mi_gerencia %}— {{ mi_gerencia.nombre }}{% endif %}</span>
+            </div>
+
+            {% if es_superusuario or perfil_usuario.puede_crear_usuarios %}
+            <button @click="abrirModalCrear(null)" class="brand-btn brand-btn-primary bg-[#FF5500] hover:bg-[#e04b00] text-white shadow-md shadow-orange-500/20 px-4 py-2 text-sm font-bold flex items-center gap-2">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>Delegar Usuario</span>
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Banner de Reglas de Delegación -->
+    <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-5 mb-6 shadow-md border border-slate-700/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div class="flex items-start gap-4">
+            <div class="p-3 bg-white/10 rounded-xl text-orange-400 mt-0.5">
+                <i class="fa-solid fa-shield-halved text-2xl"></i>
+            </div>
+            <div>
+                <p class="font-bold text-base text-white flex items-center gap-2">
+                    <span>Reglas de Seguridad y Cascada Jerárquica</span>
+                    <span class="text-xs bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded border border-orange-500/30">Activas</span>
+                </p>
+                <p class="text-slate-300 text-xs mt-1 leading-relaxed">
+                    1. <strong>Techo de Rango:</strong> Ningún usuario puede crear ni promover a otros a un rango igual o superior al suyo.<br/>
+                    2. <strong>Frontera Gerencial:</strong> Los administradores delegados solo operan dentro de su Gerencia asignada.<br/>
+                    3. <strong>Herencia de Permisos:</strong> No se pueden conceder permisos granulares que el usuario creador no posea.
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-300">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Auditoría de Actividad en Tiempo Real</span>
+        </div>
+    </div>
+
+    <!-- KPIs del Ámbito -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total en Ámbito</p>
+                <p class="text-2xl font-black text-slate-900 mt-0.5">{{ total_usuarios }}</p>
+            </div>
+            <div class="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-users"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Admins Delegados</p>
+                <p class="text-2xl font-black text-[#FF5500] mt-0.5">{{ total_delegados }}</p>
+            </div>
+            <div class="h-10 w-10 rounded-xl bg-orange-50 text-[#FF5500] flex items-center justify-center text-lg">
+                <i class="fa-solid fa-key"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Cuentas Activas</p>
+                <p class="text-2xl font-black text-emerald-600 mt-0.5">{{ total_activos }}</p>
+            </div>
+            <div class="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-user-check"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Bloqueadas / Inactivas</p>
+                <p class="text-2xl font-black text-rose-600 mt-0.5">{{ total_bloqueados }}</p>
+            </div>
+            <div class="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-user-lock"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Filtros y Controles del Árbol -->
+    <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3 w-full md:w-auto flex-1">
+            <div class="relative flex-1 max-w-md">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" x-model="filtroTexto" placeholder="Buscar por nombre, RUT, cargo o correo..."
+                    class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5500] focus:border-transparent">
+            </div>
+
+            {% if es_superusuario and gerencias %}
+            <div class="w-64">
+                <select x-model="filtroGerencia" @change="cargarArbol()" class="w-full py-2 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5500]">
+                    <option value="">Todas las Gerencias</option>
+                    {% for g in gerencias %}
+                    <option value="{{ g.id }}">{{ g.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button @click="expandirTodo()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px]"></i>
+                <span>Expandir Todo</span>
+            </button>
+            <button @click="colapsarTodo()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-1.5">
+                <i class="fa-solid fa-down-left-and-up-right-to-center text-[11px]"></i>
+                <span>Colapsar</span>
+            </button>
+            <button @click="cargarArbol()" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition" title="Refrescar árbol">
+                <i class="fa-solid fa-rotate text-sm" :class="{'fa-spin': cargando}"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Lienzo del Árbol Jerárquico -->
+    <div class="bg-slate-50/60 rounded-2xl border border-slate-200 p-6 shadow-inner min-h-[500px]">
+        
+        <!-- Loading State -->
+        <div x-show="cargando" class="flex flex-col items-center justify-center py-20 text-slate-500">
+            <i class="fa-solid fa-circle-notch fa-spin text-4xl text-[#FF5500] mb-3"></i>
+            <span class="text-sm font-bold">Cargando estructura organizacional...</span>
+        </div>
+
+        <!-- Empty State -->
+        <div x-show="!cargando && (!arbol || arbol.length === 0)" class="text-center py-20 text-slate-400">
+            <div class="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-300 text-2xl">
+                <i class="fa-solid fa-sitemap"></i>
+            </div>
+            <p class="font-bold text-slate-600 text-base">No hay usuarios registrados en este ámbito</p>
+            <p class="text-xs text-slate-400 mt-1">Utiliza el botón superior para delegar la primera cuenta.</p>
+        </div>
+
+        <!-- Contenedor del Árbol (Nodos Raíz y Recursivos) -->
+        <div x-show="!cargando && arbol && arbol.length > 0" class="space-y-4">
+            <template x-for="nodo in arbolFiltrado" :key="nodo.id">
+                <div class="tree-node-wrapper">
+                    <!-- Componente Recursivo de Nodo -->
+                    <div x-html="renderizarNodo(nodo, 0)"></div>
+                </div>
+            </template>
+        </div>
+
+    </div>
+
+    <!-- DRAWER LATERAL (Detalle de Usuario, Edición y Auditoría) -->
+    <div x-show="drawerAbierto" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 translate-x-full"
+         x-transition:enter-end="opacity-100 translate-x-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 translate-x-0"
+         x-transition:leave-end="opacity-0 translate-x-full"
+         class="fixed inset-y-0 right-0 w-full max-w-xl bg-white shadow-2xl border-l border-slate-200 z-50 flex flex-col"
+         style="display: none;">
+
+        <!-- Header Drawer -->
+        <div class="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="h-11 w-11 rounded-xl bg-gradient-to-tr from-slate-800 to-slate-700 text-white flex items-center justify-center font-black text-base shadow">
+                    <span x-text="usuarioDetalle?.nombre ? usuarioDetalle.nombre.charAt(0).toUpperCase() : 'U'"></span>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                        <span x-text="usuarioDetalle?.nombre || usuarioDetalle?.username"></span>
+                        <span class="text-xs px-2 py-0.5 rounded-full font-bold"
+                              :class="usuarioDetalle?.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'"
+                              x-text="usuarioDetalle?.is_active ? 'Activo' : 'Inactivo'"></span>
+                    </h3>
+                    <p class="text-xs text-slate-500" x-text="'RUT/User: ' + (usuarioDetalle?.username || '') + ' | ' + (usuarioDetalle?.cargo || '')"></p>
+                </div>
+            </div>
+            <button @click="drawerAbierto = false" class="text-slate-400 hover:text-slate-700 p-2 rounded-lg hover:bg-slate-200 transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Pestañas Drawer -->
+        <div class="flex border-b border-slate-200 bg-white px-5 gap-6 text-xs font-bold text-slate-500">
+            <button @click="tabDrawer = 'perfil'" :class="{'text-[#FF5500] border-b-2 border-[#FF5500] pb-3': tabDrawer === 'perfil', 'pb-3': tabDrawer !== 'perfil'}">
+                <i class="fa-solid fa-id-badge mr-1"></i> Perfil y Jerarquía
+            </button>
+            <button @click="tabDrawer = 'permisos'" :class="{'text-[#FF5500] border-b-2 border-[#FF5500] pb-3': tabDrawer === 'permisos', 'pb-3': tabDrawer !== 'permisos'}">
+                <i class="fa-solid fa-key mr-1"></i> Permisos Granulares
+            </button>
+            <button @click="tabDrawer = 'auditoria'" :class="{'text-[#FF5500] border-b-2 border-[#FF5500] pb-3': tabDrawer === 'auditoria', 'pb-3': tabDrawer !== 'auditoria'}">
+                <i class="fa-solid fa-clock-rotate-left mr-1"></i> Auditoría y Logins
+            </button>
+        </div>
+
+        <!-- Contenido Drawer -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-5 text-sm">
+
+            <!-- TAB 1: PERFIL Y JERARQUÍA -->
+            <div x-show="tabDrawer === 'perfil'" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Nombre</label>
+                        <input type="text" x-model="formEdicion.first_name" class="w-full p-2 text-xs border rounded-lg bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Apellido</label>
+                        <input type="text" x-model="formEdicion.last_name" class="w-full p-2 text-xs border rounded-lg bg-slate-50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Correo Electrónico</label>
+                    <input type="email" x-model="formEdicion.email" class="w-full p-2 text-xs border rounded-lg bg-slate-50">
+                </div>
+
+                <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                    <p class="text-xs font-black text-slate-700 uppercase tracking-wider">Atributos Jerárquicos</p>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Nivel Jerárquico</label>
+                        <select x-model="formEdicion.nivel_jerarquico" :disabled="!usuarioDetalle?.can_admin" class="w-full p-2 text-xs border rounded-lg bg-white">
+                            {% for val, lbl in niveles_delegables %}
+                            <option value="{{ val }}">{{ lbl }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <div>
+                            <span class="text-xs font-bold text-slate-700 block">Facultad de Delegar Usuarios</span>
+                            <span class="text-[11px] text-slate-500">Permite a este usuario crear dependientes en su gerencia.</span>
+                        </div>
+                        <input type="checkbox" x-model="formEdicion.puede_crear_usuarios" :disabled="!usuarioDetalle?.can_admin" class="w-4 h-4 text-[#FF5500] rounded">
+                    </div>
+                </div>
+
+                <!-- Reseteo de Contraseña -->
+                <div class="p-4 bg-amber-50/60 rounded-xl border border-amber-200/80 space-y-2">
+                    <p class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-lock text-amber-600"></i>
+                        <span>Restablecer Contraseña</span>
+                    </p>
+                    <input type="password" x-model="formEdicion.nueva_password" placeholder="Nueva contraseña temporal..." class="w-full p-2 text-xs border border-amber-200 rounded-lg bg-white">
+                    <p class="text-[10px] text-amber-700">Se forzará el cambio obligatorio de contraseña en su próximo inicio de sesión.</p>
+                </div>
+
+                <!-- Acciones de Bloqueo / Suspensión -->
+                <div class="pt-4 border-t border-slate-200 flex items-center justify-between">
+                    <button type="button" @click="alternarBloqueoUsuario()" 
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5"
+                            :class="usuarioDetalle?.is_active ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'">
+                        <i class="fa-solid" :class="usuarioDetalle?.is_active ? 'fa-user-slash' : 'fa-user-check'"></i>
+                        <span x-text="usuarioDetalle?.is_active ? 'Suspender Acceso' : 'Reactivar Acceso'"></span>
+                    </button>
+
+                    <button type="button" @click="guardarCambiosUsuario()" :disabled="guardando" class="brand-btn brand-btn-primary bg-[#FF5500] hover:bg-[#e04b00] text-white px-4 py-2 text-xs font-bold rounded-lg flex items-center gap-2">
+                        <i class="fa-solid" :class="guardando ? 'fa-circle-notch fa-spin' : 'fa-floppy-disk'"></i>
+                        <span>Guardar Cambios</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 2: PERMISOS GRANULARES -->
+            <div x-show="tabDrawer === 'permisos'" class="space-y-4">
+                <div class="flex items-center justify-between p-3 bg-indigo-50 border border-indigo-200 rounded-xl">
+                    <div>
+                        <span class="text-xs font-bold text-indigo-950 block">Modo Permisos Granulares</span>
+                        <span class="text-[11px] text-indigo-800">Aplica excepciones directas sobre los roles estándar.</span>
+                    </div>
+                    <input type="checkbox" x-model="formEdicion.usar_permisos_personalizados" class="w-4 h-4 text-indigo-600 rounded">
+                </div>
+
+                <div class="space-y-3">
+                    <template x-for="mod in detallePermisosModulos" :key="mod.modulo">
+                        <div class="border border-slate-200 rounded-xl overflow-hidden">
+                            <div class="bg-slate-100 px-3 py-2 flex items-center justify-between">
+                                <span class="font-bold text-xs text-slate-800 flex items-center gap-2">
+                                    <i :class="mod.icono || 'fa-solid fa-folder'" class="text-[#FF5500]"></i>
+                                    <span x-text="mod.modulo"></span>
+                                </span>
+                            </div>
+                            <div class="p-3 bg-white space-y-2">
+                                <template x-for="perm in mod.permisos" :key="perm.codename">
+                                    <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                                        <input type="checkbox" 
+                                               :value="perm.codename" 
+                                               x-model="formEdicion.permisos_activos[perm.codename]"
+                                               :disabled="!formEdicion.usar_permisos_personalizados"
+                                               class="mt-0.5 rounded text-[#FF5500]">
+                                        <div>
+                                            <span class="font-semibold block" x-text="perm.nombre"></span>
+                                            <span class="text-[11px] text-slate-400 block" x-text="perm.descripcion"></span>
+                                        </div>
+                                    </label>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="pt-3 border-t">
+                    <button type="button" @click="guardarCambiosUsuario()" :disabled="guardando" class="w-full brand-btn brand-btn-primary bg-[#FF5500] hover:bg-[#e04b00] text-white py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Actualizar Permisos</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 3: AUDITORÍA Y LOGS -->
+            <div x-show="tabDrawer === 'auditoria'" class="space-y-4">
+                <div>
+                    <h4 class="text-xs font-black text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-right-to-bracket text-blue-600"></i>
+                        <span>Últimos Inicios de Sesión</span>
+                    </h4>
+                    <div class="border rounded-xl overflow-hidden bg-white">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 border-b text-slate-500 font-bold">
+                                <tr>
+                                    <th class="p-2.5">Fecha y Hora</th>
+                                    <th class="p-2.5">IP</th>
+                                    <th class="p-2.5">Resultado</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <template x-for="log in detalleLogins" :key="log.timestamp">
+                                    <tr>
+                                        <td class="p-2.5 text-slate-600" x-text="formatearFecha(log.timestamp)"></td>
+                                        <td class="p-2.5 font-mono text-slate-500" x-text="log.ip_address || '—'"></td>
+                                        <td class="p-2.5">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                                  :class="log.is_success ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'"
+                                                  x-text="log.is_success ? 'Exitoso' : 'Fallido'"></span>
+                                        </td>
+                                    </tr>
+                                </template>
+                                <tr x-show="!detalleLogins || detalleLogins.length === 0">
+                                    <td colspan="3" class="p-4 text-center text-slate-400">Sin registros recientes</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-black text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-pen-to-square text-emerald-600"></i>
+                        <span>Actividad Reciente en el Sistema</span>
+                    </h4>
+                    <div class="border rounded-xl overflow-hidden bg-white">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 border-b text-slate-500 font-bold">
+                                <tr>
+                                    <th class="p-2.5">Fecha</th>
+                                    <th class="p-2.5">Acción</th>
+                                    <th class="p-2.5">Detalle</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <template x-for="act in detalleActividades" :key="act.timestamp">
+                                    <tr>
+                                        <td class="p-2.5 text-slate-500 whitespace-nowrap" x-text="formatearFecha(act.timestamp)"></td>
+                                        <td class="p-2.5">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                                                  :class="{
+                                                      'bg-emerald-100 text-emerald-700': act.action === 'CREATE',
+                                                      'bg-blue-100 text-blue-700': act.action === 'UPDATE',
+                                                      'bg-rose-100 text-rose-700': act.action === 'DELETE'
+                                                  }"
+                                                  x-text="act.action"></span>
+                                        </td>
+                                        <td class="p-2.5 text-slate-700 text-[11px]" x-text="act.object_repr || act.model_name"></td>
+                                    </tr>
+                                </template>
+                                <tr x-show="!detalleActividades || detalleActividades.length === 0">
+                                    <td colspan="3" class="p-4 text-center text-slate-400">Sin actividad registrada</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- MODAL: DELEGAR NUEVO USUARIO -->
+    <div x-show="modalCrearAbierto" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden transform transition-all">
+            <div class="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-orange-100 text-[#FF5500] rounded-lg">
+                        <i class="fa-solid fa-user-plus text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Delegar Nueva Cuenta de Usuario</h3>
+                        <p class="text-xs text-slate-500" x-text="padrePreseleccionado ? 'Subordinado de: ' + padrePreseleccionado.nombre : 'Usuario en Jerarquía'"></p>
+                    </div>
+                </div>
+                <button @click="modalCrearAbierto = false" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form @submit.prevent="enviarCrearUsuario()" class="p-6 space-y-4 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">RUT o Identificador <span class="text-red-500">*</span></label>
+                        <input type="text" x-model="nuevoUser.username" required placeholder="Ej: 12345678-9" class="w-full p-2.5 text-xs border rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#FF5500]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico</label>
+                        <input type="email" x-model="nuevoUser.email" placeholder="usuario@empresa.cl" class="w-full p-2.5 text-xs border rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#FF5500]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nombres <span class="text-red-500">*</span></label>
+                        <input type="text" x-model="nuevoUser.first_name" required placeholder="Nombre..." class="w-full p-2.5 text-xs border rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#FF5500]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Apellidos <span class="text-red-500">*</span></label>
+                        <input type="text" x-model="nuevoUser.last_name" required placeholder="Apellido..." class="w-full p-2.5 text-xs border rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#FF5500]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña Inicial <span class="text-red-500">*</span></label>
+                    <input type="password" x-model="nuevoUser.password" required placeholder="Mínimo 4 caracteres..." class="w-full p-2.5 text-xs border rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-[#FF5500]">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nivel Jerárquico <span class="text-red-500">*</span></label>
+                        <select x-model="nuevoUser.nivel_jerarquico" required class="w-full p-2.5 text-xs border rounded-lg bg-white focus:ring-2 focus:ring-[#FF5500]">
+                            <option value="">Selecciona Nivel...</option>
+                            {% for val, lbl in niveles_delegables %}
+                            <option value="{{ val }}">{{ lbl }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Gerencia Asignada</label>
+                        <select x-model="nuevoUser.gerencia_id" :disabled="!esSuperusuario" class="w-full p-2.5 text-xs border rounded-lg bg-white disabled:bg-slate-100">
+                            {% for g in gerencias %}
+                            <option value="{{ g.id }}">{{ g.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Checkbox Facultad de Delegar -->
+                <div class="p-3.5 bg-orange-50/60 border border-orange-200/80 rounded-xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-900 block">Facultad de Crear Usuarios</span>
+                        <span class="text-[11px] text-slate-500">Permite delegar la creación de subordinados dentro de su gerencia.</span>
+                    </div>
+                    <input type="checkbox" x-model="nuevoUser.puede_crear_usuarios" :disabled="nuevoUser.nivel_jerarquico >= 4" class="w-4 h-4 text-[#FF5500] rounded">
+                </div>
+
+                <div class="pt-4 border-t flex items-center justify-end gap-3">
+                    <button type="button" @click="modalCrearAbierto = false" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
+                    <button type="submit" :disabled="guardando" class="brand-btn brand-btn-primary bg-[#FF5500] hover:bg-[#e04b00] text-white px-5 py-2 text-xs font-bold rounded-lg flex items-center gap-2">
+                        <i class="fa-solid" :class="guardando ? 'fa-circle-notch fa-spin' : 'fa-check'"></i>
+                        <span>Confirmar y Crear</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICACIONES -->
+    <div id="toastJerarquia" class="fixed bottom-6 right-6 z-50 transform transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+        <div class="bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-800">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-[#FF5500] text-lg"></i>
+            <span id="toastMsg" class="text-xs font-bold">Acción realizada correctamente</span>
+        </div>
+    </div>
+
+</div>
+
+<!-- SCRIPT LOGIC (ALPINE.JS & TREE ENGINE) -->
+<script>
+function jerarquiaApp() {
+    return {
+        cargando: true,
+        guardando: false,
+        arbol: [],
+        filtroTexto: '',
+        filtroGerencia: '',
+        esSuperusuario: {{ es_superusuario|yesno:"true,false" }},
+        nodosColapsados: {},
+        drawerAbierto: false,
+        tabDrawer: 'perfil',
+        usuarioDetalle: null,
+        detallePermisosModulos: [],
+        detalleLogins: [],
+        detalleActividades: [],
+        formEdicion: {
+            first_name: '',
+            last_name: '',
+            email: '',
+            nivel_jerarquico: 4,
+            puede_crear_usuarios: false,
+            nueva_password: '',
+            usar_permisos_personalizados: false,
+            permisos_activos: {}
+        },
+        modalCrearAbierto: false,
+        padrePreseleccionado: null,
+        nuevoUser: {
+            username: '',
+            email: '',
+            first_name: '',
+            last_name: '',
+            password: '',
+            nivel_jerarquico: '',
+            gerencia_id: '{{ mi_gerencia.id|default:"" }}',
+            puede_crear_usuarios: false
+        },
+
+        init() {
+            this.cargarArbol();
+        },
+
+        async cargarArbol() {
+            this.cargando = true;
+            try {
+                let url = '{% url "configuracion_api_arbol_jerarquico" %}';
+                if (this.filtroGerencia) {
+                    url += `?gerencia_id=${this.filtroGerencia}`;
+                }
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    this.arbol = data.arbol || [];
+                } else {
+                    this.notify(data.message || 'Error cargando árbol', 'error');
+                }
+            } catch (err) {
+                console.error('Error cargando árbol:', err);
+                this.notify('Error de conexión al cargar la jerarquía', 'error');
+            } finally {
+                this.cargando = false;
+            }
+        },
+
+        get arbolFiltrado() {
+            if (!this.filtroTexto.trim()) return this.arbol;
+            const q = this.filtroTexto.toLowerCase().trim();
+
+            const filtrarNodo = (nodo) => {
+                const matchPropio = (
+                    (nodo.nombre && nodo.nombre.toLowerCase().includes(q)) ||
+                    (nodo.username && nodo.username.toLowerCase().includes(q)) ||
+                    (nodo.cargo && nodo.cargo.toLowerCase().includes(q)) ||
+                    (nodo.email && nodo.email.toLowerCase().includes(q))
+                );
+
+                let hijosFiltrados = [];
+                if (nodo.children && nodo.children.length > 0) {
+                    hijosFiltrados = nodo.children.map(filtrarNodo).filter(Boolean);
+                }
+
+                if (matchPropio || hijosFiltrados.length > 0) {
+                    return { ...nodo, children: hijosFiltrados };
+                }
+                return null;
+            };
+
+            return this.arbol.map(filtrarNodo).filter(Boolean);
+        },
+
+        toggleColapso(nodoId) {
+            this.nodosColapsados[nodoId] = !this.nodosColapsados[nodoId];
+        },
+
+        expandirTodo() {
+            this.nodosColapsados = {};
+        },
+
+        colapsarTodo() {
+            const marcar = (lista) => {
+                lista.forEach(n => {
+                    if (n.children && n.children.length > 0) {
+                        this.nodosColapsados[n.id] = true;
+                        marcar(n.children);
+                    }
+                });
+            };
+            marcar(this.arbol);
+        },
+
+        renderizarNodo(nodo, nivelIndent) {
+            const tieneHijos = nodo.children && nodo.children.length > 0;
+            const estaColapsado = !!this.nodosColapsados[nodo.id];
+
+            // Badges según nivel jerárquico
+            let nivelClase = 'bg-slate-100 text-slate-700 border-slate-200';
+            let iconNivel = 'fa-user';
+            if (nodo.nivel === 0) {
+                nivelClase = 'bg-purple-100 text-purple-800 border-purple-300 font-black';
+                iconNivel = 'fa-crown text-purple-600';
+            } else if (nodo.nivel === 1) {
+                nivelClase = 'bg-blue-100 text-blue-800 border-blue-300 font-bold';
+                iconNivel = 'fa-building-user text-blue-600';
+            } else if (nodo.nivel === 2) {
+                nivelClase = 'bg-teal-100 text-teal-800 border-teal-300 font-semibold';
+                iconNivel = 'fa-user-tie text-teal-600';
+            } else if (nodo.nivel === 3) {
+                nivelClase = 'bg-amber-100 text-amber-800 border-amber-300 font-semibold';
+                iconNivel = 'fa-user-check text-amber-600';
+            }
+
+            const estadoDot = nodo.is_active 
+                ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shadow-sm" title="Usuario Activo"></span>' 
+                : '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block shadow-sm" title="Usuario Bloqueado/Inactivo"></span>';
+
+            const badgeDelegado = nodo.puede_crear_usuarios 
+                ? '<span class="text-[10px] bg-orange-100 text-[#FF5500] border border-orange-200 px-2 py-0.5 rounded-full font-bold flex items-center gap-1"><i class="fa-solid fa-key text-[9px]"></i> Puede Crear Usuarios</span>' 
+                : '';
+
+            const gerenciaBadge = nodo.gerencia_nombre 
+                ? `<span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">${nodo.gerencia_nombre}</span>` 
+                : '';
+
+            const indentPx = nivelIndent * 28;
+
+            let html = `
+            <div class="relative group my-2.5" style="padding-left: ${indentPx}px;">
+                <!-- Línea de conexión visual para jerarquía -->
+                ${nivelIndent > 0 ? `<div class="absolute left-${indentPx - 16} top-1/2 w-4 h-0.5 bg-slate-300"></div>` : ''}
+
+                <div class="bg-white rounded-xl border border-slate-200/90 hover:border-[#FF5500]/60 p-4 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                    
+                    <div class="flex items-center gap-3.5 flex-1 min-w-0">
+                        <!-- Toggle de colapso si tiene hijos -->
+                        ${tieneHijos ? `
+                            <button onclick="window.AlpineJerarquia.toggleColapso(${nodo.id})" class="h-7 w-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition">
+                                <i class="fa-solid ${estaColapsado ? 'fa-plus' : 'fa-minus'}"></i>
+                            </button>
+                        ` : `<div class="h-7 w-7 flex items-center justify-center text-slate-300 text-xs"><i class="fa-solid fa-circle text-[6px]"></i></div>`}
+
+                        <!-- Avatar con iniciales y estado -->
+                        <div class="relative">
+                            <div class="h-10 w-10 rounded-xl bg-slate-800 text-white flex items-center justify-center font-black text-sm shadow-sm">
+                                ${(nodo.nombre || nodo.username).charAt(0).toUpperCase()}
+                            </div>
+                            <div class="absolute -bottom-0.5 -right-0.5">${estadoDot}</div>
+                        </div>
+
+                        <!-- Datos del Usuario -->
+                        <div class="truncate">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-slate-900 text-sm hover:text-[#FF5500] cursor-pointer" onclick="window.AlpineJerarquia.abrirDetalle(${nodo.id})">${nodo.nombre || nodo.username}</span>
+                                <span class="text-xs px-2 py-0.5 rounded border ${nivelClase} flex items-center gap-1.5">
+                                    <i class="fa-solid ${iconNivel} text-[10px]"></i>
+                                    <span>${nodo.nivel_display}</span>
+                                </span>
+                                ${badgeDelegado}
+                                ${gerenciaBadge}
+                            </div>
+                            <div class="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
+                                <span class="font-mono text-slate-600">${nodo.username}</span>
+                                ${nodo.cargo ? `<span>• ${nodo.cargo}</span>` : ''}
+                                ${tieneHijos ? `<span class="text-orange-600 font-semibold">• ${nodo.children.length} dependiente(s)</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones de Acción de Nodo -->
+                    <div class="flex items-center gap-2 self-end md:self-center">
+                        ${nodo.can_delegate_under ? `
+                            <button onclick="window.AlpineJerarquia.abrirModalCrear(${JSON.stringify(nodo).replace(/"/g, '&quot;')})" 
+                                    class="px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 text-[#FF5500] border border-orange-200 text-xs font-bold rounded-lg transition flex items-center gap-1.5"
+                                    title="Crear subordinado bajo este usuario">
+                                <i class="fa-solid fa-plus text-[11px]"></i>
+                                <span class="hidden sm:inline">Subordinar</span>
+                            </button>
+                        ` : ''}
+
+                        <button onclick="window.AlpineJerarquia.abrirDetalle(${nodo.id})" 
+                                class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-1.5"
+                                title="Ver ficha y auditar">
+                            <i class="fa-solid fa-sliders text-[11px]"></i>
+                            <span>Gestionar</span>
+                        </button>
+                    </div>
+
+                </div>
+
+                <!-- Subárbol recursivo -->
+                ${tieneHijos && !estaColapsado ? `
+                    <div class="children-container space-y-2.5 mt-2 border-l-2 border-slate-200/80 ml-5 pl-2">
+                        ${nodo.children.map(hijo => this.renderizarNodo(hijo, 0)).join('')}
+                    </div>
+                ` : ''}
+            </div>
+            `;
+            return html;
+        },
+
+        async abrirDetalle(userId) {
+            this.cargando = true;
+            try {
+                const res = await fetch(`{% url "configuracion_api_arbol_jerarquico" %}`.replace('arbol/', `usuario/${userId}/`));
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    this.usuarioDetalle = data.usuario;
+                    this.detallePermisosModulos = data.permisos_modulos || [];
+                    this.detalleLogins = data.logins_recientes || [];
+                    this.detalleActividades = data.actividades_recientes || [];
+
+                    // Poblar formulario de edición
+                    this.formEdicion.first_name = data.usuario.nombre ? data.usuario.nombre.split(' ')[0] : '';
+                    this.formEdicion.last_name = data.usuario.nombre ? data.usuario.nombre.split(' ').slice(1).join(' ') : '';
+                    this.formEdicion.email = data.usuario.email || '';
+                    this.formEdicion.nivel_jerarquico = data.usuario.nivel;
+                    this.formEdicion.puede_crear_usuarios = !!data.usuario.puede_crear_usuarios;
+                    this.formEdicion.nueva_password = '';
+                    this.formEdicion.usar_permisos_personalizados = !!data.usar_permisos_personalizados;
+
+                    // Permisos activos
+                    const permisosMap = {};
+                    (data.permisos_modulos || []).forEach(m => {
+                        (m.permisos || []).forEach(p => {
+                            if (p.activo) permisosMap[p.codename] = true;
+                        });
+                    });
+                    this.formEdicion.permisos_activos = permisosMap;
+
+                    this.drawerAbierto = true;
+                } else {
+                    this.notify(data.message || 'Error consultando usuario', 'error');
+                }
+            } catch (e) {
+                this.notify('Error al conectar con el servidor', 'error');
+            } finally {
+                this.cargando = false;
+            }
+        },
+
+        async guardarCambiosUsuario() {
+            if (!this.usuarioDetalle) return;
+            this.guardando = true;
+            try {
+                const payload = {
+                    user_id: this.usuarioDetalle.id,
+                    first_name: this.formEdicion.first_name,
+                    last_name: this.formEdicion.last_name,
+                    email: this.formEdicion.email,
+                    nivel_jerarquico: this.formEdicion.nivel_jerarquico,
+                    puede_crear_usuarios: this.formEdicion.puede_crear_usuarios,
+                    nueva_password: this.formEdicion.nueva_password,
+                    usar_permisos_personalizados: this.formEdicion.usar_permisos_personalizados,
+                    permisos_personalizados: this.formEdicion.permisos_activos
+                };
+
+                const res = await fetch('{% url "configuracion_api_actualizar_usuario_jerarquico" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    this.notify(data.message, 'success');
+                    this.drawerAbierto = false;
+                    await this.cargarArbol();
+                } else {
+                    this.notify(data.message, 'error');
+                }
+            } catch (e) {
+                this.notify('Error guardando cambios', 'error');
+            } finally {
+                this.guardando = false;
+            }
+        },
+
+        async alternarBloqueoUsuario() {
+            if (!this.usuarioDetalle) return;
+            const accion = this.usuarioDetalle.is_active ? 'bloquear' : 'desbloquear';
+            if (!confirm(`¿Estás seguro de ${accion} el acceso para este usuario?`)) return;
+
+            this.guardando = true;
+            try {
+                const res = await fetch('{% url "configuracion_api_bloquear_usuario_jerarquico" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ user_id: this.usuarioDetalle.id, accion: accion, dias: 30 })
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    this.notify(data.message, 'success');
+                    this.usuarioDetalle.is_active = data.is_active;
+                    await this.cargarArbol();
+                } else {
+                    this.notify(data.message, 'error');
+                }
+            } catch (e) {
+                this.notify('Error modificando estado', 'error');
+            } finally {
+                this.guardando = false;
+            }
+        },
+
+        abrirModalCrear(padreNodo) {
+            this.padrePreseleccionado = padreNodo;
+            this.nuevoUser.username = '';
+            this.nuevoUser.email = '';
+            this.nuevoUser.first_name = '';
+            this.nuevoUser.last_name = '';
+            this.nuevoUser.password = '';
+            this.nuevoUser.nivel_jerarquico = '';
+            this.nuevoUser.puede_crear_usuarios = false;
+
+            if (padreNodo) {
+                if (padreNodo.gerencia_id) {
+                    this.nuevoUser.gerencia_id = padreNodo.gerencia_id;
+                }
+                // Preseleccionar siguiente nivel
+                if (padreNodo.nivel < 4) {
+                    this.nuevoUser.nivel_jerarquico = padreNodo.nivel + 1;
+                }
+            }
+            this.modalCrearAbierto = true;
+        },
+
+        async enviarCrearUsuario() {
+            this.guardando = true;
+            try {
+                const payload = {
+                    ...this.nuevoUser,
+                    administrador_padre_id: this.padrePreseleccionado ? this.padrePreseleccionado.id : null
+                };
+
+                const res = await fetch('{% url "configuracion_api_crear_usuario_delegado" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    this.notify(data.message, 'success');
+                    this.modalCrearAbierto = false;
+                    await this.cargarArbol();
+                } else {
+                    this.notify(data.message, 'error');
+                }
+            } catch (e) {
+                this.notify('Error al crear usuario', 'error');
+            } finally {
+                this.guardando = false;
+            }
+        },
+
+        formatearFecha(isoStr) {
+            if (!isoStr) return '—';
+            try {
+                const d = new Date(isoStr);
+                return d.toLocaleDateString('es-CL') + ' ' + d.toLocaleTimeString('es-CL', {hour: '2-digit', minute:'2-digit'});
+            } catch {
+                return isoStr;
+            }
+        },
+
+        notify(mensaje, tipo = 'success') {
+            const toast = document.getElementById('toastJerarquia');
+            const msgEl = document.getElementById('toastMsg');
+            const iconEl = document.getElementById('toastIcon');
+            if (!toast) return;
+
+            msgEl.textContent = mensaje;
+            if (tipo === 'success') {
+                iconEl.className = 'fa-solid fa-circle-check text-emerald-400 text-lg';
+            } else {
+                iconEl.className = 'fa-solid fa-triangle-exclamation text-rose-400 text-lg';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 4000);
+        }
+    };
+}
+
+// Exponer handler global para eventos desde los nodos renderizados
+document.addEventListener('DOMContentLoaded', () => {
+    window.AlpineJerarquia = {
+        toggleColapso: (id) => {
+            const app = Alpine.$data(document.querySelector('[x-data="jerarquiaApp()"]'));
+            if (app) app.toggleColapso(id);
+        },
+        abrirDetalle: (id) => {
+            const app = Alpine.$data(document.querySelector('[x-data="jerarquiaApp()"]'));
+            if (app) app.abrirDetalle(id);
+        },
+        abrirModalCrear: (padre) => {
+            const app = Alpine.$data(document.querySelector('[x-data="jerarquiaApp()"]'));
+            if (app) app.abrirModalCrear(padre);
+        }
+    };
+});
+</script>
+{% endblock %}

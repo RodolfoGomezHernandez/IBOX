@@ -871,6 +871,13 @@ class IPBloqueada(models.Model):
 
 
 class UserSecurityProfile(models.Model):
+    class NivelJerarquico(models.IntegerChoices):
+        SUPERUSUARIO = 0, 'Superusuario Global (Root)'
+        ADMIN_GERENCIAL = 1, 'Administrador Gerencial'
+        JEFATURA = 2, 'Jefatura / Subadministrador'
+        SUPERVISOR = 3, 'Supervisor / Coordinador'
+        OPERATIVO = 4, 'Usuario Operativo / Colaborador'
+
     user = models.OneToOneField('auth.User', on_delete=models.CASCADE, related_name='security_profile')
     force_password_change = models.BooleanField(
         default=True, 
@@ -898,13 +905,95 @@ class UserSecurityProfile(models.Model):
         verbose_name='Permisos granulares configurados',
         help_text='Diccionario de codenames de permisos asignados o revocados.'
     )
+    nivel_jerarquico = models.PositiveSmallIntegerField(
+        choices=NivelJerarquico.choices,
+        default=NivelJerarquico.OPERATIVO,
+        verbose_name='Nivel Jerárquico',
+        db_index=True,
+        help_text='Define la posición en el árbol y el techo de facultades delegables.'
+    )
+    administrador_padre = models.ForeignKey(
+        'auth.User',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='subordinados_seguridad',
+        verbose_name='Administrador / Supervisor Asignado',
+        help_text='Usuario de nivel jerárquico superior responsable o creador de este perfil.'
+    )
+    gerencia_asignada = models.ForeignKey(
+        'dotacion.GerenciaArea',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='usuarios_seguridad',
+        verbose_name='Gerencia / Área Asignada',
+        help_text='Gerencia organizacional que delimita el alcance de la administración delegada.'
+    )
+    seccion_asignada = models.ForeignKey(
+        'dotacion.Seccion',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='usuarios_seguridad',
+        verbose_name='Sección Asignada',
+        help_text='Sección específica de la gerencia que delimita la jefatura o supervisión.'
+    )
+    puede_crear_usuarios = models.BooleanField(
+        default=False,
+        verbose_name='Puede crear usuarios',
+        help_text='Permite crear y delegar cuentas a usuarios con nivel jerárquico estrictamente inferior dentro de su gerencia.'
+    )
 
     class Meta:
         verbose_name = 'Perfil de Seguridad de Usuario'
         verbose_name_plural = 'Perfiles de Seguridad de Usuarios'
 
     def __str__(self):
-        return f"Seguridad de {self.user.username}"
+        return f"Seguridad de {self.user.username} (Nivel {self.get_nivel_jerarquico_display()})"
+
+    @property
+    def es_superusuario_global(self):
+        return bool(self.user.is_superuser or self.nivel_jerarquico == self.NivelJerarquico.SUPERUSUARIO)
+
+    def puede_administrar_a(self, target_user):
+        """
+        Determina si este usuario tiene jerarquía y competencia organizacional
+        para administrar al usuario destino.
+        """
+        if self.es_superusuario_global:
+            return True
+        if not self.puede_crear_usuarios:
+            return False
+        
+        target_profile = getattr(target_user, 'security_profile', None)
+        if not target_profile:
+            return False
+        
+        # Debe tener nivel estrictamente menor en rango (número mayor en jerarquía numérica)
+        if target_profile.nivel_jerarquico <= self.nivel_jerarquico:
+            return False
+        
+        # Si tiene gerencia asignada, el administrado debe pertenecer a la misma
+        if self.gerencia_asignada_id:
+            if target_profile.gerencia_asignada_id != self.gerencia_asignada_id:
+                return False
+        
+        return True
+
+    def puede_asignar_nivel(self, nivel):
+        """
+        Valida si este usuario puede otorgar el nivel especificado.
+        """
+        if self.es_superusuario_global:
+            return True
+        if not self.puede_crear_usuarios:
+            return False
+        try:
+            nivel = int(nivel)
+        except (ValueError, TypeError):
+            return False
+        return nivel > self.nivel_jerarquico
 
     def esta_bloqueado(self):
         from django.utils import timezone

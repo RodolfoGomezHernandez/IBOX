@@ -516,6 +516,12 @@
                             <span>PERMISOS DE USUARIO</span>
                         </a>
                     </li>
+                    <li>
+                        <a href="{% url 'configuracion_jerarquia' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_jerarquia' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
+                            <i class="fa-solid fa-diagram-project w-4"></i>
+                            <span>JERARQUÍA Y DELEGACIÓN</span>
+                        </a>
+                    </li>
                     {% endif %}
 
                     {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_organizacion" %}
