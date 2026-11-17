@@ -791,6 +791,9 @@
                             <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_permisos' %}active{% endif %}">
                                 <a href="{% url 'configuracion_permisos' %}" class="nxl-link">Permisos de Usuario</a>
                             </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_jerarquia' %}active{% endif %}">
+                                <a href="{% url 'configuracion_jerarquia' %}" class="nxl-link">Jerarquía y Delegación</a>
+                            </li>
                             {% endif %}
                         </ul>
                     </li>

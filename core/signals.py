@@ -178,6 +178,18 @@ from django.contrib.auth.models import User
 def create_user_security_profile(sender, instance, created, **kwargs):
     if kwargs.get('raw', False):
         return
+    from core.models import UserSecurityProfile
     if created:
-        from core.models import UserSecurityProfile
-        UserSecurityProfile.objects.get_or_create(user=instance, defaults={'force_password_change': True})
+        es_su = bool(instance.is_superuser)
+        defaults = {
+            'force_password_change': not es_su,
+            'nivel_jerarquico': UserSecurityProfile.NivelJerarquico.SUPERUSUARIO if es_su else UserSecurityProfile.NivelJerarquico.OPERATIVO,
+            'puede_crear_usuarios': es_su,
+        }
+        UserSecurityProfile.objects.get_or_create(user=instance, defaults=defaults)
+    elif instance.is_superuser:
+        profile = getattr(instance, 'security_profile', None)
+        if profile and (profile.nivel_jerarquico != UserSecurityProfile.NivelJerarquico.SUPERUSUARIO or not profile.puede_crear_usuarios):
+            profile.nivel_jerarquico = UserSecurityProfile.NivelJerarquico.SUPERUSUARIO
+            profile.puede_crear_usuarios = True
+            profile.save(update_fields=['nivel_jerarquico', 'puede_crear_usuarios'])
