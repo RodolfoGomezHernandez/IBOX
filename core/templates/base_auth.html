@@ -1,28 +1,93 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acceso - Aurora Australis</title>
-    <!-- Favicon & Iconos de pestaña -->
-    <link rel="icon" type="image/x-icon" href="{% static 'core/img/favicon.ico' %}">
+    <title>{% block title %}Acceso &bull; Nimbus ERP{% endblock %}</title>
+    <!-- Favicon & Iconos de pestaña con nuevo logo Nimbus ERP -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'core/img/nimbus_logo_symbol.svg' %}">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/img/favicon.png' %}">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'core/img/apple-touch-icon.png' %}">
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN con configuración Duralux -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            DEFAULT: '#3454d1',
+                            hover: '#2a44a8',
+                            soft: '#ebeefa',
+                            border: '#dae0f7',
+                        },
+                        secondary: '#64748b',
+                        success: {
+                            DEFAULT: '#17c666',
+                            soft: '#e1fbed',
+                            border: '#b3f6d1',
+                        },
+                        warning: {
+                            DEFAULT: '#ffa21d',
+                            soft: '#ffebd0',
+                            border: '#ffddac',
+                        },
+                        danger: {
+                            DEFAULT: '#ea4d4d',
+                            soft: '#fdeded',
+                            border: '#fbdfdf',
+                        },
+                        info: {
+                            DEFAULT: '#3dc7be',
+                            soft: '#dbf5f3',
+                            border: '#c4eeeb',
+                        },
+                        dark: '#283c50',
+                        darken: '#001327',
+                        body: '#f0f2f8',
+                        border: '#e5e7eb',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    borderRadius: {
+                        DEFAULT: '6px',
+                        card: '6px',
+                        nav: '5px',
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <style>
+        :root {
+            --duralux-primary: #3454d1;
+            --duralux-primary-hover: #2a44a8;
+            --duralux-primary-soft: #ebeefa;
+            --duralux-dark: #283c50;
+            --duralux-body-bg: #f0f2f8;
+            --duralux-body-color: #4b5563;
+            --duralux-border: #e5e7eb;
+        }
         body {
-            margin: 0;
-            padding: 0;
-            background-color: #f0f2f5; /* Color de fondo corporativo suave */
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f0f2f8;
+            color: #4b5563;
+            -webkit-font-smoothing: antialiased;
         }
     </style>
+    {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="min-h-screen bg-[#f0f2f8] text-[#4b5563] flex flex-col justify-center">
     {% block content %}
     {% endblock %}
 </body>

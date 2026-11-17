@@ -1,7 +1,7 @@
 {% extends "core/base.html" %}
 {% load static %}
 
-{% block title %}Dashboard de Reclutamiento - Aurora Australis{% endblock %}
+{% block title %}Dashboard de Reclutamiento - Nimbus ERP{% endblock %}
 
 {% block content %}
 <div class="w-full mx-auto p-4 md:p-6 lg:p-8">
@@ -12,15 +12,15 @@
             <h1 class="text-3xl font-black text-[var(--aurora-charcoal)]">Dashboard de Reclutamiento</h1>
             <p class="text-slate-500 mt-1">Gestión centralizada de postulantes, citaciones y solicitudes</p>
         </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <a href="{% url 'lista_candidatos' %}?base_general=1" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold py-2.5 px-4 rounded-xl border border-slate-200 shadow-sm transition-all hover:-translate-y-0.5 text-sm" title="Consultar base general de postulantes y ex colaboradores">
-                <i class="fa-solid fa-users text-sky-600"></i> Base General
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'lista_candidatos' %}?base_general=1" class="btn btn-light-brand d-inline-flex align-items-center gap-2" title="Consultar base general de postulantes y ex colaboradores">
+                <i data-feather="users" style="width: 15px; height: 15px;"></i> <span>Base General</span>
             </a>
-            <a href="{% url 'administracion_experiencias' %}" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold py-2.5 px-4 rounded-xl border border-slate-200 shadow-sm transition-all hover:-translate-y-0.5 text-sm" title="Catálogo de oficios y estado del portal público de postulación">
-                <i class="fa-solid fa-sliders text-indigo-600"></i> Oficios & Portal
+            <a href="{% url 'administracion_experiencias' %}" class="btn btn-light-brand d-inline-flex align-items-center gap-2" title="Catálogo de oficios y estado del portal público de postulación">
+                <i data-feather="sliders" style="width: 15px; height: 15px;"></i> <span>Oficios & Portal</span>
             </a>
-            <a href="{% url 'crear_solicitud' %}" data-no-persist class="inline-flex items-center gap-2 bg-[var(--aurora-orange)] hover:bg-[var(--aurora-orange-deep)] text-white font-bold py-2.5 px-5 rounded-xl shadow-lg shadow-orange-500/30 transition-all hover:-translate-y-0.5">
-                <i class="fa-solid fa-plus"></i> Nueva Solicitud
+            <a href="{% url 'crear_solicitud' %}" data-no-persist class="btn btn-primary d-inline-flex align-items-center gap-2">
+                <i data-feather="plus" style="width: 15px; height: 15px;"></i> <span>Nueva Solicitud</span>
             </a>
         </div>
     </div>

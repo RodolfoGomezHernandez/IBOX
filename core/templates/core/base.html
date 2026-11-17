@@ -5,1330 +5,1189 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Aurora Australis{% endblock %}</title>
-    <!-- Favicon & Iconos de pestaña -->
-    <link rel="icon" type="image/x-icon" href="{% static 'core/img/favicon.ico' %}">
+    <title>{% block title %}Nimbus ERP{% endblock %}</title>
+    
+    <!-- Favicon & Iconos de pestaña con logo Nimbus ERP -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'core/img/nimbus_logo_symbol.svg' %}">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/img/favicon.png' %}">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'core/img/apple-touch-icon.png' %}">
-    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- CSS Oficial Duralux React Dashboard (Bootstrap 5.3 + Duralux SCSS Framework) -->
+    <link rel="stylesheet" href="{% static 'core/css/duralux.css' %}">
+
+    <!-- FontAwesome 6 para compatibilidad de iconos heredados -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Feather Icons Oficial Duralux -->
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+    <!-- Bootstrap 5.3 Bundle con Popper Oficial -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Tailwind CSS (con preflight deshabilitado para respetar al 100% el diseño Duralux) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            corePlugins: {
+                preflight: false,
+            },
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            DEFAULT: '#3454d1',
+                            hover: '#2a44a8',
+                            soft: '#ebeefa',
+                            border: '#dae0f7',
+                        },
+                        secondary: '#64748b',
+                        success: {
+                            DEFAULT: '#17c666',
+                            soft: '#e1fbed',
+                            border: '#b3f6d1',
+                        },
+                        warning: {
+                            DEFAULT: '#ffa21d',
+                            soft: '#ffebd0',
+                            border: '#ffddac',
+                        },
+                        danger: {
+                            DEFAULT: '#ea4d4d',
+                            soft: '#fdeded',
+                            border: '#fbdfdf',
+                        },
+                        info: {
+                            DEFAULT: '#3dc7be',
+                            soft: '#dbf5f3',
+                            border: '#c4eeeb',
+                        },
+                        dark: '#283c50',
+                        darken: '#001327',
+                        body: '#f0f2f8',
+                        border: '#e5e7eb',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
     <!-- Flatpickr CSS & JS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
-    <!-- Módulo Central de Ornamentación y Temáticas Estacionales -->
+
     {% include 'tematicas/decoracion_include.html' %}
+
     <style>
-        /* Estilos corporativos para Flatpickr */
-        .flatpickr-calendar {
-            box-shadow: 0 10px 25px -5px rgba(0, 30, 61, 0.15), 0 8px 10px -6px rgba(0, 30, 61, 0.1) !important;
-            border-radius: 1rem !important;
-            border: 1px solid #e2e8f0 !important;
-            font-family: inherit !important;
-            padding: 4px !important;
-        }
-        .flatpickr-calendar .flatpickr-months {
-            border-bottom: 1px solid #f1f5f9 !important;
-            padding-bottom: 4px !important;
-        }
-        .flatpickr-calendar .flatpickr-current-month {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 4px !important;
-            padding: 4px 0 0 0 !important;
-            font-size: 105% !important;
-        }
-        .flatpickr-calendar .flatpickr-monthDropdown-months {
-            font-weight: 700 !important;
-            color: #001E3D !important;
-            background: transparent !important;
-            border: 1px solid transparent !important;
-            border-radius: 0.375rem !important;
-            padding: 2px 6px !important;
-            cursor: pointer !important;
-            appearance: auto !important;
-            -webkit-appearance: menulist !important;
-            width: auto !important;
-            max-width: 120px !important;
-        }
-        .flatpickr-calendar .flatpickr-monthDropdown-months:hover {
-            background: #f8fafc !important;
-        }
-        .flatpickr-calendar .numInputWrapper {
-            width: 4.5rem !important;
-            display: inline-flex !important;
-            align-items: center !important;
-        }
-        .flatpickr-calendar .numInputWrapper input.cur-year {
-            font-weight: 700 !important;
-            color: #001E3D !important;
-            padding: 2px 4px !important;
-        }
-        .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange {
-            background: #FF5500 !important;
-            border-color: #FF5500 !important;
-            color: #ffffff !important;
-            font-weight: bold !important;
-        }
-        .flatpickr-day:hover {
-            background: #fff7ed !important;
-            border-color: #ffedd5 !important;
-            color: #FF5500 !important;
-        }
         :root {
-            --aurora-black: #000000;
-            --aurora-charcoal: #1e293b;
-            --aurora-concrete: #94a3b8;
-            --aurora-mist: #f8fafc;
-            --aurora-orange: #FF5500;
-            --aurora-orange-deep: #e04b00;
-            --aurora-navy: #001E3D;
-            --aurora-navy-soft: #002852;
-            --aurora-navy-light: #003366;
-            --aurora-ice: #f0f7fc;
-            --aurora-celeste: #38bdf8;
-            --aurora-sky: #0284c7;
-            --aurora-line: #e2e8f0;
-            --aurora-surface: #FFFFFF;
-            --aurora-sidebar-bg: #001E3D;
-            --aurora-sidebar-bg-soft: #00172e;
-            --aurora-sidebar-text: #94a3b8;
-            --aurora-sidebar-heading: #64748b;
-            --aurora-sidebar-hover: rgba(255, 255, 255, 0.08);
-            --aurora-sidebar-active: #FF5500;
+            --duralux-primary: #3454d1;
+            --duralux-primary-hover: #2a44a8;
+            --duralux-primary-soft: #ebeefa;
+            --duralux-dark: #283c50;
+            --duralux-body-bg: #f0f2f8;
+            --duralux-border: #e5e7eb;
+            --bs-primary: #3454d1;
+            --bs-body-font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            --bs-body-bg: #f0f2f8;
+            --bs-body-color: #4b5563;
+
+            /* Legacy variable mapping to Duralux design tokens */
+            --aurora-orange: #3454d1;
+            --aurora-orange-deep: #2a44a8;
+            --aurora-charcoal: #283c50;
+            --aurora-line: #e5e7eb;
+            --aurora-mist: #ebeefa;
+            --aurora-sky: #3454d1;
+            --aurora-navy: #283c50;
         }
 
         body {
-            background:
-                radial-gradient(circle at top left, rgba(0, 30, 61, 0.03), transparent 18%),
-                linear-gradient(180deg, #ffffff 0%, var(--aurora-mist) 100%);
-            color: var(--aurora-charcoal);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+            background-color: #f0f2f8 !important;
+            color: #4b5563 !important;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .brand-sidebar {
-            background:
-                linear-gradient(180deg, #001E3D 0%, #001428 100%);
-            color: #cbd5e1;
-            border-right: 1px solid rgba(255, 255, 255, 0.07);
+        /* Duralux Exact Navigation & Link Styling */
+        .nxl-navigation {
+            background-color: #ffffff !important;
+            border-right: 1px solid #e5e7eb !important;
+        }
+        .nxl-navigation .m-header {
+            border-right: 1px solid #e5e7eb !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            height: 80px !important;
+            padding: 0 24px !important;
+        }
+        .nxl-navigation .nxl-item.active > .nxl-link,
+        .nxl-navigation .nxl-item:hover > .nxl-link {
+            color: #3454d1 !important;
+            background-color: #ebeefa !important;
+        }
+        .nxl-navigation .nxl-item.active > .nxl-link .nxl-micon,
+        .nxl-navigation .nxl-item:hover > .nxl-link .nxl-micon {
+            color: #3454d1 !important;
+        }
+        .nxl-navigation .nxl-micon {
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nxl-navigation .nxl-micon svg {
+            width: 18px;
+            height: 18px;
+            stroke-width: 2;
         }
 
-        .brand-sidebar-link {
-            color: #cbd5e1;
-            transition: all 0.15s ease-in-out;
+        /* Duralux Exact Header Styling */
+        .nxl-header {
+            height: 80px !important;
+            min-height: 80px !important;
+            background-color: #ffffff !important;
+            border-bottom: 1px solid #e5e7eb !important;
         }
-
-        .brand-sidebar-link:hover {
-            background: rgba(255, 255, 255, 0.08);
-            color: #ffffff;
+        .nxl-header .header-wrapper {
+            height: 80px !important;
+            padding: 0 28px !important;
         }
-
-        .brand-sidebar .brand-sidebar-link {
-            color: #cbd5e1;
-        }
-
-        .brand-sidebar .brand-sidebar-link i {
-            color: inherit;
-        }
-
-        .brand-sidebar .border-white\/10 {
-            border-color: rgba(255, 255, 255, 0.10) !important;
-        }
-
-        .brand-sidebar .border-slate-800 {
-            border-color: rgba(255, 255, 255, 0.08) !important;
-        }
-
-        .brand-sidebar .text-\[\#cfbdb1\] {
-            color: #cbd5e1 !important;
-        }
-
-        .brand-sidebar .text-slate-600 {
+        .nxl-header .nxl-head-link {
             color: #64748b !important;
+            border-radius: 50px !important;
+            padding: 10px !important;
+            transition: all 0.2s ease !important;
         }
-
-        .brand-sidebar .text-slate-400 {
-            color: #94a3b8 !important;
+        .nxl-header .nxl-head-link:hover {
+            background-color: #eaebef !important;
+            color: #3454d1 !important;
         }
-
-        .brand-sidebar .bg-white\/6,
-        .brand-sidebar .bg-white\/10 {
-            background: rgba(255, 255, 255, 0.08) !important;
-            color: #ffffff !important;
+        .nxl-header .nxl-head-link svg {
+            width: 20px;
+            height: 20px;
+            stroke-width: 2;
         }
-
-        .brand-sidebar .bg-\[rgba\(255\,85\,0\,0\.88\)\] {
-            background: #FF5500 !important;
-            color: #ffffff !important;
-            box-shadow: 0 4px 12px rgba(255, 85, 0, 0.35) !important;
-        }
-
-        .brand-sidebar .bg-\[var\(--aurora-orange\)\] {
-            background: #FF5500 !important;
-            color: #ffffff !important;
-            box-shadow: 0 4px 12px rgba(255, 85, 0, 0.35) !important;
-        }
-
-        .brand-sidebar .text-\[var\(--aurora-celeste\)\] {
-            color: #38bdf8 !important;
-        }
-
-        .brand-sidebar .bg-slate-700 {
-            background-color: rgba(255, 255, 255, 0.12) !important;
-        }
-
-        .brand-sidebar .text-slate-300 {
-            color: #cbd5e1 !important;
-        }
-
-        .brand-sidebar .brand-sidebar-link.hover\:bg-red-900\/30:hover,
-        .brand-sidebar button.hover\:bg-red-900\/30:hover {
-            background: rgba(239, 68, 68, 0.20) !important;
-            color: #fca5a5 !important;
-        }
-
-        .brand-panel {
-            border: 1px solid var(--aurora-line);
-            background: var(--aurora-surface);
-            box-shadow: 0 18px 42px rgba(0, 30, 61, 0.06);
-        }
-
-        .brand-orange-button {
-            background: var(--aurora-orange);
-            color: #ffffff;
-        }
-
-        .brand-orange-button:hover {
-            background: var(--aurora-orange-deep);
-        }
-
-        .brand-ink-button {
-            background: var(--aurora-navy);
-            color: #ffffff;
-        }
-
-        .brand-ink-button:hover {
-            background: var(--aurora-navy-soft);
-        }
-
-        .brand-soft-surface {
-            background: var(--aurora-ice);
-            border-color: var(--aurora-line);
-        }
-
-        .brand-accent-text {
-            color: var(--aurora-orange);
-        }
-
-        .text-orange-500,
-        .text-orange-600,
-        .text-orange-700,
-        .text-orange-900 {
-            color: var(--aurora-orange) !important;
-        }
-
-        .bg-orange-50 {
-            background-color: rgba(255, 85, 0, 0.08) !important;
-        }
-
-        .bg-orange-100 {
-            background-color: rgba(255, 85, 0, 0.14) !important;
-        }
-
-        .border-orange-200 {
-            border-color: rgba(255, 85, 0, 0.22) !important;
-        }
-
-        .group:hover .group-hover\:bg-orange-600 {
-            background-color: var(--aurora-orange) !important;
-        }
-
-        .desktop-sidebar-toggle {
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            background: rgba(255, 255, 255, 0.08);
-            color: #cbd5e1;
-        }
-
-        .desktop-sidebar-toggle:hover {
-            background: rgba(255, 255, 255, 0.16);
-            color: #ffffff;
-        }
-
-        .floating-sidebar-tab {
-            position: fixed;
-            left: 0;
-            top: 7rem;
-            z-index: 50;
-            background: var(--aurora-navy);
-            color: #ffffff;
-            width: 3.5rem;
-            height: 4rem;
-            border-radius: 0 2rem 2rem 0;
-            box-shadow: 4px 4px 18px rgba(0, 30, 61, 0.35);
-            cursor: pointer;
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, opacity 0.3s, width 0.2s;
+        .nxl-h-badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 4px;
+            font-size: 10px;
+            font-weight: 700;
+            border-radius: 50px;
             display: flex;
             align-items: center;
             justify-content: center;
-            opacity: 0;
-            pointer-events: none;
-            transform: translateX(-100%);
         }
 
-        .floating-sidebar-tab i {
-            font-size: 1.25rem;
-            margin-right: 0.25rem;
+        /* Duralux Dropdown Overrides & Exact Alignment */
+        .nxl-header .header-wrapper .dropdown-menu {
+            display: none;
+            margin-top: 8px !important;
+        }
+        .nxl-header .header-wrapper .dropdown-menu.show {
+            display: block !important;
+        }
+        .nxl-header .header-wrapper .nxl-h-dropdown.nxl-language-dropdown {
+            width: 320px !important;
+            min-width: 300px !important;
+            padding: 0 !important;
+        }
+        .nxl-header .header-wrapper .nxl-h-dropdown.nxl-user-dropdown {
+            width: 290px !important;
+            min-width: 280px !important;
+            padding: 0 0 10px 0 !important;
+        }
+        .nxl-user-dropdown .dropdown-header {
+            padding: 16px 20px !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            margin-bottom: 8px !important;
+            background-color: #f8fafc;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+        }
+        .nxl-user-dropdown .dropdown-item {
+            padding: 9px 18px !important;
+            color: #283c50 !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            border-radius: 5px !important;
+            margin: 2px 10px !important;
+            width: calc(100% - 20px) !important;
+            transition: all 0.15s ease !important;
+        }
+        .nxl-user-dropdown .dropdown-item:hover {
+            background-color: #ebeefa !important;
+            color: #3454d1 !important;
+        }
+        .nxl-user-dropdown .dropdown-item.text-danger:hover {
+            background-color: #fdeded !important;
+            color: #ea4d4d !important;
+        }
+        .wd-20 {
+            width: 20px !important;
+            max-width: 20px !important;
+            min-width: 20px !important;
+            height: 15px !important;
+            object-fit: cover !important;
         }
 
-        .floating-sidebar-tab:hover {
-            background: #02639a;
-            width: 4rem;
+        /* Action Bar (content-area-header) exact Duralux Tasks specification */
+        .content-area-header {
+            height: 72px;
+            padding: 16px 28px;
+            background-color: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 80px;
+            z-index: 1020;
+        }
+        .avatar-text {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            min-height: 38px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        .avatar-text:hover {
+            background-color: #ebeefa;
+            color: #3454d1;
+            border-color: #dae0f7;
+        }
+        .avatar-text svg {
+            width: 16px;
+            height: 16px;
+            stroke-width: 2;
+        }
+        .btn-light-brand {
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            color: #283c50;
+            transition: all 0.2s ease;
+        }
+        .btn-light-brand:hover, .btn-light-brand:focus, .btn-light-brand:active {
+            background-color: #ebeefa !important;
+            color: #3454d1 !important;
+            border-color: #dae0f7 !important;
         }
 
-        @media (min-width: 768px) {
-            #sidebarMenu,
-            #appMainShell {
-                transition: margin-left 300ms cubic-bezier(0.4, 0, 0.2, 1), transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
-            }
+        /* Mappings para compatibilidad total con vistas existentes */
+        .text-\[\#FF5500\], .text-\[\#ff5500\], .text-\[\#e04b00\] { color: #3454d1 !important; }
+        .bg-\[\#FF5500\], .bg-\[\#ff5500\], .bg-\[\#e04b00\] { background-color: #3454d1 !important; }
+        .border-\[\#FF5500\], .border-\[\#ff5500\], .border-\[\#e04b00\] { border-color: #3454d1 !important; }
+        .text-\[\#001E3D\], .text-\[\#001e3d\], .text-\[\#001428\] { color: #283c50 !important; }
+        .bg-\[\#001E3D\], .bg-\[\#001e3d\], .bg-\[\#001428\] { background-color: #283c50 !important; }
 
-            body.sidebar-collapsed #sidebarMenu {
-                transform: translateX(-100%);
-            }
-
-            body.sidebar-collapsed #appMainShell {
-                margin-left: 0;
-            }
-
-            body.sidebar-collapsed .floating-sidebar-tab {
-                opacity: 1;
-                pointer-events: auto;
-                transform: translateX(0);
-            }
+        /* Universal Button Normalization Layer */
+        .btn {
+            border-radius: 5px !important;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 8px !important;
+            line-height: 1.5 !important;
+            transition: all 0.2s ease !important;
+        }
+        .btn-sm {
+            font-size: 12px !important;
+            padding: 6px 14px !important;
+        }
+        .btn-primary {
+            background-color: #3454d1 !important;
+            border-color: #3454d1 !important;
+            color: #ffffff !important;
+        }
+        .btn-primary:hover, .btn-primary:focus, .btn-primary:active {
+            background-color: #2a44a8 !important;
+            border-color: #2a44a8 !important;
+            color: #ffffff !important;
+        }
+        .btn-light-brand {
+            background-color: #ffffff !important;
+            border: 1px solid #e5e7eb !important;
+            color: #283c50 !important;
+        }
+        .btn-light-brand:hover, .btn-light-brand:focus, .btn-light-brand:active {
+            background-color: #ebeefa !important;
+            border-color: #dae0f7 !important;
+            color: #3454d1 !important;
+        }
+        .btn-success {
+            background-color: #17c666 !important;
+            border-color: #17c666 !important;
+            color: #ffffff !important;
+        }
+        .btn-success:hover {
+            background-color: #13a856 !important;
+            border-color: #13a856 !important;
         }
 
-        .rich-text-content ul,
-        .rich-text-content ol {
-            padding-left: 1.5rem;
-            margin-top: 0.5rem;
-            margin-bottom: 0.5rem;
+        /* Intercept legacy buttons / anchors to prevent un-styled or weird elements */
+        button:not(.btn):not(.btn-close):not(.nxl-head-link):not(.dropdown-item),
+        a.inline-flex.rounded-xl,
+        button.rounded-xl {
+            border-radius: 5px !important;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
         }
-        .rich-text-content ul {
-            list-style-type: disc;
+        button[class*="bg-[#001E3D]"], button[class*="bg-[#001e3d]"],
+        a[class*="bg-[#001E3D]"], a[class*="bg-[#001e3d]"] {
+            background-color: #3454d1 !important;
+            border-color: #3454d1 !important;
+            color: #ffffff !important;
+            border-radius: 5px !important;
         }
-        .rich-text-content ol {
-            list-style-type: decimal;
+        button[class*="bg-[#FF5500]"], button[class*="bg-[#ff5500]"],
+        a[class*="bg-[#FF5500]"], a[class*="bg-[#ff5500]"] {
+            background-color: #3454d1 !important;
+            border-color: #3454d1 !important;
+            color: #ffffff !important;
+            border-radius: 5px !important;
         }
-        .rich-text-content li[data-list="bullet"] {
-            list-style-type: disc !important;
+        button[class*="bg-emerald-50"], a[class*="bg-emerald-50"] {
+            background-color: #ffffff !important;
+            border: 1px solid #e5e7eb !important;
+            color: #283c50 !important;
+            border-radius: 5px !important;
         }
-        .rich-text-content li[data-list="ordered"] {
-            list-style-type: decimal !important;
+        button[class*="bg-emerald-50"]:hover, a[class*="bg-emerald-50"]:hover {
+            background-color: #ebeefa !important;
+            border-color: #dae0f7 !important;
+            color: #3454d1 !important;
         }
-        .rich-text-content p {
-            margin-bottom: 0.5rem;
+        button[class*="bg-emerald-700"], a[class*="bg-emerald-700"] {
+            background-color: #17c666 !important;
+            border-color: #17c666 !important;
+            color: #ffffff !important;
+            border-radius: 5px !important;
         }
-        .rich-text-content p:last-child {
-            margin-bottom: 0;
+
+        /* Strict Submenu and Minimenu Rules */
+        .nxl-navigation .nxl-submenu {
+            display: none !important;
         }
-        .rich-text-content a {
-            color: var(--aurora-sky);
-            text-decoration: underline;
+        .nxl-navigation .nxl-hasmenu.nxl-trigger > .nxl-submenu {
+            display: block !important;
         }
-        .rich-text-content strong {
-            font-weight: 700;
+
+        .nxl-navigation .m-header .logo.logo-sm {
+            display: none !important;
         }
-        .rich-text-content em {
-            font-style: italic;
+        html.minimenu .nxl-navigation {
+            width: 100px !important;
+            transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
         }
+        html.minimenu .nxl-navigation .m-header .logo.logo-lg {
+            display: none !important;
+        }
+        html.minimenu .nxl-navigation .m-header .logo.logo-sm {
+            display: block !important;
+            margin: auto;
+        }
+        
+        /* When minimenu is NOT hovered: strictly collapse to 100px, center icons & hide all text/submenus */
+        html.minimenu .nxl-navigation:not(:hover) {
+            width: 100px !important;
+            overflow: hidden !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .m-header {
+            padding: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 100px !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .m-header a.b-brand {
+            justify-content: center !important;
+            width: 100% !important;
+            margin: 0 !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .m-header .logo.logo-sm {
+            margin: 0 auto !important;
+            display: block !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .nxl-mtext,
+        html.minimenu .nxl-navigation:not(:hover) .nxl-arrow,
+        html.minimenu .nxl-navigation:not(:hover) .nxl-submenu,
+        html.minimenu .nxl-navigation:not(:hover) .card,
+        html.minimenu .nxl-navigation:not(:hover) .nxl-caption label {
+            display: none !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content {
+            width: 100px !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-caption {
+            text-align: center !important;
+            padding: 14px 0 6px !important;
+            width: 100% !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-caption:before {
+            padding-left: 0 !important;
+            justify-content: center !important;
+            text-align: center !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-item {
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            width: 100% !important;
+            margin: 4px 0 !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-link {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 48px !important;
+            height: 44px !important;
+            max-width: 48px !important;
+            max-height: 44px !important;
+            min-width: 48px !important;
+            min-height: 44px !important;
+            padding: 0 !important;
+            margin: 0 auto !important;
+            border-radius: 8px !important;
+            text-align: center !important;
+            box-sizing: border-box !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-micon {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 1 !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-micon svg,
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-micon i {
+            display: block !important;
+            margin: 0 auto !important;
+            width: 18px !important;
+            height: 18px !important;
+        }
+
+        /* When minimenu IS hovered: expand smoothly to 280px flyout */
+        html.minimenu .nxl-navigation:hover {
+            width: 280px !important;
+            z-index: 1050 !important;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
+            overflow: visible !important;
+        }
+        html.minimenu .nxl-navigation:hover .m-header {
+            padding: 15px 30px !important;
+            justify-content: flex-start !important;
+            width: 280px !important;
+        }
+        html.minimenu .nxl-navigation:hover .m-header a.b-brand {
+            justify-content: flex-start !important;
+            width: auto !important;
+        }
+        html.minimenu .nxl-navigation:hover .m-header .logo.logo-lg {
+            display: block !important;
+        }
+        html.minimenu .nxl-navigation:hover .m-header .logo.logo-sm {
+            display: none !important;
+        }
+        html.minimenu .nxl-navigation:hover .navbar-content {
+            width: 280px !important;
+        }
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-item {
+            display: block !important;
+            width: auto !important;
+            margin: 0 !important;
+        }
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-link {
+            display: block !important;
+            width: auto !important;
+            height: auto !important;
+            max-width: none !important;
+            max-height: none !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            justify-content: flex-start !important;
+            padding: 10px 20px !important;
+            margin: 0 15px 3px !important;
+            border-radius: 5px !important;
+            text-align: left !important;
+        }
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-micon {
+            display: inline-block !important;
+            width: auto !important;
+            height: auto !important;
+            margin-right: 12px !important;
+        }
+        html.minimenu .nxl-navigation:hover .nxl-mtext,
+        html.minimenu .nxl-navigation:hover .nxl-arrow {
+            display: inline-block !important;
+        }
+        html.minimenu .nxl-navigation:hover .nxl-caption label {
+            display: block !important;
+        }
+        html.minimenu .nxl-navigation:hover .nxl-caption:before {
+            content: none !important;
+        }
+        html.minimenu .nxl-navigation:hover .nxl-hasmenu.nxl-trigger > .nxl-submenu {
+            display: block !important;
+        }
+
+        /* Language Dropdown & Flag Strict Dimensions */
+        .nxl-language-dropdown,
+        .nxl-header-language {
+            overflow: visible !important;
+        }
+        .nxl-language-dropdown img,
+        .nxl-header-language img,
+        .language_select img {
+            width: 20px !important;
+            max-width: 20px !important;
+            min-width: 20px !important;
+            height: 15px !important;
+            max-height: 15px !important;
+            min-height: 15px !important;
+            object-fit: cover !important;
+            border-radius: 2px !important;
+            display: inline-block !important;
+            flex-shrink: 0 !important;
+        }
+        .language_select a {
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            padding: 8px 12px !important;
+            border: 1px solid #e5e7eb !important;
+            border-radius: 5px !important;
+            color: #283c50 !important;
+            text-decoration: none !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            transition: all 0.2s ease !important;
+        }
+        .language_select a:hover {
+            background-color: #ebeefa !important;
+            border-color: #dae0f7 !important;
+            color: #3454d1 !important;
+        }
+        .language_select.active a {
+            background-color: #f0f4ff !important;
+            border-color: #3454d1 !important;
+            color: #3454d1 !important;
+        }
+
+        /* Duralux Flatpickr & Datepicker Theme */
+        .flatpickr-calendar {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+            background: #ffffff !important;
+            border: 1px solid #e5e7eb !important;
+            border-radius: 6px !important;
+            box-shadow: 0 10px 30px rgba(40, 60, 80, 0.12) !important;
+            padding: 8px !important;
+        }
+        .flatpickr-months {
+            padding-bottom: 6px !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+        }
+        .flatpickr-months .flatpickr-month {
+            color: #283c50 !important;
+            fill: #283c50 !important;
+            font-weight: 700 !important;
+        }
+        .flatpickr-current-month .cur-month {
+            font-weight: 700 !important;
+            color: #283c50 !important;
+        }
+        .flatpickr-weekday {
+            color: #64748b !important;
+            font-weight: 600 !important;
+            font-size: 11px !important;
+            text-transform: uppercase !important;
+        }
+        .flatpickr-day {
+            border-radius: 4px !important;
+            color: #283c50 !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            height: 34px !important;
+            line-height: 34px !important;
+        }
+        .flatpickr-day:hover {
+            background: #ebeefa !important;
+            color: #3454d1 !important;
+            border-color: transparent !important;
+        }
+        .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange {
+            background: #3454d1 !important;
+            border-color: #3454d1 !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+        }
+        .flatpickr-day.inRange {
+            background: #ebeefa !important;
+            color: #3454d1 !important;
+            box-shadow: -5px 0 0 #ebeefa, 5px 0 0 #ebeefa !important;
+        }
+        .flatpickr-day.today {
+            border-color: #3454d1 !important;
+        }
+
+        /* Report Range Picker Field */
+        .reportrange-picker {
+            cursor: pointer;
+            width: max-content;
+        }
+        .reportrange-picker-field {
+            color: #283c50;
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 5px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease;
+        }
+        .reportrange-picker-field:hover {
+            border-color: #dae0f7;
+            background-color: #f8fafc;
+        }
+
+        /* Dark mode overrides */
+        html.app-skin-dark body { background-color: #0c1322 !important; color: #94a3b8 !important; }
+        html.app-skin-dark .nxl-header { background-color: #0f172a !important; border-color: #1b2436 !important; }
+        html.app-skin-dark .nxl-navigation { background-color: #0f172a !important; border-color: #1b2436 !important; }
+        html.app-skin-dark .content-area-header { background-color: #0f172a !important; border-color: #1b2436 !important; }
+        html.app-skin-dark .avatar-text { background-color: #1c2438 !important; border-color: #2a344d !important; color: #94a3b8 !important; }
+        html.app-skin-dark .btn-light-brand { background-color: #1c2438 !important; border-color: #2a344d !important; color: #e2e8f0 !important; }
     </style>
-    <style>
-        /* Restauración de posición sin deslizamiento: mientras se ubica la
-           vista en el punto donde el usuario la dejó, el contenido queda
-           oculto tras una pantalla de carga y aparece ya posicionado. */
-        #auroraVeloPosicion { display: none; }
-        html.aurora-restaurando #appMainScrollRegion { visibility: hidden; }
-        html.aurora-restaurando #auroraVeloPosicion { display: flex; }
-    </style>
-    <script>
-        (function () {
-            try {
-                if (window.location.hash) return;
-                if (new URLSearchParams(window.location.search).get('focus_pending') === '1') return;
-                var guardado = sessionStorage.getItem('aurora-scroll:' + window.location.pathname + window.location.search);
-                if (parseInt(guardado || '0', 10) > 0) {
-                    document.documentElement.classList.add('aurora-restaurando');
-                }
-            } catch (e) {}
-        })();
-    </script>
+
     {% block extra_head %}{% endblock %}
 </head>
+<body>
 
-<body class="font-sans" data-tematica-clave="{{ TEMATICA_CLAVE }}">
+    <!-- OVERLAY MÓVIL CANÓNICO DURALUX -->
+    <div id="nxlMenuOverlay" class="nxl-menu-overlay d-none" onclick="toggleMobileNavigation()"></div>
 
-<div id="globalLoader" class="hidden fixed inset-0 z-[999] flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm">
-    <div class="bg-white rounded-2xl shadow-2xl px-10 py-8 flex flex-col items-center gap-4">
-        <div class="relative w-16 h-16">
-            <div class="absolute inset-0 rounded-full border-4 border-slate-100"></div>
-            <div class="absolute inset-0 rounded-full border-4 border-[var(--aurora-orange)] border-t-transparent animate-spin"></div>
-        </div>
-        <div class="text-center">
-            <p class="font-bold text-[var(--aurora-charcoal)]" id="loaderMensaje">Procesando...</p>
-            <p class="text-xs text-slate-400 mt-1">Por favor espera</p>
-        </div>
-    </div>
-</div>
-
-<div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden transition-opacity"></div>
-
-<div class="flex h-screen overflow-hidden">
-    
-    <button id="btnMenuToggle" class="md:hidden fixed top-4 left-4 z-50 p-2 bg-[var(--aurora-orange)] text-white rounded-lg shadow-md hover:bg-[var(--aurora-orange-deep)] transition">
-        <i class="fa-solid fa-bars"></i>
-    </button>
-
-    <button id="floatingSidebarTab" class="floating-sidebar-tab hidden md:flex" aria-label="Expandir menú" title="Expandir menú">
-        <i class="fa-solid fa-list-ul"></i>
-    </button>
-
-    <aside id="sidebarMenu" class="brand-sidebar fixed inset-y-0 left-0 z-40 w-64 transform -translate-x-full md:translate-x-0 transition-transform duration-300 shadow-lg overflow-y-auto flex flex-col">
-        <div class="p-4 border-b border-white/10">
-            <div class="px-2 pt-2 pb-5">
-                <div class="flex items-center justify-between mb-4">
-                    <a href="{% url 'dashboard' %}" class="inline-flex items-center bg-white px-3 py-1.5 rounded-xl shadow-sm hover:opacity-95 transition" title="Aurora Australis">
-                        <img src="{% static 'core/img/logo_aurora_oficial.png' %}" alt="Aurora Australis" class="h-8 w-auto object-contain">
-                    </a>
-                    <button
-                        type="button"
-                        id="desktopSidebarToggle"
-                        class="hidden md:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition"
-                        aria-expanded="true"
-                        aria-label="Cerrar barra lateral"
-                    >
-                        <i class="fa-solid fa-xmark text-lg"></i>
-                    </button>
-                </div>
-                <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--aurora-orange)]">Personas y Organización</p>
-            </div>
-        </div>
-
-        <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
-            <!-- INICIO / DASHBOARD -->
-            <div>
-                <a href="{% url 'dashboard' %}" class="brand-sidebar-link w-full flex items-center gap-3 p-3 rounded-lg transition text-[#cfbdb1] {% if request.resolver_match.url_name == 'dashboard' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}hover:bg-white/6 hover:text-white{% endif %}">
-                    <i class="fa-solid fa-house w-4"></i>
-                    <span>INICIO</span>
+    <!-- 1. BARRA LATERAL DURALUX (NXL-NAVIGATION) -->
+    <nav class="nxl-navigation">
+        <div class="navbar-wrapper">
+            <div class="m-header">
+                <a href="{% url 'dashboard' %}" class="b-brand d-flex align-items-center">
+                    <img src="{% static 'core/img/nimbus_logo_full.svg' %}" alt="Nimbus ERP" class="logo logo-lg" style="height: 38px;">
+                    <img src="{% static 'core/img/nimbus_logo_symbol.svg' %}" alt="Nimbus ERP" class="logo logo-sm" style="height: 36px;">
                 </a>
             </div>
+            <div class="navbar-content">
+                <ul class="nxl-navbar">
+                    <li class="nxl-item nxl-caption">
+                        <label>Navegación Principal</label>
+                    </li>
 
-            <!-- MÓDULO: DOTACIÓN -->
-            {% if request.user|tiene_permiso:"dotacion.ver" or request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
-            <div>
-                <button onclick="toggleMenu('menuDotacion')" class="brand-sidebar-link w-full flex items-center gap-3 p-3 rounded-lg transition text-[#cfbdb1] justify-between {% if 'dotacion' in request.path %}bg-white/6 text-white font-bold{% endif %}">
-                    <div class="flex items-center gap-3">
-                        <i class="fa-solid fa-users w-4"></i>
-                        <span>DOTACIÓN</span>
-                    </div>
-                    <i id="iconDotacion" class="fa-solid fa-chevron-down text-xs transition-transform duration-300"></i>
-                </button>
-
-                <ul id="menuDotacion" class="{% if 'dotacion' not in request.path %}hidden{% endif %} ml-4 mt-1 space-y-1">
-                    {% if request.user|tiene_permiso:"dotacion.ver" or request.user.is_superuser %}
-                    <li>
-                        <a href="{% url 'dotacion_index' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'dotacion_index' or request.resolver_match.url_name == 'dotacion_mantenedor' or request.resolver_match.url_name == 'dotacion_colaborador_crear' or request.resolver_match.url_name == 'dotacion_colaborador_editar' %}bg-white/6 text-white text-[var(--aurora-celeste)] font-bold{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-address-book w-4"></i>
-                            <span>Mantenedor</span>
+                    <!-- DASHBOARD -->
+                    <li class="nxl-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                        <a href="{% url 'dashboard' %}" class="nxl-link">
+                            <span class="nxl-micon"><i data-feather="airplay"></i></span>
+                            <span class="nxl-mtext">Dashboard</span>
                         </a>
+                    </li>
+
+                    <!-- MÓDULO: DOTACIÓN -->
+                    {% if request.user|tiene_permiso:"dotacion.ver" or request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
+                    <li class="nxl-item nxl-hasmenu {% if 'dotacion' in request.path %}nxl-trigger active{% endif %}">
+                        <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
+                            <span class="nxl-micon"><i data-feather="users"></i></span>
+                            <span class="nxl-mtext">Dotación ERP</span>
+                            <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
+                        </a>
+                        <ul class="nxl-submenu">
+                            {% if request.user|tiene_permiso:"dotacion.ver" or request.user.is_superuser %}
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'dotacion_index' or request.resolver_match.url_name == 'dotacion_mantenedor' %}active{% endif %}">
+                                <a href="{% url 'dotacion_index' %}" class="nxl-link">Directorio Colaboradores</a>
+                            </li>
+                            {% endif %}
+                            {% if request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'dotacion_bloqueados' %}active{% endif %}">
+                                <a href="{% url 'dotacion_bloqueados' %}" class="nxl-link">Lista Bloqueados</a>
+                            </li>
+                            {% endif %}
+                        </ul>
                     </li>
                     {% endif %}
 
-                    {% if request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
-                    <li>
-                        <a href="{% url 'dotacion_bloqueados' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'dotacion_bloqueados' %}bg-white/6 text-white{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-user-slash w-4"></i>
-                            <span>Lista Bloqueados</span>
+                    <!-- MÓDULO: RECLUTAMIENTO -->
+                    {% if request.user|tiene_permiso:"reclutamiento.ver" or request.user.is_superuser %}
+                    <li class="nxl-item nxl-hasmenu {% if 'reclutamiento' in request.path or 'postulaciones' in request.path %}nxl-trigger active{% endif %}">
+                        <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
+                            <span class="nxl-micon"><i data-feather="user-plus"></i></span>
+                            <span class="nxl-mtext">Reclutamiento</span>
+                            <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
                         </a>
-                    </li>
-                    {% endif %}
-                </ul>
-            </div>
-            {% endif %}
-
-            <!-- MÓDULO: RECLUTAMIENTO -->
-            {% if request.user|tiene_permiso:"reclutamiento.ver" or request.user.is_superuser %}
-            <div>
-                <button onclick="toggleMenu('menuReclutamiento')" class="brand-sidebar-link w-full flex items-center gap-3 p-3 rounded-lg transition text-[#cfbdb1] justify-between {% if 'reclutamiento' in request.path or 'postulaciones' in request.path %}bg-white/6 text-white font-bold{% endif %}">
-                    <div class="flex items-center gap-3">
-                        <i class="fa-solid fa-user-plus w-4"></i>
-                        <span>RECLUTAMIENTO</span>
-                    </div>
-                    <i id="iconReclutamiento" class="fa-solid fa-chevron-down text-xs transition-transform duration-300"></i>
-                </button>
-
-                <ul id="menuReclutamiento" class="{% if 'reclutamiento' not in request.path and 'postulaciones' not in request.path %}hidden{% endif %} ml-4 mt-1 space-y-1">
-                    <li>
-                        <a href="{% url 'lista_solicitudes' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'crear_solicitud' or request.resolver_match.url_name == 'editar_solicitud' %}bg-white/10 text-white font-bold{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-clipboard-list w-4"></i>
-                            <span>Solicitudes</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{% url 'lista_candidatos' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'lista_candidatos' or request.resolver_match.url_name == 'crear_candidato' or request.resolver_match.url_name == 'editar_candidato' %}bg-white/10 text-white font-bold{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-user-group w-4"></i>
-                            <span>Candidatos</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{% url 'kpis_temporadas' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'kpis_temporadas' %}bg-white/10 text-white font-bold{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-chart-line w-4"></i>
-                            <span>KPIs Temporadas</span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-            {% endif %}
-
-            <!-- SECCIÓN: CONFIGURACIÓN GLOBAL -->
-            {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver" or request.user|tiene_permiso:"configuracion.ver_auditoria" or request.user|tiene_permiso:"configuracion.administrar_permisos" or request.user|tiene_permiso:"configuracion.ver_organizacion" or request.user|tiene_permiso:"configuracion.ver_temporadas" or request.user|tiene_permiso:"configuracion.ver_ornamentacion" %}
-            <div>
-                <button onclick="toggleMenu('menuConfiguracion')" class="brand-sidebar-link w-full flex items-center gap-3 p-3 rounded-lg transition text-[#cfbdb1] justify-between {% if 'configuracion' in request.path %}bg-white/6 text-white{% endif %}">
-                    <div class="flex items-center gap-3">
-                        <i class="fa-solid fa-gear w-4"></i>
-                        <span>CONFIGURACIÓN</span>
-                    </div>
-                    <i id="iconConfiguracion" class="fa-solid fa-chevron-down text-xs transition-transform duration-300"></i>
-                </button>
-
-                <ul id="menuConfiguracion" class="{% if 'configuracion' not in request.path %}hidden{% endif %} ml-4 mt-1 space-y-1">
-                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_auditoria" or request.user|tiene_permiso:"auditoria.ver" %}
-                    <li>
-                        <a href="{% url 'configuracion_auditoria' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_auditoria' or request.resolver_match.url_name == 'dotacion_auditoria' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-shield-halved w-4"></i>
-                            <span>AUDITORIA SU</span>
-                        </a>
+                        <ul class="nxl-submenu">
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'crear_solicitud' %}active{% endif %}">
+                                <a href="{% url 'lista_solicitudes' %}" class="nxl-link">Solicitudes de Selección</a>
+                            </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_candidatos' %}active{% endif %}">
+                                <a href="{% url 'lista_candidatos' %}?base_general=1" class="nxl-link">Base General Postulantes</a>
+                            </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'kpis_temporadas' %}active{% endif %}">
+                                <a href="{% url 'kpis_temporadas' %}" class="nxl-link">Métricas de Temporada</a>
+                            </li>
+                        </ul>
                     </li>
                     {% endif %}
 
-                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.administrar_permisos" or request.user|tiene_permiso:"auditoria.administrar_permisos" %}
-                    <li>
-                        <a href="{% url 'configuracion_permisos' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_permisos' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-user-shield w-4"></i>
-                            <span>PERMISOS DE USUARIO</span>
+                    <!-- MÓDULO: CONFIGURACIÓN -->
+                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_auditoria" or request.user|tiene_permiso:"configuracion.ver_organizacion" or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
+                    <li class="nxl-item nxl-hasmenu {% if 'configuracion' in request.path %}nxl-trigger active{% endif %}">
+                        <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
+                            <span class="nxl-micon"><i data-feather="settings"></i></span>
+                            <span class="nxl-mtext">Configuración ERP</span>
+                            <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
                         </a>
-                    </li>
-                    {% endif %}
-
-                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_organizacion" %}
-                    <li>
-                        <a href="{% url 'configuracion_organizacion' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_organizacion' or request.resolver_match.url_name == 'dotacion_configuracion' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-sitemap w-4"></i>
-                            <span>MAESTRO ORGANIZACIONAL</span>
-                        </a>
-                    </li>
-                    {% endif %}
-
-                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
-                    <li>
-                        <a href="{% url 'configuracion_temporadas' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_temporadas' or request.resolver_match.url_name == 'kpis_temporadas' or request.resolver_match.url_name == 'administracion_temporadas' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-calendar-check w-4"></i>
-                            <span>TEMPORADAS</span>
-                        </a>
-                    </li>
-                    {% endif %}
-
-                    {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_ornamentacion" %}
-                    <li>
-                        <a href="{% url 'configuracion_ornamentacion' %}" class="brand-sidebar-link flex items-center gap-3 p-2.5 rounded-lg transition text-sm {% if request.resolver_match.url_name == 'configuracion_ornamentacion' %}bg-[rgba(255,85,0,0.88)] text-white shadow-md shadow-black/15 font-bold{% else %}text-[#cfbdb1]{% endif %}">
-                            <i class="fa-solid fa-wand-magic-sparkles w-4"></i>
-                            <span>ORNAMENTACION</span>
-                        </a>
+                        <ul class="nxl-submenu">
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_organizacion" %}
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_organizacion' %}active{% endif %}">
+                                <a href="{% url 'configuracion_organizacion' %}" class="nxl-link">Maestro Organizacional</a>
+                            </li>
+                            {% endif %}
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_temporadas' %}active{% endif %}">
+                                <a href="{% url 'configuracion_temporadas' %}" class="nxl-link">Campañas & Temporadas</a>
+                            </li>
+                            {% endif %}
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_auditoria" %}
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_auditoria' %}active{% endif %}">
+                                <a href="{% url 'configuracion_auditoria' %}" class="nxl-link">Auditoría SU</a>
+                            </li>
+                            {% endif %}
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.administrar_permisos" %}
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_permisos' %}active{% endif %}">
+                                <a href="{% url 'configuracion_permisos' %}" class="nxl-link">Permisos de Usuario</a>
+                            </li>
+                            {% endif %}
+                        </ul>
                     </li>
                     {% endif %}
                 </ul>
             </div>
-            {% endif %}
+        </div>
+    </nav>
 
-        </nav>
-    </aside>
+    <!-- 2. BARRA SUPERIOR EXACTA DURALUX (NXL-HEADER) -->
+    <header class="nxl-header">
+        <div class="header-wrapper">
+            <!-- Header Left -->
+            <div class="header-left d-flex align-items-center gap-3">
+                <!-- Mobile Toggler -->
+                <a href="javascript:void(0);" class="nxl-head-mobile-toggler d-md-none" id="mobile-collapse" onclick="toggleMobileNavigation()">
+                    <i data-feather="menu"></i>
+                </a>
 
-    <main id="appMainShell" class="flex-1 flex flex-col overflow-hidden relative md:ml-64">
-
-        <header class="h-20 bg-white/95 backdrop-blur-sm border-b border-[var(--aurora-line)] shadow-sm flex items-center justify-between pl-16 md:pl-8 pr-4 md:pr-8 z-20 relative">
-            <div class="flex items-center gap-4 min-w-0">
-                <div class="hidden md:flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--aurora-ice)] border border-[var(--aurora-line)] overflow-hidden">
-                    <img src="{% static 'core/img/logo_aurora_oficial.png' %}" alt="Aurora Australis" class="h-full w-full object-contain">
+                <!-- Desktop Mini Navigation Toggler -->
+                <div class="nxl-navigation-toggle d-none d-md-flex align-items-center">
+                    <a href="javascript:void(0);" id="menu-mini-button" onclick="toggleMiniMenu()" title="Colapsar menú lateral">
+                        <i data-feather="align-left"></i>
+                    </a>
+                    <a href="javascript:void(0);" id="menu-expend-button" onclick="toggleMiniMenu()" style="display: none;" title="Expandir menú lateral">
+                        <i data-feather="arrow-right"></i>
+                    </a>
                 </div>
-                <div class="min-w-0">
-                    <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--aurora-sky)]">Aurora Australis</p>
-                    <h2 class="truncate text-lg font-semibold text-[var(--aurora-charcoal)]">{% block header_title %}Panel Principal{% endblock %}</h2>
+
+                <!-- Page / System Breadcrumb Indicator -->
+                <div class="d-flex flex-column ms-2">
+                    <span class="fs-10 text-uppercase fw-bold text-primary tracking-wider lh-1">Nimbus Enterprise ERP</span>
+                    <h5 class="mb-0 fw-bold text-dark mt-1">{% block header_title %}Panel Principal{% endblock %}</h5>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
-                {% if TEMATICA_HABILITADA and TEMATICA_CONFIG.permitir_toggle_usuario %}
-                <!-- Toggle Temática Estacional / Festiva -->
-                <button
-                    id="btnToggleFiestasPatrias"
-                    type="button"
-                    onclick="if(window.toggleModoFiestasPatrias) window.toggleModoFiestasPatrias()"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-red-50 px-2.5 py-1.5 text-xs font-black text-red-800 transition hover:bg-red-100 shadow-sm"
-                    title="{{ TEMATICA_NOMBRE }} (clic para pausar/activar)"
-                >
-                    <span class="text-sm">{{ TEMATICA_EMOJI }}</span> <span class="hidden sm:inline">{{ TEMATICA_LABEL }}</span> <span class="h-2 w-2 rounded-full bg-emerald-500 inline-block ml-0.5"></span>
-                </button>
-                {% endif %}
 
-                {% if TEMPORADAS_DISPONIBLES %}
-                {% if not request.user|tiene_permiso:"servicios_externos.portal_contratista" or request.user.is_superuser or request.user|tiene_permiso:"servicios_externos.ver" %}
-                <!-- SELECTOR GLOBAL DE TEMPORADA (CONTEXTO ERP) -->
-                <div class="relative" id="dropdownTemporadaContainer">
-                    <button
-                        id="btnTemporadaDropdown"
-                        type="button"
-                        onclick="toggleTemporadaDropdown(event)"
-                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200/90 bg-slate-50/90 hover:bg-white text-xs font-bold text-slate-800 shadow-sm transition-all hover:border-orange-300 hover:shadow"
-                        title="Contexto de Temporada Activa (Clic para cambiar campaña de trabajo)"
-                        aria-expanded="false"
-                    >
-                        <span class="flex h-5 w-5 items-center justify-center rounded-lg {% if MODO_TODAS_TEMPORADAS %}bg-slate-200 text-slate-700{% else %}bg-orange-500/10 text-[#FF5500]{% endif %} shrink-0">
-                            <i class="fa-solid {% if MODO_TODAS_TEMPORADAS %}fa-globe{% else %}fa-calendar-check{% endif %} text-[11px]"></i>
-                        </span>
-                        <div class="flex flex-col items-start leading-none text-left">
-                            <span class="text-[9px] uppercase tracking-wider font-extrabold text-slate-400">Temporada</span>
-                            <span class="max-w-[130px] sm:max-w-[170px] md:max-w-[210px] truncate text-xs font-black text-[#001E3D]">
-                                {% if MODO_TODAS_TEMPORADAS %}
-                                    Todas / Histórico
-                                {% elif TEMPORADA_ACTIVA_GLOBAL %}
-                                    {{ TEMPORADA_ACTIVA_GLOBAL.nombre }}
-                                {% else %}
-                                    Sin Temporada
-                                {% endif %}
+            <!-- Header Right: LOS 7 CONTROLES EXACTOS DE DURALUX (IMAGEN DEL USUARIO) -->
+            <div class="header-right ms-auto">
+                <div class="d-flex align-items-center">
+
+                    <!-- CONTROL 1: SEARCH ICON -->
+                    <div class="nxl-h-item d-none d-sm-flex">
+                        <a href="javascript:void(0);" class="nxl-head-link me-0" data-bs-toggle="collapse" data-bs-target="#headerSearchCollapse" title="Buscar">
+                            <i data-feather="search"></i>
+                        </a>
+                    </div>
+
+                    <!-- CONTROL 2: LANGUAGE SELECTOR CON BANDERA (CANÓNICO DURALUX) -->
+                    <div class="dropdown nxl-h-item nxl-header-language d-none d-sm-flex">
+                        <a href="javascript:void(0);" class="nxl-head-link me-0 nxl-language-link" data-bs-toggle="dropdown" aria-expanded="false" title="Seleccionar Idioma">
+                            <img src="{% static 'core/img/flags/4x3/us.svg' %}" alt="US" class="wd-20 ht-15 rounded-1" style="width: 20px; height: 15px; object-fit: cover;">
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown nxl-language-dropdown shadow-lg border-gray-200" style="width: 320px;">
+                            <div class="language-items-wrapper">
+                                <div class="select-language px-4 py-3 d-flex justify-content-between align-items-center">
+                                    <div class="lh-sm">
+                                        <h6 class="mb-0 fs-13 fw-bold text-dark">Idioma del Sistema</h6>
+                                        <span class="fs-11 text-muted">Idiomas disponibles</span>
+                                    </div>
+                                    <span class="avatar-text avatar-sm text-primary bg-soft-primary" data-bs-toggle="tooltip" title="Idioma activo">
+                                        <i data-feather="check" style="width: 13px; height: 13px;"></i>
+                                    </span>
+                                </div>
+                                <div class="dropdown-divider my-0"></div>
+                                <div class="p-3">
+                                    <div class="row g-2">
+                                        <div class="col-6 language_select active">
+                                            <a href="javascript:void(0);">
+                                                <img src="{% static 'core/img/flags/4x3/us.svg' %}" alt="US" class="wd-20 ht-15 rounded-1">
+                                                <span>English (US)</span>
+                                            </a>
+                                        </div>
+                                        <div class="col-6 language_select">
+                                            <a href="javascript:void(0);">
+                                                <img src="{% static 'core/img/flags/4x3/cl.svg' %}" alt="CL" class="wd-20 ht-15 rounded-1">
+                                                <span>Español (CL)</span>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CONTROL 3: FULLSCREEN SWITCHER -->
+                    <div class="nxl-h-item d-none d-sm-flex">
+                        <div class="full-screen-switcher">
+                            <span class="nxl-head-link me-0" onclick="toggleFullScreen()" title="Pantalla Completa" role="button">
+                                <i data-feather="maximize" class="maximize"></i>
+                                <i data-feather="minimize" class="minimize" style="display: none;"></i>
                             </span>
                         </div>
-                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5 transition-transform duration-200" id="iconTemporadaChevron"></i>
-                    </button>
-
-                    <!-- MENÚ DESPLEGABLE DE TEMPORADAS -->
-                    <div
-                        id="menuTemporadasDropdown"
-                        class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-white shadow-2xl border border-slate-200/80 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
-                    >
-                        <div class="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
-                            <span class="text-[10px] uppercase font-black tracking-wider text-slate-400">Contexto de Campaña</span>
-                            <span class="text-[10px] px-2 py-0.5 bg-orange-50 text-[#FF5500] font-bold rounded-full">ERP Activo</span>
-                        </div>
-
-                        <div class="py-1.5 max-h-60 overflow-y-auto space-y-1">
-                            {% for t in TEMPORADAS_DISPONIBLES %}
-                            <button
-                                type="button"
-                                onclick="seleccionarTemporadaGlobal('{{ t.id }}')"
-                                class="w-full flex items-center justify-between p-2 rounded-xl text-xs text-left transition {% if not MODO_TODAS_TEMPORADAS and TEMPORADA_ACTIVA_GLOBAL.id == t.id %}bg-[#001E3D] text-white font-bold shadow-sm{% else %}hover:bg-slate-50 text-slate-700{% endif %}"
-                            >
-                                <div class="flex items-center gap-2 min-w-0 pr-2">
-                                    <span class="w-2 h-2 rounded-full {% if t.estado == 'EN_CURSO' %}bg-emerald-500{% elif t.estado == 'FINALIZADA' %}bg-slate-300{% else %}bg-amber-400{% endif %} shrink-0"></span>
-                                    <div class="min-w-0">
-                                        <div class="truncate font-extrabold {% if not MODO_TODAS_TEMPORADAS and TEMPORADA_ACTIVA_GLOBAL.id == t.id %}text-white{% else %}text-slate-800{% endif %}">
-                                            {{ t.nombre }}
-                                        </div>
-                                        <div class="text-[10px] {% if not MODO_TODAS_TEMPORADAS and TEMPORADA_ACTIVA_GLOBAL.id == t.id %}text-orange-200{% else %}text-slate-400{% endif %} font-medium">
-                                            {{ t.fecha_inicio|date:"d/m/Y" }} &bull; {{ t.get_estado_display }}
-                                        </div>
-                                    </div>
-                                </div>
-                                {% if not MODO_TODAS_TEMPORADAS and TEMPORADA_ACTIVA_GLOBAL.id == t.id %}
-                                <i class="fa-solid fa-check text-orange-400 text-xs shrink-0"></i>
-                                {% elif t.es_vigente_defecto %}
-                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-orange-100 text-[#FF5500] font-black shrink-0">Vigente</span>
-                                {% endif %}
-                            </button>
-                            {% endfor %}
-
-                            <!-- OPCIÓN: TODAS LAS TEMPORADAS / HISTÓRICO -->
-                            <button
-                                type="button"
-                                onclick="seleccionarTemporadaGlobal('todas')"
-                                class="w-full flex items-center justify-between p-2 rounded-xl text-xs text-left transition {% if MODO_TODAS_TEMPORADAS %}bg-[#001E3D] text-white font-bold shadow-sm{% else %}hover:bg-slate-50 text-slate-700{% endif %}"
-                            >
-                                <div class="flex items-center gap-2">
-                                    <span class="w-5 h-5 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-[10px]">
-                                        <i class="fa-solid fa-globe"></i>
-                                    </span>
-                                    <div>
-                                        <div class="font-extrabold {% if MODO_TODAS_TEMPORADAS %}text-white{% else %}text-slate-800{% endif %}">Todas las Temporadas</div>
-                                        <div class="text-[10px] {% if MODO_TODAS_TEMPORADAS %}text-slate-300{% else %}text-slate-400{% endif %}">Vista histórica completa</div>
-                                    </div>
-                                </div>
-                                {% if MODO_TODAS_TEMPORADAS %}
-                                <i class="fa-solid fa-check text-orange-400 text-xs"></i>
-                                {% endif %}
-                            </button>
-                        </div>
-
-                        {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
-                        <div class="pt-1.5 mt-1 border-t border-slate-100">
-                            <a
-                                href="{% url 'configuracion_temporadas' %}?tab=gestion"
-                                class="w-full flex items-center gap-2 p-2 rounded-xl text-[11px] font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition"
-                            >
-                                <i class="fa-solid fa-gear text-slate-400"></i>
-                                <span>Administrar Temporadas</span>
-                            </a>
-                        </div>
-                        {% endif %}
                     </div>
-                </div>
 
-                <script>
-                function toggleTemporadaDropdown(e) {
-                    if (e) e.stopPropagation();
-                    const menu = document.getElementById('menuTemporadasDropdown');
-                    const chevron = document.getElementById('iconTemporadaChevron');
-                    if (!menu) return;
-                    const isHidden = menu.classList.contains('hidden');
-                    if (isHidden) {
-                        menu.classList.remove('hidden');
-                        if (chevron) chevron.classList.add('rotate-180');
-                    } else {
-                        menu.classList.add('hidden');
-                        if (chevron) chevron.classList.remove('rotate-180');
-                    }
-                }
-
-                document.addEventListener('click', function(e) {
-                    const container = document.getElementById('dropdownTemporadaContainer');
-                    const menu = document.getElementById('menuTemporadasDropdown');
-                    const chevron = document.getElementById('iconTemporadaChevron');
-                    if (container && menu && !container.contains(e.target)) {
-                        menu.classList.add('hidden');
-                        if (chevron) chevron.classList.remove('rotate-180');
-                    }
-                });
-
-                function seleccionarTemporadaGlobal(tempId) {
-                    const form = new FormData();
-                    form.append('temporada_id', tempId);
-
-                    const csrfToken = typeof getCsrfToken === 'function' ? getCsrfToken() : (
-                        (document.cookie.split('; ').find(row => row.startsWith('csrftoken=')) || '').split('=')[1]
-                        || document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
-                    );
-
-                    fetch("{% url 'cambiar_temporada_activa' %}", {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRFToken': csrfToken,
-                            'X-Requested-With': 'XMLHttpRequest'
-                        },
-                        body: form
-                    })
-                    .then(r => r.json())
-                    .then(data => {
-                        if (data.ok) {
-                            window.location.reload();
-                        } else {
-                            window.location.href = "{% url 'cambiar_temporada_activa' %}?temporada_id=" + encodeURIComponent(tempId);
-                        }
-                    })
-                    .catch(() => {
-                        window.location.href = "{% url 'cambiar_temporada_activa' %}?temporada_id=" + encodeURIComponent(tempId);
-                    });
-                }
-                </script>
-                {% endif %}
-                {% endif %}
-
-                <!-- Componente Notificaciones Globales (Core) -->
-                <div class="relative" data-notifications-menu>
-                    <button
-                        type="button"
-                        id="btnNotificacionesCampana"
-                        class="relative h-10 w-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 transition hover:bg-slate-50 hover:text-[var(--aurora-navy)] focus:outline-none focus:ring-2 focus:ring-[var(--aurora-orange)] shadow-sm"
-                        aria-label="Notificaciones"
-                        aria-haspopup="true"
-                        aria-expanded="false"
-                        title="Notificaciones"
-                    >
-                        <i class="fa-regular fa-bell text-base"></i>
-                        <!-- Badge de no leídas -->
-                        <span
-                            id="badgeNotificacionesConteo"
-                            class="absolute -top-1.5 -right-1.5 hidden min-w-[1.25rem] h-5 px-1 bg-[#FF5500] text-white text-[10px] font-extrabold rounded-full flex items-center justify-center shadow-md ring-2 ring-white"
-                        >0</span>
-                    </button>
-
-                    <!-- Desplegable de Notificaciones -->
-                    <div
-                        id="panelNotificacionesDesplegable"
-                        class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-2xl z-50 hidden overflow-hidden transition-all duration-200 opacity-0 transform scale-95"
-                    >
-                        <!-- Cabecera del panel -->
-                        <div class="px-4 py-3 bg-[var(--aurora-ice)] border-b border-slate-100 flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-[#FF5500]"></span>
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--aurora-navy)]">Notificaciones</h3>
-                            </div>
-                            <button
-                                type="button"
-                                id="btnMarcarTodasLeidas"
-                                class="text-xs font-semibold text-slate-500 hover:text-[var(--aurora-orange)] transition"
-                            >
-                                Marcar todas leídas
-                            </button>
+                    <!-- CONTROL 4: DARK / LIGHT MODE SWITCHER -->
+                    <div class="nxl-h-item dark-light-theme">
+                        <div class="nxl-head-link me-0 dark-button" onclick="toggleDarkTheme()" title="Modo Oscuro" role="button">
+                            <i data-feather="moon"></i>
                         </div>
-
-                        <!-- Lista con scroll -->
-                        <div id="listaNotificacionesDesplegable" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100">
-                            <div class="p-6 text-center text-xs text-slate-400">
-                                <i class="fa-regular fa-bell-slash text-2xl text-slate-300 mb-2 block"></i>
-                                No tienes notificaciones pendientes
-                            </div>
-                        </div>
-
-                        <!-- Pie del panel -->
-                        <div class="p-2 bg-slate-50 border-t border-slate-100 text-center">
-                            <a
-                                href="{% url 'centro_notificaciones' %}"
-                                class="block w-full py-2 text-xs font-bold text-[var(--aurora-navy)] hover:text-[var(--aurora-orange)] transition rounded-lg hover:bg-white"
-                            >
-                                Ver todas las notificaciones →
-                            </a>
+                        <div class="nxl-head-link me-0 light-button" onclick="toggleDarkTheme()" style="display: none;" title="Modo Claro" role="button">
+                            <i data-feather="sun"></i>
                         </div>
                     </div>
-                </div>
 
-                <div class="text-right">
-                    <p class="text-sm font-bold text-[var(--aurora-charcoal)]">{{ request.user|user_display_name }}</p>
-                </div>
-                <a
-                    href="{% url 'my_profile' %}"
-                    class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                    <i class="fa-solid fa-id-card text-slate-500"></i>
-                    Mi perfil
-                </a>
-                <div class="relative" data-user-menu>
-                    <button
-                        type="button"
-                        class="h-9 w-9 rounded-full bg-[var(--aurora-navy)] flex items-center justify-center text-white font-bold text-sm shadow-md shadow-slate-900/20 transition hover:bg-[var(--aurora-navy-soft)] overflow-hidden ring-2 ring-white"
-                        data-user-menu-trigger
-                        aria-expanded="false"
-                        aria-haspopup="true"
-                        aria-label="Abrir menu de usuario"
-                    >
-                        {% with photo_url=request.user|user_photo_url %}
-                            {% if photo_url %}
-                                <img src="{{ photo_url }}" alt="Perfil" class="w-full h-full object-cover">
-                            {% else %}
-                                {{ request.user|user_initials }}
-                            {% endif %}
-                        {% endwith %}
-                    </button>
-                    <div class="absolute right-0 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl z-50 hidden" data-user-menu-panel>
-                        <a href="{% url 'my_profile' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-100">
-                            <i class="fa-solid fa-id-card w-4 text-slate-500"></i>
-                            Mi perfil
+                    <!-- CONTROL 5: TIMESHEETS / RELOJ CON BADGE VERDE '2' -->
+                    <div class="dropdown nxl-h-item">
+                        <a href="javascript:void(0);" class="nxl-head-link me-3 position-relative" data-bs-toggle="dropdown" aria-expanded="false" title="Temporadas y Horarios ERP">
+                            <i data-feather="clock"></i>
+                            <span class="badge bg-success nxl-h-badge">2</span>
                         </a>
-                        <form action="{% url 'logout' %}" method="post" class="mt-1">
-                            {% csrf_token %}
-                            <button type="submit" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-red-600 transition hover:bg-red-50">
-                                <i class="fa-solid fa-arrow-right-from-bracket w-4"></i>
-                                Cerrar sesión
-                            </button>
-                        </form>
+                        <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown p-3 shadow-lg border-gray-200" style="width: 290px;">
+                            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                                <h6 class="fw-bold mb-0 text-dark fs-13">Turnos & Campaña ERP</h6>
+                                <span class="badge bg-soft-success text-success fs-10">2 Activos</span>
+                            </div>
+                            <div class="fs-12 text-muted mb-2">
+                                Contexto: <strong class="text-dark">{{ TEMPORADA_ACTIVA_GLOBAL.nombre|default:"Temporada 2026" }}</strong>
+                            </div>
+                            <div class="fs-11 text-muted">Sincronización operacional horaria activa.</div>
+                        </div>
+                    </div>
+
+                    <!-- CONTROL 6: NOTIFICACIONES / CAMPANA CON BADGE ROJO '3' -->
+                    <div class="dropdown nxl-h-item">
+                        <a href="javascript:void(0);" class="nxl-head-link me-3 position-relative" data-bs-toggle="dropdown" aria-expanded="false" title="Centro de Notificaciones">
+                            <i data-feather="bell"></i>
+                            <span class="badge bg-danger nxl-h-badge">3</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown p-0 shadow-lg border-gray-200" style="width: 320px;">
+                            <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+                                <h6 class="fw-bold mb-0 text-dark fs-13">Notificaciones ERP</h6>
+                                <a href="{% url 'centro_notificaciones' %}" class="fs-11 text-primary fw-bold text-decoration-none">Ver todas</a>
+                            </div>
+                            <div class="py-2 px-3 border-bottom">
+                                <div class="fs-12 fw-semibold text-dark">Dotación actualizada</div>
+                                <div class="fs-11 text-muted">Se sincronizaron 12 contratos vigentes.</div>
+                            </div>
+                            <div class="p-2 text-center">
+                                <a href="{% url 'centro_notificaciones' %}" class="btn btn-sm btn-light-brand w-100 rounded-2 fs-12 fw-bold">Ir al centro de alertas</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CONTROL 7: USER PROFILE AVATAR CON MENÚ DESPLEGABLE (CANÓNICO DURALUX) -->
+                    <div class="dropdown nxl-h-item">
+                        <a href="javascript:void(0);" class="nxl-head-link me-0 p-0" data-bs-toggle="dropdown" aria-expanded="false" title="Menú de Usuario">
+                            <img src="{% static 'core/img/avatar/1.png' %}" alt="user" class="img-fluid user-avtar me-0 rounded-circle border" style="width: 38px; height: 38px; object-fit: cover;">
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown nxl-user-dropdown shadow-lg border-gray-200" style="width: 280px;">
+                            <div class="dropdown-header">
+                                <div class="d-flex align-items-center">
+                                    <img src="{% static 'core/img/avatar/1.png' %}" alt="user-image" class="img-fluid user-avtar me-3 rounded-circle border" style="width: 40px; height: 40px; min-width: 40px; object-fit: cover;">
+                                    <div class="overflow-hidden">
+                                        <h6 class="text-dark mb-0 fs-13 fw-bold text-truncate">{{ request.user|user_display_name }} <span class="badge bg-soft-success text-success ms-1 fs-10">ACTIVO</span></h6>
+                                        <span class="fs-12 fw-medium text-muted d-block text-truncate mt-0.5">{{ request.user.email|default:request.user.username }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dropdown-divider my-1"></div>
+                            <a href="{% url 'my_profile' %}" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-12 fw-semibold">
+                                <i data-feather="user" style="width: 15px; height: 15px;"></i>
+                                <span>Mi Perfil</span>
+                            </a>
+                            <a href="{% url 'centro_notificaciones' %}" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-12 fw-semibold">
+                                <i data-feather="bell" style="width: 15px; height: 15px;"></i>
+                                <span>Notificaciones & Alertas</span>
+                            </a>
+                            {% if request.user.is_superuser %}
+                            <a href="{% url 'configuracion_organizacion' %}" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-12 fw-semibold">
+                                <i data-feather="settings" style="width: 15px; height: 15px;"></i>
+                                <span>Configuración ERP</span>
+                            </a>
+                            {% endif %}
+                            <div class="dropdown-divider my-1"></div>
+                            <form action="{% url 'logout' %}" method="post" class="m-0 p-0">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-12 fw-semibold text-danger border-0 bg-transparent w-100 text-start">
+                                    <i data-feather="log-out" style="width: 15px; height: 15px;" class="text-danger"></i>
+                                    <span>Cerrar Sesión</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de Búsqueda Desplegable -->
+        <div class="collapse bg-white border-bottom px-4 py-2" id="headerSearchCollapse">
+            <div class="d-flex align-items-center gap-2 max-w-xl mx-auto">
+                <i data-feather="search" class="text-muted" style="width: 16px;"></i>
+                <input type="text" class="form-control border-0 shadow-none fs-13" placeholder="Buscar en Nimbus ERP (colaboradores, solicitudes, contratos)...">
+                <button type="button" class="btn-close fs-11" data-bs-toggle="collapse" data-bs-target="#headerSearchCollapse"></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. CONTENEDOR PRINCIPAL DURALUX (NXL-CONTAINER) -->
+    <main class="nxl-container">
+
+        <!-- SUBHEADER / ACTION BAR EXACTA (IMAGEN DEL USUARIO & APPLICATIONS/TASKS#) -->
+        <div class="content-area-header sticky-top bg-white border-bottom border-gray-200">
+            <!-- Left Header Controls -->
+            <div class="page-header-left d-flex align-items-center gap-2">
+                <span class="badge bg-soft-primary text-primary px-3 py-1.5 fs-12 fw-bold rounded-pill d-inline-flex align-items-center gap-1.5">
+                    <i data-feather="layers" style="width: 14px; height: 14px;"></i>
+                    Vista Operacional ERP
+                </span>
+                {% if TEMPORADA_ACTIVA_GLOBAL %}
+                <span class="badge bg-soft-success text-success px-3 py-1.5 fs-12 fw-bold rounded-pill d-none d-md-inline-flex align-items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-circle bg-success"></span>
+                    {{ TEMPORADA_ACTIVA_GLOBAL.nombre }}
+                </span>
+                {% endif %}
+            </div>
+
+            <!-- Right Header Controls: LOS 5 CONTROLES EXACTOS (IMAGEN DEL USUARIO) -->
+            <div class="page-header-right ms-auto">
+                <div class="hstack gap-2 d-flex align-items-center">
+                    <!-- 1. Botón circular de búsqueda -->
+                    <a href="javascript:void(0);" class="avatar-text avatar-md" data-bs-toggle="tooltip" data-bs-trigger="hover" title="Buscar en vista">
+                        <i data-feather="search" style="width: 16px; height: 16px;"></i>
+                    </a>
+
+                    <!-- 2. Botón circular anterior < -->
+                    <a href="javascript:void(0);" class="avatar-text avatar-md" data-bs-toggle="tooltip" data-bs-trigger="hover" title="Anterior">
+                        <i data-feather="chevron-left" style="width: 16px; height: 16px;"></i>
+                    </a>
+
+                    <!-- 3. Botón circular siguiente > -->
+                    <a href="javascript:void(0);" class="avatar-text avatar-md" data-bs-toggle="tooltip" data-bs-trigger="hover" title="Siguiente">
+                        <i data-feather="chevron-right" style="width: 16px; height: 16px;"></i>
+                    </a>
+
+                    <!-- 4. Píldora Dropdown NEWEST v -->
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-light-brand btn-sm rounded-pill dropdown-toggle px-3 py-1.5 fw-bold text-uppercase fs-11 d-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span>NEWEST</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-gray-200">
+                            <li><a class="dropdown-item fs-12 active" href="#">Newest</a></li>
+                            <li><a class="dropdown-item fs-12" href="#">Oldest</a></li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li><a class="dropdown-item fs-12" href="#">Ascending</a></li>
+                            <li><a class="dropdown-item fs-12" href="#">Descending</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- 5. Botón circular de opciones ⋮ -->
+                    <div class="dropdown">
+                        <a href="javascript:void(0);" class="avatar-text avatar-md" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                            <i data-feather="more-vertical" style="width: 16px; height: 16px;"></i>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-gray-200">
+                            <li><a class="dropdown-item fs-12" href="javascript:window.location.reload();"><i data-feather="rotate-cw" class="me-2" style="width: 14px;"></i> Actualizar</a></li>
+                            <li><a class="dropdown-item fs-12" href="javascript:window.print();"><i data-feather="printer" class="me-2" style="width: 14px;"></i> Imprimir reporte</a></li>
+                        </ul>
                     </div>
                 </div>
             </div>
-        </header>
+        </div>
 
-        <!-- Contenedor de Toasts Reactivos para Notificaciones Globales SSE -->
-        <div id="toastNotificationsContainer" class="fixed top-24 right-5 z-[100] flex flex-col gap-3 max-w-sm w-full pointer-events-none" aria-live="polite"></div>
-
-        {% if messages %}
-        <div id="message-container" class="fixed top-20 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none">
-            {% for message in messages %}
-            <div class="message-toast pointer-events-auto transform transition-all duration-500 ease-in-out flex items-center p-4 text-sm rounded-lg shadow-xl border-l-4 bg-white
-                {% if message.tags == 'success' %}border-green-500 text-green-800
-                {% elif message.tags == 'error' %}border-red-500 text-red-800
-                {% else %}border-blue-500 text-blue-800{% endif %}"
-                role="alert">
-                <div class="mr-3 text-lg">
-                    {% if message.tags == 'success' %}<i class="fa-solid fa-circle-check text-green-500"></i>
-                    {% elif message.tags == 'error' %}<i class="fa-solid fa-circle-exclamation text-red-500"></i>
-                    {% else %}<i class="fa-solid fa-circle-info text-blue-500"></i>{% endif %}
+        <!-- CONTENIDO DE LA PÁGINA -->
+        <div class="nxl-content p-4 p-md-5">
+            <div class="main-content">
+                {% if messages %}
+                <div class="mb-4">
+                    {% for message in messages %}
+                    <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% else %}alert-primary{% endif %} alert-dismissible fade show fs-13 d-flex align-items-center gap-2" role="alert">
+                        <i data-feather="info" style="width: 16px; height: 16px;"></i>
+                        <span>{{ message }}</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
                 </div>
-                <div class="font-medium flex-1">{{ message }}</div>
-                <button type="button" class="ml-3 text-slate-400 hover:text-slate-900" onclick="this.parentElement.remove()">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            {% endfor %}
-        </div>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                document.querySelectorAll('.message-toast').forEach(msg => {
-                    setTimeout(() => {
-                        msg.classList.add('opacity-0', 'translate-x-full');
-                        setTimeout(() => msg.remove(), 500);
-                    }, 4500);
-                });
-            });
-        </script>
-        {% endif %}
+                {% endif %}
 
-        <div id="auroraVeloPosicion" class="absolute inset-x-0 top-20 bottom-0 z-10 flex-col items-center justify-center gap-3 bg-[#F8FAFC]" role="status" aria-live="polite">
-            <div class="relative w-10 h-10">
-                <div class="absolute inset-0 rounded-full border-[3px] border-slate-200"></div>
-                <div class="absolute inset-0 rounded-full border-[3px] border-[#FF5500] border-t-transparent animate-spin"></div>
+                {% block content %}{% endblock %}
             </div>
-            <p class="text-xs font-semibold uppercase tracking-widest text-slate-400">Cargando vista</p>
         </div>
-
-        <section id="appMainScrollRegion" class="flex-1 overflow-y-auto p-4 md:p-8">
-            {% block content %}{% endblock %}
-        </section>
     </main>
-</div>
 
-<script>
-    // Gestión Universal y Robusta de Tokens CSRF
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
-    }
-
-    function getCsrfToken() {
-        return getCookie('csrftoken') || (document.querySelector('[name=csrfmiddlewaretoken]')?.value) || '{{ csrf_token }}';
-    }
-
-    // Auto-recarga si la página es restaurada desde BFCache (evita tokens caducados tras navegar hacia atrás)
-    window.addEventListener('pageshow', function(e) {
-        if (e.persisted) {
-            window.location.reload();
-        }
-    });
-
-    // Interceptor universal de envío de formularios para sincronizar CSRF con la cookie en tiempo real
-    document.addEventListener('submit', function(e) {
-        const form = e.target;
-        if (form && form.method && form.method.toUpperCase() === 'POST') {
-            const liveToken = getCsrfToken();
-            if (liveToken) {
-                let input = form.querySelector('input[name="csrfmiddlewaretoken"]');
-                if (input) {
-                    input.value = liveToken;
-                } else {
-                    input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = 'csrfmiddlewaretoken';
-                    input.value = liveToken;
-                    form.appendChild(input);
-                }
-            }
-        }
-    }, true);
-
-    // Loader global
-    function mostrarLoader(msg = 'Procesando...') {
-        document.getElementById('loaderMensaje').innerText = msg;
-        document.getElementById('globalLoader').classList.remove('hidden');
-    }
-    
-    function ocultarLoader() {
-        document.getElementById('globalLoader').classList.add('hidden');
-    }
-
-    // Menú desplegable lateral
-    function toggleMenu(id) {
-        const menu = document.getElementById(id);
-        const icon = document.getElementById('icon' + id.replace('menu', ''));
-        if (menu) menu.classList.toggle('hidden');
-        if (icon) icon.classList.toggle('rotate-180');
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const scrollRegion = document.getElementById('appMainScrollRegion');
-        // La llave se calcula al momento de guardar: los listados reescriben
-        // su URL con los filtros (history.replaceState) y al volver con
-        // "Atrás" se llega a esa URL, no a la original.
-        const scrollStorageKey = () => `aurora-scroll:${window.location.pathname}${window.location.search}`;
-        const raiz = document.documentElement;
-
-        const saveScrollPosition = () => {
-            if (raiz.classList.contains('aurora-restaurando')) {
-                return;
-            }
-            const currentPosition = scrollRegion
-                ? scrollRegion.scrollTop
-                : (window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0);
-            try {
-                sessionStorage.setItem(scrollStorageKey(), String(Math.max(0, Math.round(currentPosition))));
-            } catch (e) {}
-        };
-
-        const finalizarRestauracion = () => {
-            raiz.classList.remove('aurora-restaurando');
-        };
-
-        // Se ubica la vista de golpe (sin animación) mientras la pantalla de
-        // carga la cubre; se espera a que cada módulo termine de desplegar
-        // sus secciones (sus DOMContentLoaded corren antes que este) y se
-        // vuelve a fijar en el cuadro siguiente por si el alto cambió.
-        const restoreScrollPosition = () => {
-            if (!raiz.classList.contains('aurora-restaurando')) {
-                return;
-            }
-            let savedPosition = NaN;
-            try {
-                savedPosition = Number.parseInt(sessionStorage.getItem(scrollStorageKey()) || '', 10);
-            } catch (e) {}
-            if (!Number.isFinite(savedPosition) || savedPosition <= 0) {
-                finalizarRestauracion();
-                return;
-            }
-            const aplicar = () => {
-                if (scrollRegion) {
-                    scrollRegion.style.scrollBehavior = 'auto';
-                    scrollRegion.scrollTop = savedPosition;
-                    scrollRegion.style.scrollBehavior = '';
-                } else {
-                    window.scrollTo({ top: savedPosition, behavior: 'auto' });
-                }
-            };
-            const seguridad = window.setTimeout(finalizarRestauracion, 2500);
-            requestAnimationFrame(() => {
-                aplicar();
-                requestAnimationFrame(() => {
-                    aplicar();
-                    window.clearTimeout(seguridad);
-                    finalizarRestauracion();
-                });
-            });
-        };
-
-        let pendingScrollSaveFrame = null;
-        const scheduleSaveScrollPosition = () => {
-            if (pendingScrollSaveFrame !== null) {
-                return;
-            }
-            pendingScrollSaveFrame = window.requestAnimationFrame(() => {
-                pendingScrollSaveFrame = null;
-                saveScrollPosition();
-            });
-        };
-
-        restoreScrollPosition();
-
-        (scrollRegion || window).addEventListener('scroll', scheduleSaveScrollPosition, { passive: true });
-        window.addEventListener('beforeunload', saveScrollPosition);
-        window.addEventListener('pagehide', saveScrollPosition);
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') {
-                saveScrollPosition();
-            }
-        });
-        document.querySelectorAll('form').forEach((form) => {
-            form.addEventListener('submit', saveScrollPosition);
-        });
-
-        {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'intranet_home' or request.resolver_match.url_name == 'intranet_news' or request.resolver_match.url_name == 'intranet_minutes' or request.resolver_match.url_name == 'intranet_organization' or request.resolver_match.url_name == 'intranet_benefits' or request.resolver_match.url_name == 'intranet_culture' or request.resolver_match.url_name == 'intranet_resources' %}
-        const iconIntranet = document.getElementById('iconIntranet');
-        if (iconIntranet) iconIntranet.classList.add('rotate-180');
-        {% endif %}
-
-        {% if request.resolver_match.url_name == 'gdo_hub' or 'dotacion' in request.path or 'asistencia' in request.path or 'accesos' in request.path or 'transporte' in request.path or 'reclutamiento' in request.path or 'intranet/gestion' in request.path or 'gdo/proyectos' in request.path or 'comunicaciones' in request.path %}
-        const iconGdo = document.getElementById('iconGdo');
-        if (iconGdo) iconGdo.classList.add('rotate-180');
-        {% endif %}
-
-        {% if request.resolver_match.url_name == 'collaborative_tools_hub' or request.resolver_match.url_name == 'evaluation_form_list' or request.resolver_match.url_name == 'evaluation_form_builder' or request.resolver_match.url_name == 'evaluation_form_preview' %}
-        const iconCollaborative = document.getElementById('iconCollaborative');
-        if (iconCollaborative) iconCollaborative.classList.add('rotate-180');
-        {% endif %}
-
-        {% if 'dotacion' in request.path %}
-        const iconDotacion = document.getElementById('iconDotacion');
-        if (iconDotacion) iconDotacion.classList.add('rotate-180');
-        {% endif %}
-
-        {% if 'asistencia' in request.path %}
-        const iconAsistencia = document.getElementById('iconAsistencia');
-        if (iconAsistencia) iconAsistencia.classList.add('rotate-180');
-        {% endif %}
-
-        {% if 'casino' in request.path %}
-        const iconCasino = document.getElementById('iconCasino');
-        if (iconCasino) iconCasino.classList.add('rotate-180');
-        {% endif %}
-
-
-        {% if 'configuracion' in request.path %}
-        const iconConfiguracion = document.getElementById('iconConfiguracion');
-        if (iconConfiguracion) iconConfiguracion.classList.add('rotate-180');
-        {% endif %}
-
-        // Loader en envíos de archivos tradicionales (ignora formularios AJAX o con data-no-loader)
-        document.querySelectorAll('form[enctype="multipart/form-data"]').forEach(form => {
-            form.addEventListener('submit', function (e) {
-                if (e.defaultPrevented || form.dataset.ajax === 'true' || form.hasAttribute('data-no-loader')) {
-                    return;
-                }
-                mostrarLoader('Procesando archivo...');
-            });
-        });
-
-
-        // Lógica del menú Hamburguesa
-        const btnMenu = document.getElementById('btnMenuToggle');
-        const sidebar = document.getElementById('sidebarMenu');
-        const icon = btnMenu ? btnMenu.querySelector('i') : null;
-        const overlay = document.getElementById('sidebarOverlay');
-        const desktopSidebarToggle = document.getElementById('desktopSidebarToggle');
-        const desktopSidebarStorageKey = 'aurora-desktop-sidebar-collapsed';
-
-        function toggleSidebar() {
-            if (sidebar) sidebar.classList.toggle('-translate-x-full');
-            if (overlay) overlay.classList.toggle('hidden');
-            
-            if(sidebar && icon) {
-                if(sidebar.classList.contains('-translate-x-full')) {
-                    icon.classList.remove('fa-xmark');
-                    icon.classList.add('fa-bars');
-                } else {
-                    icon.classList.remove('fa-bars');
-                    icon.classList.add('fa-xmark');
-                }
-            }
-        }
-
-        function applyDesktopSidebarState(isCollapsed) {
-            document.body.classList.toggle('sidebar-collapsed', Boolean(isCollapsed));
-            if (desktopSidebarToggle) {
-                desktopSidebarToggle.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
-                desktopSidebarToggle.setAttribute(
-                    'aria-label',
-                    isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'
-                );
-            }
-        }
-
-        try {
-            const storedSidebarState = window.localStorage.getItem(desktopSidebarStorageKey);
-            if (storedSidebarState === 'true' && window.innerWidth >= 768) {
-                applyDesktopSidebarState(true);
-            }
-        } catch (_error) {
-            // Ignorar problemas de storage y usar layout expandido.
-        }
-
-        desktopSidebarToggle?.addEventListener('click', () => {
-            const nextCollapsedState = !document.body.classList.contains('sidebar-collapsed');
-            applyDesktopSidebarState(nextCollapsedState);
-            try {
-                window.localStorage.setItem(desktopSidebarStorageKey, nextCollapsedState ? 'true' : 'false');
-            } catch (_error) {
-                // Ignorar problemas de storage sin romper la UI.
-            }
-        });
-
-        const floatingSidebarTab = document.getElementById('floatingSidebarTab');
-        floatingSidebarTab?.addEventListener('click', () => {
-            applyDesktopSidebarState(false);
-            try {
-                window.localStorage.setItem(desktopSidebarStorageKey, 'false');
-            } catch (_error) {}
-        });
-
-        if (btnMenu) btnMenu.addEventListener('click', toggleSidebar);
-        if (overlay) overlay.addEventListener('click', toggleSidebar);
-
-        const userMenuRoot = document.querySelector('[data-user-menu]');
-        const userMenuTrigger = userMenuRoot?.querySelector('[data-user-menu-trigger]');
-        const userMenuPanel = userMenuRoot?.querySelector('[data-user-menu-panel]');
-
-        if (userMenuRoot && userMenuTrigger && userMenuPanel) {
-            const closeUserMenu = () => {
-                userMenuPanel.classList.add('hidden');
-                userMenuTrigger.setAttribute('aria-expanded', 'false');
-            };
-            const openUserMenu = () => {
-                userMenuPanel.classList.remove('hidden');
-                userMenuTrigger.setAttribute('aria-expanded', 'true');
-            };
-
-            userMenuTrigger.addEventListener('click', (event) => {
-                event.preventDefault();
-                if (userMenuPanel.classList.contains('hidden')) {
-                    openUserMenu();
-                } else {
-                    closeUserMenu();
-                }
-            });
-
-            document.addEventListener('click', (event) => {
-                if (!userMenuRoot.contains(event.target)) {
-                    closeUserMenu();
-                }
-            });
-        }
-
-        const pendingModal = document.querySelector('[data-pending-eval-modal]');
-        if (pendingModal) {
-            const closeButtons = pendingModal.querySelectorAll('[data-pending-eval-close]');
-            closeButtons.forEach((button) => {
-                button.addEventListener('click', () => {
-                    pendingModal.remove();
-                });
-            });
-        }
-    });
-</script>
-<script src="{% static 'core/js/date-cl.js' %}?v=20260908_3"></script>
-<script src="{% static 'core/js/rut.js' %}?v=20260908_3"></script>
-<script src="{% static 'core/js/searchable-select.js' %}?v=20261113_1"></script>
-<script src="{% static 'core/js/cuenta-bancaria.js' %}?v=20261108_1"></script>
-{% block extra_scripts %}{% endblock %}
-
-    <!-- Persistencia global de filtros -->
+    <!-- SCRIPTS INTERACTIVOS EXACTOS DURALUX -->
     <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        // 0. Los formularios (crear/editar) no tienen filtros: sus parámetros son
-        // acciones (ej. ?solicitud_seccion=129) y no deben quedar pegados a los
-        // enlaces. Se declaran con <meta name="persistir-filtros" content="no">.
-        const sinPersistencia = document.querySelector('meta[name="persistir-filtros"][content="no"]');
-        if (sinPersistencia) {
-            sessionStorage.removeItem('filters_' + window.location.pathname);
-        }
-        // 1. Guardar o limpiar filtros actuales
-        if (window.location.search && !sinPersistencia) {
-            if (window.location.search.includes('limpiar=1')) {
-                sessionStorage.removeItem('filters_' + window.location.pathname);
-                // Remover ?limpiar=1 de la URL visualmente
-                const url = new URL(window.location);
-                url.searchParams.delete('limpiar');
-                window.history.replaceState({}, '', url.toString());
-            } else {
-                sessionStorage.setItem('filters_' + window.location.pathname, window.location.search);
+        // 1. Inicialización de Feather Icons
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof feather !== 'undefined') {
+                feather.replace();
             }
-        }
 
-        // 2. Interceptar enlaces internos
-        const links = document.querySelectorAll('a');
-        links.forEach(link => {
-            if (link.hasAttribute('data-no-persist')) return;
-            const href = link.getAttribute('href');
-            if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+            // 2. Inicialización de Tooltips Bootstrap 5
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl, { trigger: 'hover' });
+            });
 
-            try {
-                // Verificar que sea un enlace interno de la misma ruta o a otra
-                const linkUrl = new URL(link.href);
-                if (linkUrl.hostname === window.location.hostname) {
-                    // Si el enlace no tiene query params, inyectar los guardados para esa ruta
-                    if (!linkUrl.search) {
-                        const savedFilters = sessionStorage.getItem('filters_' + linkUrl.pathname);
-                        if (savedFilters) {
-                            link.search = savedFilters;
-                        }
-                    }
-                }
-            } catch (e) {
-                // Ignorar enlaces invalidos
+            // 3. Restaurar tema guardado
+            const savedTheme = localStorage.getItem('nimbus-theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('app-skin-dark');
+                document.querySelector('.dark-button')?.style.setProperty('display', 'none');
+                document.querySelector('.light-button')?.style.setProperty('display', 'inline-block');
+            }
+
+            // 4. Restaurar estado mini-menú
+            const savedMini = localStorage.getItem('nimbus-minimenu');
+            if (savedMini === 'true' && window.innerWidth >= 768) {
+                document.documentElement.classList.add('minimenu');
+                document.getElementById('menu-mini-button')?.style.setProperty('display', 'none');
+                document.getElementById('menu-expend-button')?.style.setProperty('display', 'inline-block');
             }
         });
-    });
-    </script>
 
-    <!-- Navegación Universal por Pestañas con Teclado (F1: Izquierda / F2: Derecha) -->
-    <script>
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'F1' || e.key === 'F2') {
-            e.preventDefault(); // Prevenir ayuda nativa del navegador en F1
-            const direccion = e.key === 'F1' ? -1 : 1;
-
-            // 1. Si la vista actual define su propia función navigateTab, la usamos prioritariamente:
-            if (typeof window.navigateTab === 'function') {
-                window.navigateTab(direccion);
-                return;
-            }
-
-            // 2. Búsqueda automática en contenedores de tabs del DOM:
-            const contenedores = document.querySelectorAll('[role="tablist"], #tabContainer, .tab-container, [data-tabs]');
-            let contenedorActivo = null;
-            for (const c of contenedores) {
-                if (c.offsetParent !== null) {
-                    contenedorActivo = c;
-                    break;
+        // 2. Alternar pantalla completa
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+                document.querySelector('.full-screen-switcher .maximize')?.style.setProperty('display', 'none');
+                document.querySelector('.full-screen-switcher .minimize')?.style.setProperty('display', 'inline-block');
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    document.querySelector('.full-screen-switcher .maximize')?.style.setProperty('display', 'inline-block');
+                    document.querySelector('.full-screen-switcher .minimize')?.style.setProperty('display', 'none');
                 }
             }
+        }
 
-            let botones = [];
-            if (contenedorActivo) {
-                botones = Array.from(contenedorActivo.querySelectorAll('button, a[role="tab"], .tab-btn')).filter(b => b.offsetParent !== null && !b.disabled);
+        // 3. Alternar tema Oscuro / Claro
+        function toggleDarkTheme() {
+            const isDark = document.documentElement.classList.toggle('app-skin-dark');
+            localStorage.setItem('nimbus-theme', isDark ? 'dark' : 'light');
+            const darkBtn = document.querySelector('.dark-button');
+            const lightBtn = document.querySelector('.light-button');
+            if (isDark) {
+                if (darkBtn) darkBtn.style.display = 'none';
+                if (lightBtn) lightBtn.style.display = 'inline-block';
             } else {
-                botones = Array.from(document.querySelectorAll('.tab-btn')).filter(b => b.offsetParent !== null && !b.disabled);
+                if (darkBtn) darkBtn.style.display = 'inline-block';
+                if (lightBtn) lightBtn.style.display = 'none';
             }
+        }
 
-            if (botones.length > 1) {
-                const indiceActivo = botones.findIndex(b =>
-                    b.classList.contains('active') ||
-                    b.getAttribute('aria-selected') === 'true' ||
-                    b.classList.contains('border-indigo-600') ||
-                    b.classList.contains('border-sky-600') ||
-                    b.classList.contains('border-blue-600') ||
-                    b.classList.contains('text-indigo-600') ||
-                    b.classList.contains('text-sky-600') ||
-                    b.classList.contains('text-blue-600')
-                );
+        // 4. Alternar mini-menú (sidebar colapsado)
+        function toggleMiniMenu() {
+            const isMini = document.documentElement.classList.toggle('minimenu');
+            localStorage.setItem('nimbus-minimenu', isMini ? 'true' : 'false');
+            const miniBtn = document.getElementById('menu-mini-button');
+            const expendBtn = document.getElementById('menu-expend-button');
+            if (isMini) {
+                if (miniBtn) miniBtn.style.display = 'none';
+                if (expendBtn) expendBtn.style.display = 'inline-block';
+            } else {
+                if (miniBtn) miniBtn.style.display = 'inline-block';
+                if (expendBtn) expendBtn.style.display = 'none';
+            }
+        }
 
-                if (indiceActivo !== -1) {
-                    const nuevoIndice = indiceActivo + direccion;
-                    if (nuevoIndice >= 0 && nuevoIndice < botones.length) {
-                        botones[nuevoIndice].click();
-                        botones[nuevoIndice].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-                        // Posicionar automáticamente el cursor en el primer input interactivo de la nueva pestaña
-                        setTimeout(() => {
-                            const panelActivo = document.querySelector('.tab-panel:not(.hidden), [role="tabpanel"]:not(.hidden), .tab-pane.active:not(.hidden)');
-                            if (panelActivo) {
-                                const input = panelActivo.querySelector(
-                                    'input:not([type="hidden"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])'
-                                );
-                                if (input && !input.closest('fieldset[disabled]')) {
-                                    input.focus();
-                                    if (typeof input.select === 'function' && input.type !== 'date') {
-                                        input.select();
-                                    }
-                                }
-                            }
-                        }, 70);
+        // 5. Alternar navegación móvil
+        function toggleMobileNavigation() {
+            const nav = document.querySelector('.nxl-navigation');
+            const overlay = document.getElementById('nxlMenuOverlay');
+            if (!nav) return;
+            const isActive = nav.classList.toggle('mob-navigation-active');
+            if (overlay) {
+                overlay.classList.toggle('d-none', !isActive);
+            }
+        }
+
+        // 6. Alternar submenús del sidebar
+        function toggleSubmenu(el) {
+            const parent = el.closest('.nxl-hasmenu');
+            if (!parent) return;
+            parent.classList.toggle('nxl-trigger');
+        }
+
+        // 7. Funciones CSRF universales
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
                     }
                 }
             }
+            return cookieValue;
         }
-    });
+        function getCsrfToken() {
+            return getCookie('csrftoken') || document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        }
     </script>
 
-    <script src="{% static 'core/rut.js' %}"></script>
-    {% if request.user.is_authenticated %}
-    <script>
-        window.AURORA_NOTIFICACIONES_CONFIG = {
-            resumenUrl: "{% url 'notificaciones_resumen_api' %}",
-            leerUrlBase: "/notificaciones/api/",
-            leerTodasUrl: "{% url 'notificaciones_leer_todas_api' %}",
-            csrfToken: "{{ csrf_token }}"
-        };
-    </script>
-    <script src="{% static 'core/js/notificaciones.js' %}"></script>
-    {% include 'comunicaciones/_softphone_puente.html' %}
-    {% endif %}
-    {% include 'tematicas/decoracion_scripts.html' %}
+    {% block extra_scripts %}{% endblock %}
 </body>
 </html>

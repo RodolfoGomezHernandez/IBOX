@@ -91,7 +91,7 @@ def generate_pdf_report(submission):
     base_dir = pathlib.Path(settings.BASE_DIR)
     if base_dir.name == 'aurora_project':
         base_dir = base_dir.parent
-    logo_path = os.path.join(base_dir, 'core', 'static', 'core', 'img', 'logo_aurora_oficial.png')
+    logo_path = os.path.join(base_dir, 'core', 'static', 'core', 'img', 'nimbus_logo_full.svg')
     title_p = Paragraph("Resultados de Evaluación", title_style)
     
     if os.path.exists(logo_path):

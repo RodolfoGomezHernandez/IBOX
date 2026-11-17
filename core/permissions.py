@@ -1,5 +1,5 @@
 """
-Módulo de Gestión Centralizada de Permisos Granulares (People Analytics / Aurora HR).
+Módulo de Gestión Centralizada de Permisos Granulares (Nimbus ERP).
 
 Define el catálogo universal de permisos divididos específicamente entre:
 - VER (Visibilidad de módulos, submódulos y secciones sensibles)

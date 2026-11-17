@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% load static %}
 
-{% block title %}Configuración Organizacional | Aurora HR{% endblock %}
+{% block title %}Configuración Organizacional | Nimbus ERP{% endblock %}
 {% block header_title %}Configuración Organizacional{% endblock %}
 
 {% block content %}
@@ -12,79 +12,90 @@
             <h2 class="text-2xl font-bold text-slate-800">Catálogo Maestro Organizacional</h2>
             <p class="text-sm text-slate-500 mt-1">Base única de verdad para Dotación, Asistencia (Turnos) y Reclutamiento.</p>
         </div>
-        <div class="flex flex-wrap gap-2 sm:gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <!-- Botón Plantilla Excel -->
             <a
                 href="{% url 'dotacion_configuracion_plantilla' %}"
-                class="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100"
+                class="btn btn-light-brand d-inline-flex align-items-center gap-2"
                 title="Descargar plantilla Excel con 12 pestañas preconfiguradas para importación"
             >
-                <i class="fa-solid fa-file-excel text-xs"></i> Plantilla Excel
+                <i data-feather="file-text" style="width: 14px; height: 14px;"></i>
+                <span>Plantilla Excel</span>
             </a>
-            <!-- Botón Exportar Catálogo a Excel Oficial -->
-            <div class="relative inline-block text-left" id="dropdownExportarContainer">
-                <div class="inline-flex rounded-xl shadow-sm">
-                    <a
-                        href="{% url 'dotacion_configuracion_exportar' %}"
-                        class="inline-flex items-center justify-center gap-2 rounded-l-xl bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-sm font-semibold transition shadow-sm"
-                        title="Exportar todo el catálogo organizacional en formato oficial Excel (.xlsx)"
-                    >
-                        <i class="fa-solid fa-file-arrow-down text-xs"></i> Exportar Excel
-                    </a>
-                    <button
-                        type="button"
-                        onclick="toggleDropdownExportar(event)"
-                        class="inline-flex items-center justify-center rounded-r-xl bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-2 text-sm font-semibold border-l border-emerald-600 transition shadow-sm"
-                        title="Opciones de exportación"
-                    >
-                        <i class="fa-solid fa-chevron-down text-xs"></i>
-                    </button>
-                </div>
-                <!-- Menú Desplegable de Exportación -->
-                <div id="menuDropdownExportar" class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-white shadow-2xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95">
-                    <a href="{% url 'dotacion_configuracion_exportar' %}" class="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition">
-                        <div class="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-table-cells text-sm"></i>
+
+            <!-- Botón Split Dropdown Exportar Catálogo a Excel Oficial -->
+            <div class="btn-group" id="dropdownExportarContainer">
+                <a
+                    href="{% url 'dotacion_configuracion_exportar' %}"
+                    class="btn btn-light-brand d-inline-flex align-items-center gap-2"
+                    title="Exportar todo el catálogo organizacional en formato oficial Excel (.xlsx)"
+                >
+                    <i data-feather="download" style="width: 14px; height: 14px;"></i>
+                    <span>Exportar Excel</span>
+                </a>
+                <button
+                    type="button"
+                    class="btn btn-light-brand dropdown-toggle dropdown-toggle-split"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    title="Opciones de exportación"
+                >
+                    <span class="visually-hidden">Opciones</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end shadow-lg border-gray-200 p-2" style="width: 290px;">
+                    <a href="{% url 'dotacion_configuracion_exportar' %}" class="dropdown-item d-flex align-items-center gap-2.5 py-2 fs-12 fw-semibold rounded">
+                        <div class="avatar-text avatar-sm text-primary bg-soft-primary">
+                            <i data-feather="grid" style="width: 14px; height: 14px;"></i>
                         </div>
                         <div>
-                            <p class="font-bold text-slate-900">Exportar Todo el Catálogo</p>
-                            <p class="text-[11px] text-slate-400 font-normal">12 pestañas maestras con formato oficial</p>
+                            <div class="fw-bold text-dark">Exportar Todo el Catálogo</div>
+                            <div class="fs-10 text-muted">12 pestañas maestras oficiales</div>
                         </div>
                     </a>
-                    <a href="{% url 'dotacion_configuracion_exportar' %}?tab={{ tab }}&solo_tab=1{% if query %}&q={{ query }}{% endif %}" class="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition border-t border-slate-100">
-                        <div class="h-8 w-8 rounded-lg bg-slate-100 text-[#001E3D] flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-filter text-sm"></i>
+                    <div class="dropdown-divider my-1"></div>
+                    <a href="{% url 'dotacion_configuracion_exportar' %}?tab={{ tab }}&solo_tab=1{% if query %}&q={{ query }}{% endif %}" class="dropdown-item d-flex align-items-center gap-2.5 py-2 fs-12 fw-semibold rounded">
+                        <div class="avatar-text avatar-sm text-primary bg-soft-primary">
+                            <i data-feather="filter" style="width: 14px; height: 14px;"></i>
                         </div>
                         <div>
-                            <p class="font-bold text-slate-900">Exportar Pestaña Actual ({{ tab|capfirst }})</p>
-                            <p class="text-[11px] text-slate-400 font-normal">Solo registros{% if query %} filtrados por "{{ query }}"{% else %} de {{ tab }}{% endif %}</p>
+                            <div class="fw-bold text-dark">Exportar Pestaña Actual ({{ tab|capfirst }})</div>
+                            <div class="fs-10 text-muted">Solo registros{% if query %} filtrados{% else %} de {{ tab }}{% endif %}</div>
                         </div>
                     </a>
                 </div>
             </div>
-            <form method="post" action="{% url 'dotacion_sincronizar_accesos_intranet' %}" class="inline">
+
+            <!-- Botón Sync Intranet -->
+            <form method="post" action="{% url 'dotacion_sincronizar_accesos_intranet' %}" class="d-inline m-0 p-0">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <button
                     type="submit"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100"
+                    class="btn btn-light-brand d-inline-flex align-items-center gap-2"
                     title="Sincronizar accesos de dotación con la intranet"
                 >
-                    <i class="fa-solid fa-rotate text-xs"></i> Sync Intranet
+                    <i data-feather="refresh-cw" style="width: 14px; height: 14px;"></i>
+                    <span>Sync Intranet</span>
                 </button>
             </form>
+
+            <!-- Botón Carga Masiva -->
             <button
                 type="button"
                 onclick="abrirModalCargaMasiva('{{ tab }}')"
-                class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                class="btn btn-light-brand d-inline-flex align-items-center gap-2"
             >
-                <i class="fa-solid fa-cloud-arrow-up text-xs text-[#FF5500]"></i> Carga Masiva
+                <i data-feather="upload-cloud" style="width: 14px; height: 14px;"></i>
+                <span>Carga Masiva</span>
             </button>
+
+            <!-- Botón Primario Nuevo Registro -->
             <button
                 type="button"
                 onclick="abrirModalNuevo('{{ tab }}')"
-                class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#001E3D] hover:bg-[#002e5d] px-4 py-2 text-sm font-bold text-white shadow-sm transition"
+                class="btn btn-primary d-inline-flex align-items-center gap-2"
             >
-                <i class="fa-solid fa-plus text-xs text-[#FF5500]"></i> 
+                <i data-feather="plus" style="width: 15px; height: 15px;"></i> 
                 <span id="btnNuevoTexto">
                     {% if tab == 'gerencias' %}Nueva Gerencia / Área
                     {% elif tab == 'secciones' %}Nueva Sección
@@ -153,16 +164,16 @@
 
     {% if tab == 'cargos' %}
     <!-- Subnavegación Contextual: Cargos Estándar / Perfiles de Cargo -->
-    <div class="flex items-center gap-2 border-b border-slate-200 pb-3">
-        <a href="?tab=cargos" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl bg-indigo-600 text-white shadow-sm transition">
-            <i class="fa-solid fa-id-badge text-xs"></i>
+    <div class="d-flex align-items-center gap-2 border-bottom border-gray-200 pb-3">
+        <a href="?tab=cargos" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-2">
+            <i data-feather="user-check" style="width: 14px; height: 14px;"></i>
             <span>Cargos Estándar</span>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-white/20 text-white font-mono font-bold">{{ total_cargos }}</span>
+            <span class="badge bg-white text-primary fw-bold ms-1">{{ total_cargos }}</span>
         </a>
-        <a href="{% url 'dotacion_perfiles' %}" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:text-indigo-600 transition shadow-sm">
-            <i class="fa-solid fa-briefcase text-xs text-slate-400"></i>
+        <a href="{% url 'dotacion_perfiles' %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2">
+            <i data-feather="file-text" style="width: 14px; height: 14px;"></i>
             <span>Perfiles de Cargo</span>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-bold">{{ total_perfiles }}</span>
+            <span class="badge bg-light text-dark fw-bold ms-1">{{ total_perfiles }}</span>
         </a>
     </div>
     {% endif %}
@@ -767,9 +778,9 @@
             <p class="text-xs text-slate-500 max-w-md mx-auto mb-6 leading-relaxed">
                 El catálogo de Faenas ha sido transferido al módulo de Temporadas para reflejar la relación de dependencia directa: <strong>cada temporada define sus propias faenas</strong>.
             </p>
-            <a href="{% url 'configuracion_temporadas' %}?tab=faenas" class="inline-flex items-center gap-2 px-6 py-3 bg-[#FF5500] hover:bg-[#e04b00] text-white text-xs font-bold rounded-xl shadow-lg shadow-orange-500/20 transition">
+            <a href="{% url 'configuracion_temporadas' %}?tab=faenas" class="btn btn-primary d-inline-flex align-items-center gap-2">
                 <span>Ir a Gestión de Faenas por Temporada</span>
-                <i class="fa-solid fa-arrow-right"></i>
+                <i data-feather="arrow-right" style="width: 14px; height: 14px;"></i>
             </a>
         </div>
         {% endif %}
@@ -806,8 +817,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Cargo</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Cargo</button>
             </div>
         </form>
 
@@ -835,8 +846,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Gerencia</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Gerencia</button>
             </div>
         </form>
 
@@ -862,8 +873,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Sección</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Sección</button>
             </div>
         </form>
 
@@ -901,8 +912,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Turno</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Turno</button>
             </div>
         </form>
 
@@ -940,8 +951,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Centro</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Centro</button>
             </div>
         </form>
 
@@ -963,8 +974,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Contrato</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Contrato</button>
             </div>
         </form>
 
@@ -992,8 +1003,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Región</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Región</button>
             </div>
         </form>
 
@@ -1015,8 +1026,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Ciudad</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Ciudad</button>
             </div>
         </form>
 
@@ -1042,8 +1053,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Comuna</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Comuna</button>
             </div>
         </form>
 
@@ -1069,8 +1080,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Sector</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Sector</button>
             </div>
         </form>
 
@@ -1094,8 +1105,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Talla</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Talla</button>
             </div>
         </form>
 
@@ -1131,8 +1142,8 @@
                 <label class="text-sm font-medium text-slate-700">Activo</label>
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Guardar Faena</button>
+                <button type="button" onclick="cerrarModal()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Faena</button>
             </div>
         </form>
     </div>
@@ -1196,8 +1207,8 @@
             </div>
 
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModalCargaMasiva()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-2">
+                <button type="button" onclick="cerrarModalCargaMasiva()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
                     <i class="fa-solid fa-upload text-xs"></i> Procesar Archivo Excel
                 </button>
             </div>
@@ -1244,8 +1255,8 @@
             </div>
 
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModalCargaMasiva()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 inline-flex items-center gap-2">
+                <button type="button" onclick="cerrarModalCargaMasiva()" class="btn btn-light-brand">Cancelar</button>
+                <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
                     <i class="fa-solid fa-check text-xs"></i> Procesar Texto Pegado
                 </button>
             </div>
@@ -1763,30 +1774,30 @@
 
     <div class="flex flex-wrap items-center gap-2">
         <!-- Editar (Visible cuando 1 elemento seleccionado) -->
-        <button type="button" id="btnEditarConfig" onclick="ejecutarEdicionSeleccionado()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow transition">
-            <i class="fa-solid fa-pen"></i> Editar
+        <button type="button" id="btnEditarConfig" onclick="ejecutarEdicionSeleccionado()" class="hidden btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5">
+            <i data-feather="edit-2" style="width: 14px; height: 14px;"></i> <span>Editar</span>
         </button>
 
         <!-- Asignar jerarquía superior (solo cargos y secciones) -->
         {% if tab == 'cargos' or tab == 'secciones' %}
-        <button type="button" id="btnAsignarPadreConfig" onclick="abrirModalAsignarPadre()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs shadow transition">
-            {% if tab == 'cargos' %}Asignar Sección{% else %}Asignar Gerencia{% endif %}
+        <button type="button" id="btnAsignarPadreConfig" onclick="abrirModalAsignarPadre()" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5">
+            <span>{% if tab == 'cargos' %}Asignar Sección{% else %}Asignar Gerencia{% endif %}</span>
         </button>
         {% endif %}
 
         <!-- Toggle Activo / Inactivo -->
-        <button type="button" id="btnToggleConfig" onclick="ejecutarToggleSeleccionado()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow transition">
-            <i class="fa-solid fa-power-off"></i> Cambiar Estado
+        <button type="button" id="btnToggleConfig" onclick="ejecutarToggleSeleccionado()" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5">
+            <i data-feather="power" style="width: 14px; height: 14px;"></i> <span>Cambiar Estado</span>
         </button>
 
         <!-- Eliminar -->
-        <button type="button" id="btnEliminarConfig" onclick="ejecutarEliminarSeleccionado()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow transition">
-            <i class="fa-solid fa-trash"></i> Eliminar
+        <button type="button" id="btnEliminarConfig" onclick="ejecutarEliminarSeleccionado()" class="btn btn-sm btn-danger d-inline-flex align-items-center gap-1.5">
+            <i data-feather="trash-2" style="width: 14px; height: 14px;"></i> <span>Eliminar</span>
         </button>
 
         <!-- Limpiar -->
-        <button type="button" onclick="limpiarSeleccionConfig()" class="ml-1 text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition" title="Limpiar selección">
-            <i class="fa-solid fa-xmark"></i>
+        <button type="button" onclick="limpiarSeleccionConfig()" class="btn btn-sm btn-icon btn-light-brand text-muted" title="Limpiar selección">
+            <i data-feather="x" style="width: 14px; height: 14px;"></i>
         </button>
     </div>
 </div>
@@ -1821,10 +1832,10 @@
         <p id="errorAsignarPadre" class="hidden text-xs text-rose-600 font-semibold mt-2"></p>
 
         <div class="flex items-center justify-end gap-3 mt-6">
-            <button type="button" onclick="cerrarModalAsignarPadre()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs transition">
+            <button type="button" onclick="cerrarModalAsignarPadre()" class="btn btn-light-brand">
                 Cancelar
             </button>
-            <button type="button" onclick="confirmarAsignarPadre()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow transition">
+            <button type="button" onclick="confirmarAsignarPadre()" class="btn btn-primary">
                 Asignar
             </button>
         </div>

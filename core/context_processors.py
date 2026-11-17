@@ -1,5 +1,5 @@
 """
-Context Processors globales para Aurora Australis (People Analytics).
+Context Processors globales para Nimbus ERP.
 Inyecta el contexto de Temporada activa y listado de temporadas para el ERP.
 """
 from typing import Dict, Any

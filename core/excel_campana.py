@@ -73,7 +73,7 @@ def _agregar_logo(hoja):
     ruta_base = settings.BASE_DIR
     if os.path.basename(str(ruta_base)) == 'aurora_project':
         ruta_base = os.path.dirname(str(ruta_base))
-    ruta_logo = os.path.join(str(ruta_base), 'core', 'static', 'core', 'img', 'logo_aurora_oficial.png')
+    ruta_logo = os.path.join(str(ruta_base), 'core', 'static', 'core', 'img', 'nimbus_logo_full.svg')
     if not os.path.exists(ruta_logo):
         return
     try:

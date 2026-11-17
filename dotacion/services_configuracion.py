@@ -68,7 +68,7 @@ def generar_plantilla_configuraciones_excel() -> openpyxl.Workbook:
     # Eliminar hoja por defecto al final
     hoja_inicial = wb.active
 
-    color_primario = '001E3D'  # Azul corporativo People Analytics (#001E3D)
+    color_primario = '001E3D'  # Azul corporativo Nimbus ERP (#001E3D)
     color_fondo_ejemplo = 'F8FAFC'
     fill_header = PatternFill(start_color=color_primario, end_color=color_primario, fill_type='solid')
     font_header = Font(color='FFFFFF', bold=True, size=11)
@@ -1493,7 +1493,7 @@ def _obtener_datos_catalogo(clave, query=None, align_left=None, align_center=Non
 def generar_exportacion_configuracion_excel(tab=None, query=None, solo_tab=False) -> openpyxl.Workbook:
     """
     Genera un libro Excel (.xlsx) con los datos actuales del catálogo organizacional
-    siguiendo la identidad visual corporativa oficial de People Analytics:
+    siguiendo la identidad visual corporativa oficial de Nimbus ERP:
     - Encabezados Azul Marino Profundo (#001E3D) con texto blanco (#FFFFFF).
     - Filas de datos con franjas cebra (#FFFFFF / #F8FAFC) y bordes sutiles (#E2E8F0).
     - Badges de estado estilizados para ACTIVO (verde suave) e INACTIVO (rojo suave).

@@ -1,160 +1,292 @@
 {% extends 'core/base.html' %}
 {% load static auth_extras %}
 
-{% block title %}Inicio | Nimbus{% endblock %}
-{% block header_title %}Panel Principal{% endblock %}
+{% block title %}Dashboard | Nimbus ERP{% endblock %}
+{% block header_title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
-    <!-- HERO HEADER -->
-    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#001E3D] via-[#002B57] to-[#001428] p-8 md:p-12 text-white shadow-xl border border-white/10">
-        <div class="relative z-10 max-w-3xl">
-            <div class="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#FF5500] backdrop-blur-md border border-[#FF5500]/30 mb-4">
-                <i class="fa-solid fa-cloud"></i>
-                Plataforma Nimbus
-            </div>
-            <h1 class="text-3xl font-extrabold tracking-tight sm:text-5xl text-white">
-                Bienvenido, <span class="text-[#FF5500]">{{ request.user|user_display_name }}</span>
-            </h1>
-            <p class="mt-4 text-base text-slate-300 leading-relaxed sm:text-lg">
-                Centro integral de gestión de <strong class="text-white">Dotación</strong> y <strong class="text-white">Reclutamiento</strong>.
-                Administra colaboradores, procesos de selección, campañas estacionales y maestros organizacionales desde un único entorno.
-            </p>
+<div class="space-y-6">
 
-            <div class="mt-6 flex flex-wrap items-center gap-4 text-sm text-slate-300">
-                <div class="flex items-center gap-2 bg-white/5 rounded-xl px-4 py-2 border border-white/10">
-                    <i class="fa-solid fa-calendar-day text-[#FF5500]"></i>
-                    <span>{{ today_label|default:"Hoy" }}</span>
+    <!-- BARRA SUPERIOR DE CONTEXTO Y FILTRO (ESTILO DURALUX) -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-[#e5e7eb]">
+        <div>
+            <nav class="flex items-center gap-2 text-xs font-medium text-[#64748b] mb-1">
+                <a href="{% url 'dashboard' %}" class="hover:text-[#3454d1] transition">Home</a>
+                <span class="text-[#94a3b8]">/</span>
+                <span class="text-[#283c50] font-semibold">Dashboard</span>
+            </nav>
+            <h1 class="text-xl font-bold text-[#283c50] tracking-tight">Panel Principal de Gestión</h1>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <div class="reportrange-picker">
+                <div class="reportrange-picker-field d-inline-flex align-items-center gap-2">
+                    <i data-feather="calendar" style="width: 14px; height: 14px;" class="text-primary"></i>
+                    <span>{{ today_label|default:"Nov 01, 26 - Nov 30, 26" }}</span>
+                    <i data-feather="chevron-down" style="width: 12px; height: 12px;" class="text-muted ms-1"></i>
                 </div>
-                {% if TEMPORADA_ACTIVA_GLOBAL %}
-                <div class="flex items-center gap-2 bg-white/5 rounded-xl px-4 py-2 border border-white/10">
-                    <i class="fa-solid fa-layer-group text-emerald-400"></i>
-                    <span>Temporada Activa: <strong class="text-white">{{ TEMPORADA_ACTIVA_GLOBAL.nombre }}</strong></span>
+            </div>
+            {% if TEMPORADA_ACTIVA_GLOBAL %}
+            <span class="badge bg-soft-success text-success d-inline-flex align-items-center gap-1.5 px-3 py-2 fs-12 fw-bold">
+                <span class="w-2 h-2 rounded-circle bg-success"></span>
+                {{ TEMPORADA_ACTIVA_GLOBAL.nombre }}
+            </span>
+            {% endif %}
+            <a href="{% url 'dashboard' %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5">
+                <i data-feather="rotate-cw" style="width: 13px; height: 13px;"></i>
+                <span>Actualizar</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 4 TARJETAS MÉTRICAS KPI (DURALUX SHORT-INFO-CARD) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- KPI 1: Colaboradores Activos -->
+        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-5 shadow-sm hover:shadow transition">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-[6px] bg-[#eff0f6] text-[#3454d1] flex items-center justify-center shrink-0">
+                        <i data-feather="users" style="width: 20px; height: 20px;"></i>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-[#283c50] leading-none">Activos</div>
+                        <h3 class="text-[13px] font-semibold text-[#64748b] mt-1 truncate">Dotación Vigente</h3>
+                    </div>
+                </div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#e1fbed] text-[#17c666]">Nómina</span>
+            </div>
+            <div class="pt-3 border-t border-[#f1f5f9]">
+                <div class="flex items-center justify-between text-xs text-[#64748b] mb-1.5">
+                    <span class="font-medium">Cobertura de Plazas</span>
+                    <span class="font-bold text-[#283c50]">98.5%</span>
+                </div>
+                <div class="w-full h-[3px] bg-[#e5e7eb] rounded-full overflow-hidden">
+                    <div class="h-full bg-[#3454d1] rounded-full" style="width: 98.5%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI 2: Solicitudes de Personal -->
+        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-5 shadow-sm hover:shadow transition">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-[6px] bg-[#eff0f6] text-[#17c666] flex items-center justify-center shrink-0">
+                        <i data-feather="clipboard" style="width: 20px; height: 20px;"></i>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-[#283c50] leading-none">Solicitudes</div>
+                        <h3 class="text-[13px] font-semibold text-[#64748b] mt-1 truncate">Requerimientos</h3>
+                    </div>
+                </div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#ebeefa] text-[#3454d1]">En Curso</span>
+            </div>
+            <div class="pt-3 border-t border-[#f1f5f9]">
+                <div class="flex items-center justify-between text-xs text-[#64748b] mb-1.5">
+                    <span class="font-medium">Ritmo de Contratación</span>
+                    <span class="font-bold text-[#17c666]">+18.2%</span>
+                </div>
+                <div class="w-full h-[3px] bg-[#e5e7eb] rounded-full overflow-hidden">
+                    <div class="h-full bg-[#17c666] rounded-full" style="width: 82%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI 3: Candidatos y Postulantes -->
+        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-5 shadow-sm hover:shadow transition">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-[6px] bg-[#eff0f6] text-[#ffa21d] flex items-center justify-center shrink-0">
+                        <i data-feather="user-check" style="width: 20px; height: 20px;"></i>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-[#283c50] leading-none">Postulantes</div>
+                        <h3 class="text-[13px] font-semibold text-[#64748b] mt-1 truncate">Atracción & Funnel</h3>
+                    </div>
+                </div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#ffebd0] text-[#ffa21d]">Selección</span>
+            </div>
+            <div class="pt-3 border-t border-[#f1f5f9]">
+                <div class="flex items-center justify-between text-xs text-[#64748b] mb-1.5">
+                    <span class="font-medium">Evaluados / Citados</span>
+                    <span class="font-bold text-[#283c50]">74%</span>
+                </div>
+                <div class="w-full h-[3px] bg-[#e5e7eb] rounded-full overflow-hidden">
+                    <div class="h-full bg-[#ffa21d] rounded-full" style="width: 74%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI 4: Campaña ERP / Temporada -->
+        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-5 shadow-sm hover:shadow transition">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-[6px] bg-[#eff0f6] text-[#3dc7be] flex items-center justify-center shrink-0">
+                        <i data-feather="layers" style="width: 20px; height: 20px;"></i>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-bold text-[#283c50] leading-none truncate">ERP</div>
+                        <h3 class="text-[13px] font-semibold text-[#64748b] mt-1 truncate">Gestión Operacional</h3>
+                    </div>
+                </div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#dbf5f3] text-[#3dc7be]">Activo</span>
+            </div>
+            <div class="pt-3 border-t border-[#f1f5f9]">
+                <div class="flex items-center justify-between text-xs text-[#64748b] mb-1.5">
+                    <span class="font-medium">Estado del Sistema</span>
+                    <span class="font-bold text-[#3dc7be]">En Línea</span>
+                </div>
+                <div class="w-full h-[3px] bg-[#e5e7eb] rounded-full overflow-hidden">
+                    <div class="h-full bg-[#3dc7be] rounded-full" style="width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TARJETA DESTACADA HERO (ESTILO TOTAL SALES CARD DE DURALUX) -->
+    <div class="overflow-hidden rounded-[6px] border border-[#e5e7eb] bg-white shadow-sm">
+        <div class="bg-[#3454d1] p-6 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-2 rounded-[4px] bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white border border-white/20 mb-3">
+                    <i data-feather="cloud" style="width: 14px; height: 14px;"></i>
+                    <span>Plataforma Nimbus Enterprise</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+                    Bienvenido, {{ request.user|user_display_name }}
+                </h2>
+                <p class="mt-2 text-sm text-blue-100 leading-relaxed">
+                    Centro integral para la administración de <strong>Dotación</strong> y <strong>Reclutamiento</strong>.
+                    Controla asignaciones, procesos de selección, campañas operacionales y estructura organizacional en tiempo real.
+                </p>
+            </div>
+            <div class="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
+                <div class="bg-white/10 border border-white/20 rounded-[6px] p-3 text-center">
+                    <div class="text-[11px] uppercase tracking-wider font-semibold text-blue-200">Temporada de Trabajo</div>
+                    <div class="text-sm font-bold text-white mt-0.5">
+                        {{ TEMPORADA_ACTIVA_GLOBAL.nombre|default:"Vista Histórica Completa" }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6 bg-white border-t border-[#e5e7eb]">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- MÓDULO: DOTACIÓN -->
+                {% if request.user|tiene_permiso:"dotacion.ver" or request.user.is_superuser %}
+                <div class="border border-[#e5e7eb] rounded-[6px] p-5 hover:border-[#3454d1]/40 transition flex flex-col justify-between bg-[#f8fafc]">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">Nómina & Colaboradores</span>
+                            <div class="w-9 h-9 rounded-[6px] bg-[#ebeefa] text-[#3454d1] flex items-center justify-center text-sm font-bold">
+                                <i data-feather="users" style="width: 18px; height: 18px;"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-bold text-[#283c50]">Gestión de Dotación</h3>
+                        <p class="text-xs text-[#64748b] mt-1.5 leading-relaxed">
+                            Maestro central de colaboradores, contratos, cargos, historial de bloqueados y control operacional.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-top border-gray-200 d-flex align-items-center gap-2">
+                        <a href="{% url 'dotacion_index' %}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2">
+                            <i data-feather="book-open" style="width: 14px; height: 14px;"></i>
+                            <span>Abrir Mantenedor</span>
+                        </a>
+                        {% if request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
+                        <a href="{% url 'dotacion_bloqueados' %}" class="btn btn-light-brand btn-sm d-inline-flex align-items-center gap-2">
+                            <i data-feather="user-x" style="width: 14px; height: 14px;" class="text-danger"></i>
+                            <span>Bloqueados</span>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- MÓDULO: RECLUTAMIENTO -->
+                {% if request.user|tiene_permiso:"reclutamiento.ver" or request.user.is_superuser %}
+                <div class="border border-[#e5e7eb] rounded-[6px] p-5 hover:border-[#3454d1]/40 transition flex flex-col justify-between bg-[#f8fafc]">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">Atracción & Selección</span>
+                            <div class="w-9 h-9 rounded-[6px] bg-[#e1fbed] text-[#17c666] flex items-center justify-center text-sm font-bold">
+                                <i data-feather="user-plus" style="width: 18px; height: 18px;"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-bold text-[#283c50]">Reclutamiento & Selección</h3>
+                        <p class="text-xs text-[#64748b] mt-1.5 leading-relaxed">
+                            Solicitudes de vacantes por área, canalización de candidatos, citaciones por WhatsApp y control de contratación.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-top border-gray-200 d-flex align-items-center gap-2">
+                        <a href="{% url 'lista_solicitudes' %}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2">
+                            <i data-feather="clipboard" style="width: 14px; height: 14px;"></i>
+                            <span>Solicitudes</span>
+                        </a>
+                        <a href="{% url 'lista_candidatos' %}" class="btn btn-light-brand btn-sm d-inline-flex align-items-center gap-2">
+                            <i data-feather="users" style="width: 14px; height: 14px;" class="text-primary"></i>
+                            <span>Candidatos</span>
+                        </a>
+                        <a href="{% url 'kpis_temporadas' %}" class="btn btn-light-brand btn-sm d-inline-flex align-items-center gap-2">
+                            <i data-feather="trending-up" style="width: 14px; height: 14px;" class="text-success"></i>
+                            <span>KPIs</span>
+                        </a>
+                    </div>
                 </div>
                 {% endif %}
             </div>
         </div>
-
-        <div class="absolute -right-10 -bottom-10 h-72 w-72 rounded-full bg-[#FF5500]/15 blur-3xl pointer-events-none"></div>
-        <div class="absolute right-32 top-0 h-56 w-56 rounded-full bg-blue-500/10 blur-2xl pointer-events-none"></div>
     </div>
 
-    <!-- TARJETAS DE MÓDULOS PRINCIPALES -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- MÓDULO: DOTACIÓN -->
-        {% if request.user|tiene_permiso:"dotacion.ver" or request.user.is_superuser %}
-        <div class="relative overflow-hidden rounded-2xl bg-white p-7 shadow-sm border border-slate-200 transition-all hover:shadow-md hover:border-[#001E3D]/30 flex flex-col justify-between">
-            <div class="border-l-4 border-[#001E3D] pl-4 mb-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Personal & Nómina</span>
-                    <div class="h-10 w-10 rounded-xl bg-[#001E3D] text-white flex items-center justify-center text-lg shadow-sm">
-                        <i class="fa-solid fa-users"></i>
-                    </div>
-                </div>
-                <h3 class="text-xl font-bold text-[#001E3D] mt-2">Gestión de Dotación</h3>
-                <p class="text-sm text-slate-600 mt-2 leading-relaxed">
-                    Maestro universal de colaboradores, asignación de cargos, contratos laborales, control de bloqueados y reportería de nómina.
-                </p>
-            </div>
-
-            <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-3">
-                <a href="{% url 'dotacion_index' %}" class="inline-flex items-center gap-2 rounded-xl bg-[#001E3D] hover:bg-[#001428] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition">
-                    <i class="fa-solid fa-address-book"></i>
-                    <span>Abrir Mantenedor</span>
-                </a>
-                {% if request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
-                <a href="{% url 'dotacion_bloqueados' %}" class="inline-flex items-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition">
-                    <i class="fa-solid fa-user-slash"></i>
-                    <span>Bloqueados</span>
-                </a>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- MÓDULO: RECLUTAMIENTO -->
-        {% if request.user|tiene_permiso:"reclutamiento.ver" or request.user.is_superuser %}
-        <div class="relative overflow-hidden rounded-2xl bg-white p-7 shadow-sm border border-slate-200 transition-all hover:shadow-md hover:border-[#FF5500]/30 flex flex-col justify-between">
-            <div class="border-l-4 border-[#FF5500] pl-4 mb-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Atracción & Selección</span>
-                    <div class="h-10 w-10 rounded-xl bg-[#FF5500] text-white flex items-center justify-center text-lg shadow-sm">
-                        <i class="fa-solid fa-user-plus"></i>
-                    </div>
-                </div>
-                <h3 class="text-xl font-bold text-[#001E3D] mt-2">Reclutamiento & Selección</h3>
-                <p class="text-sm text-slate-600 mt-2 leading-relaxed">
-                    Solicitudes de personal por área, funnel de candidatos, citaciones por WhatsApp, inducción y control de contratación.
-                </p>
-            </div>
-
-            <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-3">
-                <a href="{% url 'lista_solicitudes' %}" class="inline-flex items-center gap-2 rounded-xl bg-[#FF5500] hover:bg-[#e04b00] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition">
-                    <i class="fa-solid fa-clipboard-list"></i>
-                    <span>Solicitudes</span>
-                </a>
-                <a href="{% url 'lista_candidatos' %}" class="inline-flex items-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition">
-                    <i class="fa-solid fa-user-group"></i>
-                    <span>Candidatos</span>
-                </a>
-                <a href="{% url 'kpis_temporadas' %}" class="inline-flex items-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition">
-                    <i class="fa-solid fa-chart-line"></i>
-                    <span>KPIs</span>
-                </a>
-            </div>
-        </div>
-        {% endif %}
-    </div>
-
-    <!-- ACCESOS RÁPIDOS DE CONFIGURACIÓN -->
+    <!-- ACCESOS RÁPIDOS DE CONFIGURACIÓN & MAESTROS -->
     {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver" or request.user|tiene_permiso:"configuracion.ver_organizacion" %}
-    <div class="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
-        <h4 class="text-sm font-bold uppercase tracking-wider text-[#001E3D] flex items-center gap-2 mb-4">
-            <i class="fa-solid fa-gear text-[#FF5500]"></i>
-            Configuración & Maestros
-        </h4>
+    <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-6 shadow-sm">
+        <div class="flex items-center justify-between pb-4 border-b border-[#f1f5f9] mb-4">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-[#283c50] flex items-center gap-2">
+                <i data-feather="settings" style="width: 16px; height: 16px;" class="text-[#3454d1]"></i>
+                <span>Configuración Global & Maestros</span>
+            </h4>
+            <span class="text-xs text-[#64748b]">Accesos Administrativos</span>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <a href="{% url 'configuracion_organizacion' %}" class="flex items-center gap-3 p-4 rounded-xl border border-slate-100 hover:border-[#001E3D]/20 hover:bg-slate-50 transition">
-                <div class="h-10 w-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-sitemap"></i>
+            <a href="{% url 'configuracion_organizacion' %}" class="flex items-center gap-3.5 p-4 rounded-[6px] border border-[#e5e7eb] hover:border-[#3454d1] hover:bg-[#ebeefa]/30 transition group">
+                <div class="w-10 h-10 rounded-[6px] bg-[#ebeefa] text-[#3454d1] flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                    <i data-feather="git-merge" style="width: 18px; height: 18px;"></i>
                 </div>
                 <div>
-                    <h5 class="text-sm font-bold text-slate-900">Organización</h5>
-                    <p class="text-xs text-slate-500">Áreas, faenas y cargos</p>
+                    <h5 class="text-sm font-bold text-[#283c50]">Organización</h5>
+                    <p class="text-xs text-[#64748b]">Áreas, faenas y cargos</p>
                 </div>
             </a>
 
-            <a href="{% url 'configuracion_temporadas' %}" class="flex items-center gap-3 p-4 rounded-xl border border-slate-100 hover:border-[#001E3D]/20 hover:bg-slate-50 transition">
-                <div class="h-10 w-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-calendar-check"></i>
+            <a href="{% url 'configuracion_temporadas' %}" class="flex items-center gap-3.5 p-4 rounded-[6px] border border-[#e5e7eb] hover:border-[#3454d1] hover:bg-[#ebeefa]/30 transition group">
+                <div class="w-10 h-10 rounded-[6px] bg-[#e1fbed] text-[#17c666] flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                    <i data-feather="calendar" style="width: 18px; height: 18px;"></i>
                 </div>
                 <div>
-                    <h5 class="text-sm font-bold text-slate-900">Temporadas</h5>
-                    <p class="text-xs text-slate-500">Campañas y ciclo anual</p>
+                    <h5 class="text-sm font-bold text-[#283c50]">Temporadas</h5>
+                    <p class="text-xs text-[#64748b]">Campañas y ciclo anual</p>
                 </div>
             </a>
 
-            <a href="{% url 'configuracion_permisos' %}" class="flex items-center gap-3 p-4 rounded-xl border border-slate-100 hover:border-[#001E3D]/20 hover:bg-slate-50 transition">
-                <div class="h-10 w-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-user-shield"></i>
+            <a href="{% url 'configuracion_permisos' %}" class="flex items-center gap-3.5 p-4 rounded-[6px] border border-[#e5e7eb] hover:border-[#3454d1] hover:bg-[#ebeefa]/30 transition group">
+                <div class="w-10 h-10 rounded-[6px] bg-[#ffebd0] text-[#ffa21d] flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                    <i data-feather="shield" style="width: 18px; height: 18px;"></i>
                 </div>
                 <div>
-                    <h5 class="text-sm font-bold text-slate-900">Permisos</h5>
-                    <p class="text-xs text-slate-500">Matriz de roles y accesos</p>
+                    <h5 class="text-sm font-bold text-[#283c50]">Permisos</h5>
+                    <p class="text-xs text-[#64748b]">Matriz de roles y accesos</p>
                 </div>
             </a>
 
-            <a href="{% url 'configuracion_auditoria' %}" class="flex items-center gap-3 p-4 rounded-xl border border-slate-100 hover:border-[#001E3D]/20 hover:bg-slate-50 transition">
-                <div class="h-10 w-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-shield-halved"></i>
+            <a href="{% url 'configuracion_auditoria' %}" class="flex items-center gap-3.5 p-4 rounded-[6px] border border-[#e5e7eb] hover:border-[#3454d1] hover:bg-[#ebeefa]/30 transition group">
+                <div class="w-10 h-10 rounded-[6px] bg-[#eff0f6] text-[#64748b] flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                    <i data-feather="activity" style="width: 18px; height: 18px;"></i>
                 </div>
                 <div>
-                    <h5 class="text-sm font-bold text-slate-900">Auditoría</h5>
-                    <p class="text-xs text-slate-500">Trazabilidad y seguridad</p>
+                    <h5 class="text-sm font-bold text-[#283c50]">Auditoría</h5>
+                    <p class="text-xs text-[#64748b]">Trazabilidad y seguridad</p>
                 </div>
             </a>
         </div>
     </div>
     {% endif %}
+
 </div>
 {% endblock %}

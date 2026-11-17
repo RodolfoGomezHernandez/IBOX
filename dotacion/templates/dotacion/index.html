@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% load static auth_extras %}
 
-{% block title %}Dotacion | Aurora HR{% endblock %}
+{% block title %}Dotacion | Nimbus ERP{% endblock %}
 {% block header_title %}Dotacion{% endblock %}
 
 {% block content %}
@@ -39,8 +39,8 @@
                 <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">Fecha fin</label>
                 <input type="date" id="fechaFin" value="{{ fecha_fin_default }}" class="p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#001E3D] outline-none text-sm w-44 transition bg-slate-50 focus:bg-white cursor-pointer">
             </div>
-            <button onclick="cargarDatos()" class="bg-[#001E3D] hover:bg-[#0a2f58] text-white px-6 py-2.5 rounded-lg font-bold transition text-sm flex items-center gap-2 shadow-sm">
-                <i class="fa-solid fa-arrows-rotate text-[#FF5500]"></i> Actualizar Gráficos
+            <button onclick="cargarDatos()" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                <i class="fa-solid fa-arrows-rotate"></i> Actualizar Gráficos
             </button>
         </div>
         <span id="loadingIndicator" class="hidden text-xs font-bold text-[#001E3D] flex items-center gap-2 bg-slate-100 px-4 py-2 rounded-lg">

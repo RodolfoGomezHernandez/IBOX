@@ -1,6 +1,6 @@
 {% extends 'core/base.html' %}
 
-{% block title %}Lista de Bloqueados | Aurora HR{% endblock %}
+{% block title %}Lista de Bloqueados | Nimbus ERP{% endblock %}
 {% block header_title %}Lista de Bloqueados{% endblock %}
 
 {% block content %}
@@ -81,8 +81,8 @@
                 </div>
 
                 <button type="submit" id="btnAgregar"
-                    class="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-ban"></i> Agregar a Lista Negra
+                    class="btn btn-danger w-100 d-inline-flex align-items-center justify-content-center gap-2 py-2">
+                    <i data-feather="slash" style="width: 15px; height: 15px;"></i> Agregar a Lista Negra
                 </button>
             </form>
         </div>
@@ -104,8 +104,8 @@
                     <input type="file" name="archivo_masivo" accept=".xlsx" required
                         class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
                     <button type="submit"
-                        class="w-full bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-upload"></i> Procesar Carga Masiva
+                        class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                        <i data-feather="upload-cloud" style="width: 15px; height: 15px;"></i> Procesar Carga Masiva
                     </button>
                 </div>
             </form>
@@ -150,8 +150,8 @@
                     <div class="sm:pb-0.5">
                         <a id="btnExportarBloqueados"
                             href="{% url 'dotacion_exportar_bloqueados' %}{% if rut or q %}?{% if rut %}rut={{ rut|urlencode }}{% if q %}&{% endif %}{% endif %}{% if q %}q={{ q|urlencode }}{% endif %}{% endif %}"
-                            class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition whitespace-nowrap w-full sm:w-auto h-[38px]">
-                            <i class="fa-solid fa-file-excel"></i> Descargar .xlsx
+                            class="btn btn-light-brand d-inline-flex align-items-center gap-2">
+                            <i data-feather="download" style="width: 14px; height: 14px;"></i> Descargar .xlsx
                         </a>
                     </div>
                 </div>
@@ -271,13 +271,13 @@
                     class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none resize-none"></textarea>
                 <p id="errorDesbloqueo" class="hidden text-red-500 text-xs mt-1">El motivo es obligatorio.</p>
             </div>
-            <div class="flex gap-3">
-                <button onclick="cerrarModalDesbloqueo()"
-                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 rounded-xl transition">
+            <div class="d-flex gap-3">
+                <button type="button" onclick="cerrarModalDesbloqueo()"
+                    class="btn btn-light-brand flex-1">
                     Cancelar
                 </button>
-                <button id="btnConfirmarDesbloqueo" onclick="confirmarDesbloqueo()"
-                    class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-xl transition">
+                <button type="button" id="btnConfirmarDesbloqueo" onclick="confirmarDesbloqueo()"
+                    class="btn btn-success flex-1">
                     Confirmar
                 </button>
             </div>

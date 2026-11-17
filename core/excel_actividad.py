@@ -47,7 +47,7 @@ def exportar_respuestas_actividad_excel(announcement):
 
     # 1. Cabecera Institucional
     ws.merge_cells('A1:G1')
-    ws['A1'] = f"PEOPLE ANALYTICS - EVALUACIÓN DE ACTIVIDAD: {announcement.title.upper()}"
+    ws['A1'] = f"NIMBUS ERP - EVALUACIÓN DE ACTIVIDAD: {announcement.title.upper()}"
     ws['A1'].font = FUENTE_TITULO
     ws['A1'].fill = RELLENO_TITULO
     ws['A1'].alignment = Alignment(horizontal='left', vertical='center', indent=1)

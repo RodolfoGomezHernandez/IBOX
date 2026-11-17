@@ -1,5 +1,5 @@
 """
-Servicio centralizado de Notificaciones para Aurora People Analytics.
+Servicio centralizado de Notificaciones para Aurora Nimbus ERP.
 
 Gestiona la creación, lectura y consulta de notificaciones para los usuarios,
 manteniendo un diseño modular y extensible para la integración futura de

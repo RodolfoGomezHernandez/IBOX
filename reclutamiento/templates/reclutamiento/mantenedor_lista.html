@@ -4,6 +4,15 @@
 
 {% block extra_head %}
 <style>
+    :root {
+        --aurora-orange: #3454d1;
+        --aurora-orange-deep: #2a44a8;
+        --aurora-charcoal: #283c50;
+        --aurora-line: #e5e7eb;
+        --aurora-mist: #ebeefa;
+        --aurora-sky: #3454d1;
+        --aurora-navy: #283c50;
+    }
     /* --- Barra de herramientas y menús desplegables de Reclutamiento --- */
     .rec-btn-primario {
         display: inline-flex; align-items: center; gap: .5rem;
@@ -86,8 +95,8 @@
         </div>
         <form method="POST" action="{% url 'reabrir_solicitud' solicitud_actual.id %}" onsubmit="return confirm('¿Reabrir esta solicitud?\n\n- Las personas contratadas se mantendrán en la solicitud.\n- Los postulantes no contratados devueltos a la Base General serán reincorporados con su seguimiento.\n- La solicitud y su sección volverán a estar activas.');">
             {% csrf_token %}
-            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF5500] hover:bg-[#e04b00] text-white font-bold text-xs shadow-md transition-all whitespace-nowrap">
-                <i class="fa-solid fa-folder-open"></i> Reabrir Solicitud
+            <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 whitespace-nowrap">
+                <i data-feather="folder-plus" style="width: 14px; height: 14px;"></i> <span>Reabrir Solicitud</span>
             </button>
         </form>
     </div>
@@ -206,12 +215,12 @@
             {% elif solicitud_actual and solicitud_actual.estado == 'CERRADA' %}
             <form method="POST" action="{% url 'reabrir_solicitud' solicitud_actual.id %}" onsubmit="return confirm('¿Reabrir esta solicitud?\n\n- Las personas contratadas se mantendrán en la solicitud.\n- Los postulantes no contratados devueltos a la Base General serán reincorporados con su seguimiento.\n- La solicitud y su sección volverán a estar activas.');" class="inline">
                 {% csrf_token %}
-                <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FF5500] hover:bg-[#e04b00] text-white font-bold text-xs shadow-md transition-all" title="Reabrir esta solicitud y reincorporar postulantes">
-                    <i class="fa-solid fa-folder-open"></i> Reabrir Solicitud
+                <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" title="Reabrir esta solicitud y reincorporar postulantes">
+                    <i data-feather="folder-plus" style="width: 14px; height: 14px;"></i> <span>Reabrir Solicitud</span>
                 </button>
             </form>
-            <a href="{% url 'reporte_historico_solicitud' solicitud_actual.id %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-md transition-all">
-                <i class="fa-solid fa-chart-pie"></i> Reporte Histórico
+            <a href="{% url 'reporte_historico_solicitud' solicitud_actual.id %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5">
+                <i data-feather="pie-chart" style="width: 14px; height: 14px;"></i> <span>Reporte Histórico</span>
             </a>
             {% endif %}
 
@@ -2640,7 +2649,7 @@
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Locución de la Grabadora Oficial</label>
-                <textarea id="textoLocucionGrabadora" rows="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-[#FF5500]">Hola, te llamamos de Aurora Australis. Para completar el proceso de reclutamiento debes completar el formulario que se te envió a tu número de WhatsApp. De lo contrario tu postulación será descartada. Que tengas buen día.</textarea>
+                <textarea id="textoLocucionGrabadora" rows="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-[#3454D1]">Hola, te llamamos de Nimbus ERP. Para completar el proceso de reclutamiento debes completar el formulario que se te envió a tu número de WhatsApp. De lo contrario tu postulación será descartada. Que tengas buen día.</textarea>
                 <p class="text-[11px] text-slate-400 mt-1">Locución oficial sintetizada en español neutro. Al contestar, la persona escuchará este mensaje.</p>
             </div>
         </div>

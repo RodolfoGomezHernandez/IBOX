@@ -335,17 +335,23 @@ def _build_nearby_birthdays(current_date):
 
 
 def _content_admin_links():
-    return {
-        'manager': reverse('intranet_manager'),
-        'home_manager': reverse('intranet_home_manager'),
-        'news_manager': reverse('intranet_news_manager'),
-        'minutes_manager': reverse('intranet_minutes_manager'),
-        'organization_manager': reverse('intranet_organization_manager'),
-        'benefits_manager': reverse('intranet_benefits_manager'),
-        'announcement_new': reverse('intranet_announcement_create'),
-        'minute_new': reverse('intranet_minute_create'),
-        'resource_new': reverse('intranet_resource_create'),
-    }
+    links = {}
+    for key, name in [
+        ('manager', 'intranet_manager'),
+        ('home_manager', 'intranet_home_manager'),
+        ('news_manager', 'intranet_news_manager'),
+        ('minutes_manager', 'intranet_minutes_manager'),
+        ('organization_manager', 'intranet_organization_manager'),
+        ('benefits_manager', 'intranet_benefits_manager'),
+        ('announcement_new', 'intranet_announcement_create'),
+        ('minute_new', 'intranet_minute_create'),
+        ('resource_new', 'intranet_resource_create'),
+    ]:
+        try:
+            links[key] = reverse(name)
+        except Exception:
+            links[key] = '#'
+    return links
 
 
 def _build_intranet_sections(active_url_name=None):
@@ -3304,7 +3310,7 @@ def _apply_password_form_styles(password_form):
 
 def _build_logo_diagnostic():
     asset_names = [
-        'core/img/logo_aurora_oficial.png',
+        'core/img/nimbus_logo_full.svg',
         'core/img/logo_aurora_oficial.jpeg',
     ]
     asset_data = []

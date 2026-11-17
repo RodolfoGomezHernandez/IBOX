@@ -1,5 +1,5 @@
 """
-Módulo de Vistas para la Sección de Configuración Global de People Analytics.
+Módulo de Vistas para la Sección de Configuración Global de Nimbus ERP.
 
 Centraliza la administración transversal de:
 - Auditoría SU (Movimientos, Conexiones, Modificaciones BD y cierre de sesiones).

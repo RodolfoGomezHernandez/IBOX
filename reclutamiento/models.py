@@ -1361,7 +1361,7 @@ class ParticipacionTemporada(models.Model):
 
 
 PLANTILLA_MENSAJE_WHATSAPP = (
-    "Hola {nombre}, te saludamos del equipo de Reclutamiento de Aurora Australis.\n\n"
+    "Hola {nombre}, te saludamos del equipo de Reclutamiento de Nimbus ERP.\n\n"
     "Te citamos el {fecha} a las {hora} en {lugar}.\n\n"
     "Antes de asistir, confirma tu asistencia y completa tus datos en el "
     "siguiente enlace: {link}\n\n"
@@ -1534,7 +1534,7 @@ class ConfiguracionGeneralReclutamiento(models.Model):
 class ImagenFondoPortal(models.Model):
     """
     Imágenes de fondo para el formulario público de postulación.
-    Permite subir y gestionar múltiples fotografías (faenas, packing, campos Aurora Australis)
+    Permite subir y gestionar múltiples fotografías (faenas, packing, campos Nimbus ERP)
     que se muestran con transiciones suaves en el portal público bajo la capa covertora.
     """
     titulo = models.CharField(

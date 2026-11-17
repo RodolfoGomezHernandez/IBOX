@@ -1,7 +1,7 @@
 {% extends "core/base.html" %}
 {% load static %}
 
-{% block title %}KPIs de Captación de Postulantes - People Analytics{% endblock %}
+{% block title %}KPIs de Captación de Postulantes - Nimbus ERP{% endblock %}
 
 {% block content %}
 <div class="container mx-auto p-4 md:p-6 lg:p-8 max-w-7xl">
@@ -342,7 +342,7 @@
 
     let chartsInstancias = {};
 
-    // Paleta oficial People Analytics
+    // Paleta oficial Nimbus ERP
     const COLOR_PRIMARIO = '#001E3D';
     const COLOR_ACENTO = '#FF5500';
     const PALETA_CIRCULAR = ['#001E3D', '#FF5500', '#0284c7', '#10B981', '#64748B', '#f59e0b'];
@@ -1037,7 +1037,7 @@
             console.error('Error renderizando chartComunas:', e);
         }
 
-        // 5. Preferencia de Turno (Donut con paleta sobria de People Analytics y porcentajes legibles)
+        // 5. Preferencia de Turno (Donut con paleta sobria de Nimbus ERP y porcentajes legibles)
         try {
             const canvasTurnos = document.getElementById('chartTurnos');
             if (canvasTurnos) {
@@ -1084,7 +1084,7 @@
             console.error('Error renderizando chartTurnos:', e);
         }
 
-        // 6. Composición de Estados de Ficha (Donut con paleta sobria de People Analytics)
+        // 6. Composición de Estados de Ficha (Donut con paleta sobria de Nimbus ERP)
         try {
             const canvasEstados = document.getElementById('chartEstados');
             if (canvasEstados) {

@@ -45,7 +45,7 @@ def _obtener_turnos_cache():
 
 def _obtener_ruta_logo():
     """Busca la ruta del logotipo oficial corporativo en staticfiles o BASE_DIR."""
-    ruta_encontrada = finders.find('core/img/logo_aurora_oficial.png')
+    ruta_encontrada = finders.find('core/img/nimbus_logo_full.svg')
     if ruta_encontrada and os.path.exists(ruta_encontrada):
         return ruta_encontrada
 
@@ -55,7 +55,7 @@ def _obtener_ruta_logo():
         bdir = pathlib.Path(base_dir)
         if bdir.name == 'aurora_project':
             bdir = bdir.parent
-        candidata = os.path.join(str(bdir), 'core', 'static', 'core', 'img', 'logo_aurora_oficial.png')
+        candidata = os.path.join(str(bdir), 'core', 'static', 'core', 'img', 'nimbus_logo_full.svg')
         if os.path.exists(candidata):
             return candidata
 

@@ -1,5 +1,5 @@
 """
-Módulo de exportación para Carga Masiva GREX en People Analytics.
+Módulo de exportación para Carga Masiva GREX en Nimbus ERP.
 
 Define el esquema y validaciones requeridas por el formato de importación de GREX:
 1. Sexo: Solo 'M' o 'F'.
@@ -971,7 +971,7 @@ def agregar_hoja_carga_masiva_grex(wb, candidatos, asignaciones_por_candidato=No
     ws = wb.create_sheet(title="carga masiva GREX")
     ws.views.sheetView[0].showGridLines = True
 
-    # Estilos oficiales People Analytics
+    # Estilos oficiales Nimbus ERP
     navy_dark = '001E3D'
     font_header = Font(name='Segoe UI', size=10, bold=True, color='FFFFFF')
     fill_header = PatternFill(start_color=navy_dark, end_color=navy_dark, fill_type='solid')

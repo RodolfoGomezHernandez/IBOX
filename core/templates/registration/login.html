@@ -1,110 +1,200 @@
 {% extends 'base_auth.html' %}
+{% load static %}
+
+{% block title %}Iniciar Sesión &bull; Nimbus ERP{% endblock %}
 
 {% block content %}
-<div class="login-container">
-    <div class="login-panel">
-        <div class="login-copy">
-            <span class="eyebrow">Aurora</span>
-            <h1>Acceso corporativo a Aurora</h1>
-
-
+<main class="min-h-screen w-full flex flex-col lg:flex-row bg-[#f0f2f8]">
+    <!-- Left Side: Cover Illustration / Platform Hero (Duralux Style) -->
+    <div class="flex-1 hidden lg:flex flex-col justify-between p-12 xl:p-16 relative overflow-hidden bg-[#f0f2f8]">
+        <!-- Subtle Dot Pattern Background -->
+        <div class="absolute inset-0 opacity-40 pointer-events-none" style="background-image: radial-gradient(#dae0f7 1.5px, transparent 1.5px); background-size: 24px 24px;"></div>
+        
+        <!-- Top Tagline with Nimbus ERP Logo -->
+        <div class="relative z-10 flex items-center gap-2">
+            <img src="{% static 'core/img/nimbus_logo_full.svg' %}" alt="Nimbus ERP" class="h-10 w-auto">
         </div>
 
-        <div class="login-card">
-            <div class="login-header">
-                <h2>Acceso seguro</h2>
-                <p>Ingresa a tu portal de gestion interna con tu identidad corporativa.</p>
+        <!-- Center Illustration & Copy -->
+        <div class="relative z-10 flex flex-col items-center justify-center my-auto py-8 text-center max-w-xl mx-auto">
+            <div class="mb-8 w-full max-w-[500px] transition-transform duration-500 hover:scale-[1.02]">
+                <img src="{% static 'core/img/auth-cover-login-bg.svg' %}" alt="Nimbus ERP Dashboard" class="w-full h-auto drop-shadow-sm select-none">
+            </div>
+            <h2 class="text-2xl xl:text-3xl font-extrabold text-[#283c50] tracking-tight mb-3">
+                Plataforma Integral Nimbus Enterprise ERP
+            </h2>
+            <p class="text-sm text-[#64748b] leading-relaxed mb-6 max-w-md">
+                Gestión unificada y modular de Operaciones, Dotación, Reclutamiento, Control Organizacional y Campañas con analítica en tiempo real.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-white border border-[#e5e7eb] text-xs font-semibold text-[#283c50] shadow-sm">
+                    <i class="fa-solid fa-circle-check text-[#17c666]"></i> Operaciones & Dotación
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-white border border-[#e5e7eb] text-xs font-semibold text-[#283c50] shadow-sm">
+                    <i class="fa-solid fa-circle-check text-[#17c666]"></i> Selección & Reclutamiento
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-white border border-[#e5e7eb] text-xs font-semibold text-[#283c50] shadow-sm">
+                    <i class="fa-solid fa-circle-check text-[#17c666]"></i> Auditoría & Seguridad ERP
+                </span>
+            </div>
+        </div>
+
+        <!-- Bottom Meta -->
+        <div class="relative z-10 text-xs text-[#91a1b6] font-medium flex items-center justify-between">
+            <span>&copy; 2026 Nimbus ERP. Todos los derechos reservados.</span>
+            <span>Versión 3.0 &bull; Enterprise ERP</span>
+        </div>
+    </div>
+
+    <!-- Right Side: Duralux Login Sidebar Card -->
+    <div class="w-full lg:w-[480px] xl:w-[540px] 2xl:w-[580px] bg-white border-l border-[#e5e7eb] min-h-screen flex flex-col justify-between p-8 sm:p-12 xl:p-16 shrink-0 shadow-[-4px_0_20px_rgba(40,60,80,0.03)]">
+        <!-- Top Brand Header with Official Logo -->
+        <div class="flex items-center justify-between">
+            <a href="{% url 'login' %}">
+                <img src="{% static 'core/img/nimbus_logo_full.svg' %}" alt="Nimbus ERP" class="h-11 w-auto object-contain">
+            </a>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-[4px] bg-[#e1fbed] border border-[#b3f6d1] text-[#17c666]">ERP Online</span>
+        </div>
+
+        <!-- Center Login Form Area -->
+        <div class="my-auto py-8">
+            <div class="mb-6">
+                <h1 class="text-2xl font-extrabold text-[#283c50] tracking-tight mb-1">Iniciar Sesión</h1>
+                <h3 class="text-[13px] font-bold text-[#283c50] mb-1">Acceso a la plataforma empresarial</h3>
+                <p class="text-xs text-[#64748b]">
+                    Ingresa tus credenciales autorizadas para acceder al sistema ERP.
+                </p>
             </div>
 
             {% if messages %}
                 {% for message in messages %}
-                <div class="{% if message.tags == 'error' %}error-banner{% elif message.tags == 'warning' %}warning-banner{% else %}info-banner{% endif %}">
-                    {{ message }}
+                <div class="mb-5 p-3 rounded-[6px] text-xs font-medium flex items-center gap-2.5 {% if message.tags == 'error' %}bg-[#fdeded] text-[#ea4d4d] border border-[#fbdfdf]{% elif message.tags == 'warning' %}bg-[#ffebd0] text-[#ffa21d] border border-[#ffddac]{% else %}bg-[#ebeefa] text-[#3454d1] border border-[#dae0f7]{% endif %}">
+                    <i class="fa-solid {% if message.tags == 'error' %}fa-circle-exclamation{% else %}fa-circle-info{% endif %} text-sm shrink-0"></i>
+                    <span>{{ message }}</span>
                 </div>
                 {% endfor %}
             {% elif form.errors %}
-                <div class="error-banner">
-                    Usuario o contraseña incorrectos.
+                <div class="mb-5 p-3 rounded-[6px] text-xs font-medium bg-[#fdeded] text-[#ea4d4d] border border-[#fbdfdf] flex items-center gap-2.5">
+                    <i class="fa-solid fa-circle-exclamation text-sm shrink-0"></i>
+                    <span>Usuario o contraseña incorrectos. Verifica tus datos e intenta nuevamente.</span>
                 </div>
             {% endif %}
 
-            <form method="post" class="login-form">
+            <form method="post" action="{% url 'login' %}" class="space-y-4">
                 {% csrf_token %}
                 {% if next %}
                 <input type="hidden" name="next" value="{{ next }}">
                 {% endif %}
 
-
-                <div class="form-group">
-                    <label for="id_username">RUT</label>
-                    {{ form.username }}
+                <div>
+                    <label for="id_username" class="block text-xs font-bold text-[#283c50] mb-1.5">
+                        RUT de Usuario
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            name="username" 
+                            id="id_username" 
+                            value="{{ form.username.value|default:'' }}"
+                            required 
+                            autocomplete="username" 
+                            autofocus
+                            placeholder="Ej: 12.345.678-9" 
+                            class="w-full h-11 px-3.5 border border-[#e5e7eb] rounded-[6px] text-sm text-[#283c50] bg-white placeholder-[#94a3b8] focus:border-[#3454d1] focus:ring-2 focus:ring-[#3454d1]/20 outline-none transition font-medium"
+                        >
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="id_password">Contrasena</label>
-                    <div class="password-input-wrapper">
-                        {{ form.password }}
-                        <button type="button" class="password-toggle-btn" aria-label="Mostrar contraseña" onclick="togglePasswordVisibility(this)">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="eye-icon">
-                                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                                <circle cx="12" cy="12" r="3" />
-                            </svg>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="eye-off-icon" style="display: none;">
-                                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-                                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-                                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-                                <line x1="2" y1="2" x2="22" y2="22" />
-                            </svg>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="id_password" class="text-xs font-bold text-[#283c50]">
+                            Contraseña
+                        </label>
+                        <a href="{% url 'password_reset' %}" class="text-xs font-semibold text-[#3454d1] hover:underline">
+                            ¿Olvidaste tu contraseña?
+                        </a>
+                    </div>
+                    <div class="relative flex items-center">
+                        <input 
+                            type="password" 
+                            name="password" 
+                            id="id_password" 
+                            required 
+                            autocomplete="current-password" 
+                            placeholder="••••••••••••" 
+                            class="w-full h-11 pl-3.5 pr-11 border border-[#e5e7eb] rounded-[6px] text-sm text-[#283c50] bg-white placeholder-[#94a3b8] focus:border-[#3454d1] focus:ring-2 focus:ring-[#3454d1]/20 outline-none transition font-medium"
+                        >
+                        <button 
+                            type="button" 
+                            id="passwordToggleBtn"
+                            onclick="togglePasswordVisibility()" 
+                            class="absolute right-2.5 h-8 w-8 flex items-center justify-center text-[#94a3b8] hover:text-[#3454d1] transition rounded-[4px]" 
+                            aria-label="Mostrar contraseña"
+                        >
+                            <i id="passwordToggleIcon" class="fa-regular fa-eye text-sm"></i>
                         </button>
                     </div>
-                    <div style="text-align: right; margin-top: 0.4rem;">
-                        <a href="{% url 'password_reset' %}" style="color: #0277BD; font-size: 0.88rem; text-decoration: none; font-weight: 600;">¿Olvidaste tu contraseña?</a>
-                    </div>
                 </div>
 
-                <button type="submit" class="btn-login">Ingresar a Aurora</button>
+                <div class="flex items-center justify-between pt-1">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="rememberMe" name="remember_me" class="w-4 h-4 rounded border-[#e5e7eb] text-[#3454d1] focus:ring-[#3454d1]/20">
+                        <span class="text-xs font-medium text-[#64748b]">Recordar mi usuario</span>
+                    </label>
+                </div>
 
+                <div class="pt-2">
+                    <button 
+                        type="submit" 
+                        class="w-full h-11 bg-[#3454d1] hover:bg-[#2a44a8] text-white font-semibold rounded-[6px] text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                    >
+                        <span>Ingresar a Nimbus ERP</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
             </form>
 
-            <div class="login-footer">
-                <p>Si tu clave local no funciona, contacta a RRHH o al administrador del sistema.</p>
+            <div class="mt-8 pt-6 border-t border-[#f1f5f9] text-center">
+                <p class="text-xs text-[#64748b]">
+                    ¿Tienes problemas para acceder? Contacta a la mesa de ayuda ERP.
+                </p>
             </div>
         </div>
-    </div>
-</div>
 
-{% include 'registration/auth_styles.html' %}
+        <!-- Bottom Footer -->
+        <div class="text-center text-xs text-[#91a1b6] pt-4 border-t border-[#f1f5f9]">
+            <span>Nimbus Enterprise ERP &bull; Soporte Corporativo TI</span>
+        </div>
+    </div>
+</main>
 
 <script>
-    function togglePasswordVisibility(btn) {
-        const wrapper = btn.closest('.password-input-wrapper');
-        const input = wrapper.querySelector('input');
-        const eyeIcon = btn.querySelector('.eye-icon');
-        const eyeOffIcon = btn.querySelector('.eye-off-icon');
+    function togglePasswordVisibility() {
+        const input = document.getElementById('id_password');
+        const icon = document.getElementById('passwordToggleIcon');
+        const btn = document.getElementById('passwordToggleBtn');
+        if (!input || !icon) return;
 
         if (input.type === 'password') {
             input.type = 'text';
-            eyeIcon.style.display = 'none';
-            eyeOffIcon.style.display = 'block';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
             btn.setAttribute('aria-label', 'Ocultar contraseña');
         } else {
             input.type = 'password';
-            eyeIcon.style.display = 'block';
-            eyeOffIcon.style.display = 'none';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
             btn.setAttribute('aria-label', 'Mostrar contraseña');
         }
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        const usernameInput = document.querySelector('input[name="username"]');
+        const usernameInput = document.getElementById('id_username');
         if (usernameInput) {
-            usernameInput.setAttribute('placeholder', 'Ej: 12.345.678-9');
-            usernameInput.setAttribute('autocomplete', 'off');
             usernameInput.addEventListener('input', function(e) {
                 let cursorPosition = e.target.selectionStart;
                 let oldLength = e.target.value.length;
                 let rawVal = e.target.value;
-                // Forzar exclusivamente números y dígito verificador K, limitando a 9 caracteres RUT
                 let value = rawVal.replace(/[^0-9kK]/g, '').toUpperCase().slice(0, 9);
                 let formatted = '';
                 
@@ -119,7 +209,6 @@
                 
                 e.target.value = formatted;
                 
-                // Ajustar posición del cursor
                 let diff = formatted.length - oldLength;
                 let newCursor = cursorPosition + diff;
                 if (newCursor < 0) newCursor = 0;

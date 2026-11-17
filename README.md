@@ -1,4 +1,4 @@
-# Nimbus - Sistema de People Analytics (Dotación y Reclutamiento)
+# Nimbus - Sistema de Nimbus ERP (Dotación y Reclutamiento)
 
 Plataforma empresarial de recursos humanos construida en **Django 6**, orientada a la gestión integral de **Dotación** y **Reclutamiento y Selección**.
 

@@ -12,6 +12,6 @@ Cargo: {{ solicitud.cargo }}{% if solicitud.seccion %} ({{ solicitud.seccion }})
 Al llegar, indica tu número de charla y de silla.
 Recuerda traer tu propio candado (con llave o combinación) para asegurar tu casillero personal.
 
-Aurora Australis - Reclutamiento
+Nimbus ERP - Reclutamiento
 Este correo se envió automáticamente porque confirmaste tu citación.
 {% endautoescape %}

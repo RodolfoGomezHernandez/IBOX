@@ -2494,7 +2494,7 @@ def exportar_dotacion_xlsx(request):
     ws.title = "Dotacion"
     _preparar_hoja_dotacion(
         ws,
-        'Dotacion exportada desde Aurora HR',
+        'Dotacion exportada desde Nimbus ERP',
         [
             'Exportacion de la dotacion registrada en el sistema.',
             'El archivo mantiene el mismo formato de carga: encabezados en fila 10 y datos desde fila 11.',

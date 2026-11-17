@@ -25,6 +25,6 @@ Datos de tu citación:
 {% else %}Al presentarte a la inducción, por favor indica este nuevo número de charla y de silla.
 {% endif %}
 
-Aurora Australis - Reclutamiento
+Nimbus ERP - Reclutamiento
 Este correo se envió automáticamente para notificarte la actualización de tu citación.
 {% endautoescape %}

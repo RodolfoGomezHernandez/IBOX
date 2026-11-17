@@ -7,7 +7,7 @@ Formulario de solicitudes por sección. Modos (variable `modo`):
   editar_cargo    sección (solo lectura) + datos de un cargo
 {% endcomment %}
 
-{% block title %}{% if modo == 'editar_cargo' %}Editar Cargo #{{ cargo_obj.id }}{% elif modo == 'editar_seccion' %}Editar Sección{% elif modo == 'agregar' %}Agregar Cargos{% else %}Solicitar Dotación{% endif %} | Aurora HR{% endblock %}
+{% block title %}{% if modo == 'editar_cargo' %}Editar Cargo #{{ cargo_obj.id }}{% elif modo == 'editar_seccion' %}Editar Sección{% elif modo == 'agregar' %}Agregar Cargos{% else %}Solicitar Dotación{% endif %} | Nimbus ERP{% endblock %}
 {% block extra_head %}
 {# Formulario: sus parámetros (ej. ?solicitud_seccion=) son acciones, no filtros a recordar. #}
 <meta name="persistir-filtros" content="no">
@@ -287,10 +287,10 @@ Formulario de solicitudes por sección. Modos (variable `modo`):
 
             <!-- BOTONES DE ACCIÓN -->
             <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100">
-                <a href="{% url 'lista_solicitudes' %}" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-sm transition-colors">
+                <a href="{% url 'lista_solicitudes' %}" class="btn btn-light-brand">
                     Cancelar
                 </a>
-                <button type="submit" id="btnGuardarSolicitud" class="bg-[#001E3D] hover:bg-[#002e5d] text-white font-bold py-2.5 px-6 rounded-xl transition-all shadow-md text-sm">
+                <button type="submit" id="btnGuardarSolicitud" class="btn btn-primary">
                     {% if modo == 'editar_cargo' or modo == 'editar_seccion' %}Guardar Cambios{% elif modo == 'agregar' %}Agregar Cargos{% else %}Crear Solicitud{% endif %}
                 </button>
             </div>
