@@ -123,7 +123,7 @@ def obtener_contexto_auditoria(request):
     # 4. Gestión de Usuarios y Permisos Granulares
     from django.contrib.auth.models import User, Group
     from core.permissions import CATALOGO_PERMISOS, obtener_matriz_permisos_organizada, obtener_permisos_usuario
-    from dotacion.models import Colaborador
+    from apps.administracion_finanzas.rrhh.models import Colaborador
 
     q_usuario_rut = (request.GET.get('q_usuario_rut') or '').strip()
     q_usuario_nombre = (request.GET.get('q_usuario_nombre') or '').strip()

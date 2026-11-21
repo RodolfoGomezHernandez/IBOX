@@ -58,10 +58,17 @@ urlpatterns = [
     path('notificaciones/api/<int:notificacion_id>/leer/', marcar_notificacion_leida_api, name='notificacion_leer_api'),
     path('notificaciones/api/leer-todas/', marcar_todas_leidas_api, name='notificaciones_leer_todas_api'),
 
-    # Módulos del Sistema Nimbus
+    # Módulos del Sistema Nimbus Enterprise ERP
     path('configuracion/', include('core.urls_configuracion')),
-    path('dotacion/', include('dotacion.urls')),
-    path('reclutamiento/', include('reclutamiento.urls')),
+
+    # Aplicación Principal: Administración y Finanzas
+    path('administracion-finanzas/', include('apps.administracion_finanzas.urls')),
+
+    # Sub-aplicaciones Canónicas y Alias Retrocompatibles
+    path('personas/', include('apps.administracion_finanzas.personas.urls')),
+    path('reclutamiento/', include('apps.administracion_finanzas.personas.urls')),
+    path('rrhh/', include('apps.administracion_finanzas.rrhh.urls')),
+    path('dotacion/', include('apps.administracion_finanzas.rrhh.urls')),
 ]
 
 if settings.DEBUG:

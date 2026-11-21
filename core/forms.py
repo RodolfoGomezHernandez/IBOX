@@ -1334,8 +1334,8 @@ class AuroraPasswordResetForm(PasswordResetForm):
         if user and user.is_active and user.has_usable_password():
             if not user.email:
                 try:
-                    from dotacion.models import Colaborador
-                    from dotacion.rut import limpiar_rut, formatear_rut
+                    from apps.administracion_finanzas.rrhh.models import Colaborador
+                    from apps.administracion_finanzas.rrhh.rut import limpiar_rut, formatear_rut
                     rut_clean = limpiar_rut(identifier)
                     colab = None
                     if rut_clean:

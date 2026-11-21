@@ -31,7 +31,7 @@ def user_photo_url(user):
     if not user or not user.is_authenticated:
         return None
 
-    from dotacion.models import Colaborador
+    from apps.administracion_finanzas.rrhh.models import Colaborador
 
     email_candidates = []
     for raw_candidate in (getattr(user, 'email', None), getattr(user, 'username', None)):

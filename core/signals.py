@@ -28,8 +28,8 @@ def resolver_rut_y_nombre(user=None, username_attempted=None):
             nombre = f"{user.username} (Superusuario)"
 
     try:
-        from dotacion.models import Colaborador
-        from dotacion.rut import limpiar_rut, formatear_rut
+        from apps.administracion_finanzas.rrhh.models import Colaborador
+        from apps.administracion_finanzas.rrhh.rut import limpiar_rut, formatear_rut
 
         candidatos = []
         if user:

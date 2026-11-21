@@ -47,7 +47,7 @@ def resolver_usuario_por_identificador(raw_identifier, user_model=None):
 
     # 1. Resolver variantes de RUT si parece ser uno
     try:
-        from dotacion.rut import limpiar_rut, formatear_rut
+        from apps.administracion_finanzas.rrhh.rut import limpiar_rut, formatear_rut
         rut_limpio = limpiar_rut(raw_str)
         if rut_limpio and len(rut_limpio) >= 7:
             rut_formateado = formatear_rut(rut_limpio)
@@ -71,8 +71,8 @@ def resolver_usuario_por_identificador(raw_identifier, user_model=None):
 
     # 3. Busqueda a traves del modelo Colaborador (Colaboradores internos)
     try:
-        from dotacion.models import Colaborador
-        from dotacion.access_accounts import build_access_username_base, _buscar_usuario_por_identificador
+        from apps.administracion_finanzas.rrhh.models import Colaborador
+        from apps.administracion_finanzas.rrhh.access_accounts import build_access_username_base, _buscar_usuario_por_identificador
         from django.db.models import Q
 
         colaborador = None
@@ -97,7 +97,7 @@ def resolver_usuario_por_identificador(raw_identifier, user_model=None):
 
             # 3.2. Intentar por RUT en username del User
             if colaborador.rut:
-                from dotacion.rut import limpiar_rut, formatear_rut
+                from apps.administracion_finanzas.rrhh.rut import limpiar_rut, formatear_rut
                 c_limpio = limpiar_rut(colaborador.rut)
                 c_cands = {colaborador.rut, c_limpio, formatear_rut(c_limpio), f"{c_limpio[:-1]}-{c_limpio[-1]}"}
                 for c_cand in c_cands:

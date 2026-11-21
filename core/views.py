@@ -73,8 +73,8 @@ from core.models import (
     BiometricProfile,
     Notificacion,
 )
-from dotacion.rut import rut_variantes
-from dotacion.models import (
+from apps.administracion_finanzas.rrhh.rut import rut_variantes
+from apps.administracion_finanzas.rrhh.models import (
     Colaborador,
     PerfilCargo,
     PerfilCargoRelacion,
@@ -919,7 +919,7 @@ def _get_linked_colaborador_for_user(user):
 
     username_raw = str(getattr(user, 'username', '') or '').strip()
     if username_raw:
-        from dotacion.rut import rut_variantes
+        from apps.administracion_finanzas.rrhh.rut import rut_variantes
         ruts = rut_variantes(username_raw)
         colaborador = Colaborador.objects.filter(rut__in=ruts).first()
         if colaborador:
@@ -1003,7 +1003,7 @@ def _resolve_user_evaluator_colaborador(user, colaboradores):
             return colaborador
 
     try:
-        from dotacion.access_accounts import build_access_username_base, normalizar_identificador_login
+        from apps.administracion_finanzas.rrhh.access_accounts import build_access_username_base, normalizar_identificador_login
     except Exception:
         build_access_username_base = None
         normalizar_identificador_login = None
@@ -6917,7 +6917,7 @@ def cambiar_temporada_activa(request):
         nombre_temp = "Todas las Temporadas"
     elif temporada_id:
         try:
-            from reclutamiento.models import Temporada
+            from apps.administracion_finanzas.personas.models import Temporada
             temp = Temporada.objects.filter(id=int(temporada_id)).first()
             if temp:
                 request.session['temporada_activa_id'] = temp.id

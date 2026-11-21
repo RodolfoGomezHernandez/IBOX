@@ -10,10 +10,10 @@ def _get_linked_colaborador_for_user(user):
     if not user or not getattr(user, 'is_authenticated', False):
         return None
 
-    from dotacion.models import Colaborador
+    from apps.administracion_finanzas.rrhh.models import Colaborador
     username_raw = str(getattr(user, 'username', '') or '').strip()
     if username_raw:
-        from dotacion.rut import rut_variantes
+        from apps.administracion_finanzas.rrhh.rut import rut_variantes
         ruts = rut_variantes(username_raw)
         colaborador = Colaborador.objects.filter(rut__in=ruts).first()
         if colaborador:
@@ -55,7 +55,7 @@ def build_audience_choice_map():
     Recopila las opciones disponibles de gerencias/áreas, secciones, cargos y colaboradores vigentes
     para poblar los selectores de segmentación de noticias.
     """
-    from dotacion.models import (
+    from apps.administracion_finanzas.rrhh.models import (
         Colaborador,
         normalizar_gerencia_oficial,
         normalizar_seccion_estandar,
@@ -118,13 +118,13 @@ def matches_announcement_audience(colaborador, audience_filters):
 
     # 1. Coincidencia directa por RUT de persona
     if personas:
-        from dotacion.rut import rut_variantes
+        from apps.administracion_finanzas.rrhh.rut import rut_variantes
         for p in personas:
             if colaborador.rut in rut_variantes(str(p)):
                 return True
 
     # 2. Coincidencia por Gerencia / Área
-    from dotacion.models import normalizar_gerencia_oficial
+    from apps.administracion_finanzas.rrhh.models import normalizar_gerencia_oficial
     colaborador_gerencia = normalizar_gerencia_oficial(colaborador.area)
     if gerencias:
         gerencias_norm = {normalizar_gerencia_oficial(g) for g in gerencias if g}
@@ -132,7 +132,7 @@ def matches_announcement_audience(colaborador, audience_filters):
             return True
 
     # 3. Coincidencia por Sección
-    from dotacion.models import normalizar_seccion_estandar
+    from apps.administracion_finanzas.rrhh.models import normalizar_seccion_estandar
     colaborador_seccion = normalizar_seccion_estandar(colaborador.seccion)
     if secciones:
         secciones_norm = {normalizar_seccion_estandar(s) for s in secciones if s}
@@ -189,8 +189,8 @@ def get_target_users_for_announcement(announcement):
         return list(User.objects.filter(is_active=True))
 
     filters = announcement.audience_filters if isinstance(announcement.audience_filters, dict) else {}
-    from dotacion.models import Colaborador
-    from dotacion.rut import rut_variantes
+    from apps.administracion_finanzas.rrhh.models import Colaborador
+    from apps.administracion_finanzas.rrhh.rut import rut_variantes
 
     colaboradores_vigentes = Colaborador.objects.vigentes().only('rut', 'nombre_completo', 'cargo', 'area', 'seccion', 'email')
     colabs_coincidentes = [c for c in colaboradores_vigentes if matches_announcement_audience(c, filters)]

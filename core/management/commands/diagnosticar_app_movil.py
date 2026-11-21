@@ -3,7 +3,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from core.auth_backends import resolver_usuario_por_identificador
 from core.mobile_auth import roles_movil
-from dotacion.rut import es_rut_valido, formatear_rut, rut_variantes
+from apps.administracion_finanzas.rrhh.rut import es_rut_valido, formatear_rut, rut_variantes
 
 
 class Command(BaseCommand):

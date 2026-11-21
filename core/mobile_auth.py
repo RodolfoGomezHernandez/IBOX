@@ -21,7 +21,7 @@ from django.http import JsonResponse
 from django.utils.crypto import constant_time_compare
 
 from core.permissions import tiene_permiso
-from dotacion.rut import es_rut_valido, rut_variantes
+from apps.administracion_finanzas.rrhh.rut import es_rut_valido, rut_variantes
 
 SAL_TOKEN_MOVIL = 'core.api_movil.token'
 VIGENCIA_TOKEN_SEGUNDOS = 60 * 60 * 24 * 30
@@ -98,7 +98,7 @@ def acceso_movil_revocado(user):
     if user.is_staff or user.is_superuser:
         return False
     from core.audience_utils import _get_linked_colaborador_for_user
-    from dotacion.access_accounts import colaborador_habilitado_para_acceso
+    from apps.administracion_finanzas.rrhh.access_accounts import colaborador_habilitado_para_acceso
     colaborador = _get_linked_colaborador_for_user(user)
     if colaborador is None:
         return False

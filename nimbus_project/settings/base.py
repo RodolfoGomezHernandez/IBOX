@@ -1,7 +1,13 @@
 from pathlib import Path
 import os
+import sys
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+# Registrar el contenedor apps en sys.path para resolución modular de módulos ERP
+_apps_path = str(BASE_DIR / 'apps')
+if _apps_path not in sys.path:
+    sys.path.insert(0, _apps_path)
 
 # Carga automática de variables de entorno desde .env si existe en la raíz
 _env_path = BASE_DIR / '.env'
@@ -27,8 +33,9 @@ SESSION_COOKIE_NAME = os.environ.get('SESSION_COOKIE_NAME', 'nimbus_session')
 
 INSTALLED_APPS = [
     'core',
-    'dotacion',
-    'reclutamiento',
+    'apps.administracion_finanzas.apps.AdministracionFinanzasConfig',
+    'apps.administracion_finanzas.rrhh.apps.RRHHConfig',
+    'apps.administracion_finanzas.personas.apps.PersonasConfig',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',

@@ -708,12 +708,39 @@
                         </a>
                     </li>
 
-                    <!-- MÓDULO: DOTACIÓN -->
+                    <!-- APLICACIÓN PRINCIPAL: ADMINISTRACIÓN Y FINANZAS -->
+                    <li class="nxl-item nxl-caption">
+                        <label>Administración y Finanzas</label>
+                    </li>
+
+                    <!-- SUB-APLICACIÓN: PERSONAS (RECLUTAMIENTO Y SELECCIÓN) -->
+                    {% if request.user|tiene_permiso:"reclutamiento.ver" or request.user.is_superuser %}
+                    <li class="nxl-item nxl-hasmenu {% if 'personas' in request.path or 'reclutamiento' in request.path or 'postulaciones' in request.path %}nxl-trigger active{% endif %}">
+                        <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
+                            <span class="nxl-micon"><i data-feather="user-plus"></i></span>
+                            <span class="nxl-mtext">Personas</span>
+                            <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
+                        </a>
+                        <ul class="nxl-submenu">
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'crear_solicitud' %}active{% endif %}">
+                                <a href="{% url 'lista_solicitudes' %}" class="nxl-link">Solicitudes de Selección</a>
+                            </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_candidatos' %}active{% endif %}">
+                                <a href="{% url 'lista_candidatos' %}?base_general=1" class="nxl-link">Base General Postulantes</a>
+                            </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'kpis_temporadas' %}active{% endif %}">
+                                <a href="{% url 'kpis_temporadas' %}" class="nxl-link">Métricas de Temporada</a>
+                            </li>
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    <!-- SUB-APLICACIÓN: RRHH (DOTACIÓN Y COLABORADORES) -->
                     {% if request.user|tiene_permiso:"dotacion.ver" or request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
-                    <li class="nxl-item nxl-hasmenu {% if 'dotacion' in request.path %}nxl-trigger active{% endif %}">
+                    <li class="nxl-item nxl-hasmenu {% if 'rrhh' in request.path or 'dotacion' in request.path %}nxl-trigger active{% endif %}">
                         <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
                             <span class="nxl-micon"><i data-feather="users"></i></span>
-                            <span class="nxl-mtext">Dotación ERP</span>
+                            <span class="nxl-mtext">RRHH</span>
                             <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
                         </a>
                         <ul class="nxl-submenu">
@@ -727,28 +754,6 @@
                                 <a href="{% url 'dotacion_bloqueados' %}" class="nxl-link">Lista Bloqueados</a>
                             </li>
                             {% endif %}
-                        </ul>
-                    </li>
-                    {% endif %}
-
-                    <!-- MÓDULO: RECLUTAMIENTO -->
-                    {% if request.user|tiene_permiso:"reclutamiento.ver" or request.user.is_superuser %}
-                    <li class="nxl-item nxl-hasmenu {% if 'reclutamiento' in request.path or 'postulaciones' in request.path %}nxl-trigger active{% endif %}">
-                        <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
-                            <span class="nxl-micon"><i data-feather="user-plus"></i></span>
-                            <span class="nxl-mtext">Reclutamiento</span>
-                            <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
-                        </a>
-                        <ul class="nxl-submenu">
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'crear_solicitud' %}active{% endif %}">
-                                <a href="{% url 'lista_solicitudes' %}" class="nxl-link">Solicitudes de Selección</a>
-                            </li>
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_candidatos' %}active{% endif %}">
-                                <a href="{% url 'lista_candidatos' %}?base_general=1" class="nxl-link">Base General Postulantes</a>
-                            </li>
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'kpis_temporadas' %}active{% endif %}">
-                                <a href="{% url 'kpis_temporadas' %}" class="nxl-link">Métricas de Temporada</a>
-                            </li>
                         </ul>
                     </li>
                     {% endif %}

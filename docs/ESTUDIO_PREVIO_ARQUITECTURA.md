@@ -31,9 +31,38 @@ El objetivo estratégico es convertir **Nimbus ERP** en una solución integral d
 | Módulo | Estado Previo (As-Is) | Estado Actual (Fase 0 + Estilos Integrados) |
 | :--- | :--- | :--- |
 | **`core`** | Modelos con textos de marca obsoletos (`IntranetConfig`), `auth_views` con nomenclatura antigua. | **Saneado:** Nombres actualizados a Nimbus ERP, migración `0039` aplicada. `NimbusLoginView` establecido con aliases oficiales. |
-| **`dotacion`** | Monolito `views.py` (164 KB / 3.730 líneas). | **Modularizado:** Paquete `dotacion/views/` (7 submódulos cohesivos: `common`, `colaborador_views`, `bloqueados_views`, `perfiles_views`, `export_views`, `configuracion_views`, `auditoria_views`). URLs 100% compatibles. |
-| **`reclutamiento`** | Monolito `views.py` (290 KB / 6.225 líneas). | **Modularizado:** Paquete `reclutamiento/views/` (7 submódulos cohesivos: `common`, `solicitudes_views`, `candidatos_views`, `portal_views`, `whatsapp_views`, `export_views`, `kpis_views`). URLs 100% compatibles. |
+| **`dotacion`** | Monolito `views.py` (164 KB / 3.730 líneas). | **Reestructurado en Sub-App RRHH:** Migrado a `apps/administracion_finanzas/rrhh/` con vistas modulares (`views/`). URLs y permisos 100% retrocompatibles. |
+| **`reclutamiento`** | Monolito `views.py` (290 KB / 6.225 líneas). | **Reestructurado en Sub-App Personas (Foco Actual):** Migrado a `apps/administracion_finanzas/personas/` con vistas modulares (`views/`). URLs y rutas canónicas verificadas. |
 | **Diseño & UI** | Diferencias visuales y botones ad-hoc en dotación y dashboard. | **Integrado:** Rama `revisar_estilos_guia` fusionada. Especificación canónica en `DESIGN_SYSTEM.md`, pestañas `.customers-nav-tabs`, remoción de selector de idioma y mejoras responsivas. |
+
+### 2.2 Reestructuración Modular: Macro-Aplicación Administración y Finanzas
+Se organizó la jerarquía de código para responder a la estructura empresarial real:
+```text
+apps/
+└── administracion_finanzas/                  # Aplicación Principal
+    ├── __init__.py
+    ├── apps.py                               # AdministracionFinanzasConfig
+    ├── urls.py                               # Enrutador principal del área
+    ├── personas/                             # Sub-aplicación Personas (Reclutamiento y Selección - FOCO ACTUAL)
+    │   ├── apps.py                           # PersonasConfig (label='reclutamiento' para integridad de BD y Auth)
+    │   ├── models.py                         # Candidatos, Solicitudes, Charlas, Fichas, Temporadas
+    │   ├── urls.py                           # Rutas de reclutamiento, portal público, KPIs y webhooks
+    │   ├── views/                            # Paquete modular de 7 submódulos de vistas
+    │   ├── forms.py, servicios.py, etc.
+    │   └── templates/reclutamiento/          # Plantillas UI Duralux
+    └── rrhh/                                 # Sub-aplicación RRHH (Dotación y Colaboradores)
+        ├── apps.py                           # RRHHConfig (label='dotacion' para integridad de BD y Auth)
+        ├── models.py                         # Colaboradores, Fichas, Bloqueados, Estructura
+        ├── urls.py                           # Rutas de dotación, fichas, perfiles y auditoría
+        ├── views/                            # Paquete modular de 7 submódulos de vistas
+        └── templates/dotacion/               # Plantillas UI Duralux
+```
+
+#### Enrutamiento Canónico y Retrocompatibilidad de Rutas:
+- **Área Principal:** `/administracion-finanzas/personas/...` y `/administracion-finanzas/rrhh/...`
+- **Sub-Apps Canónicas:** `/personas/...` y `/rrhh/...`
+- **Alias de Compatibilidad:** `/reclutamiento/...` y `/dotacion/...` (mantienen vigencia para enlaces externos, QR y marcadores).
+- **Resolución Inversa:** Todos los nombres de URL (`lista_solicitudes`, `lista_candidatos`, `dotacion_index`, etc.) se resuelven sin alterar templates existentes.
 
 ---
 
