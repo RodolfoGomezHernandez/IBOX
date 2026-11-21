@@ -71,7 +71,7 @@ def _auto_provision_local_user_for_login(raw_identifier):
 from django.contrib import messages
 from core.middleware import MAX_INTENTOS_ANTES_BLOQUEO, VENTANA_INTENTOS_MINUTOS
 
-class AuroraLoginView(LoginView):
+class NimbusLoginView(LoginView):
     template_name = 'registration/login.html'
     redirect_authenticated_user = True
 
@@ -226,4 +226,13 @@ class AuroraPasswordResetCompleteView(PasswordResetCompleteView):
 def logout_view(request):
     auth_logout(request)
     return redirect(settings.LOGOUT_REDIRECT_URL)
+
+
+# Aliases oficiales Nimbus ERP
+AuroraLoginView = NimbusLoginView
+NimbusPasswordChangeView = AuroraPasswordChangeView
+NimbusPasswordResetView = AuroraPasswordResetView
+NimbusPasswordResetDoneView = AuroraPasswordResetDoneView
+NimbusPasswordResetConfirmView = AuroraPasswordResetConfirmView
+NimbusPasswordResetCompleteView = AuroraPasswordResetCompleteView
 
