@@ -4,6 +4,7 @@
 - **Fecha:** 21 de Noviembre de 2026
 - **Rama Activa:** `estudio_previo_arquitectura`
 - **Rama Base:** `dev` (Commit: `de3260c`)
+- **Ramas Integradas:** `revisar_estilos_guia` (Commit: `d6afc6d`)
 - **Entorno de Trabajo:** Worktree Aislado (`Nimbus/estudio_previo_arquitectura`)
 - **Framework & Runtime:** Django 6.x | Python 3.12+ (Entorno Virtual: `C:\Nimbus\venv`)
 - **Sistema de Diseño:** Duralux SCSS Framework (`core/static/core/css/duralux.css`) + Feather Icons
@@ -27,11 +28,12 @@ El objetivo estratégico es convertir **Nimbus ERP** en una solución integral d
 
 ### 2.1 Módulos y Estado de Refactorización
 
-| Módulo | Estado Previo (As-Is) | Estado Actual (Fase 0 Completada) |
+| Módulo | Estado Previo (As-Is) | Estado Actual (Fase 0 + Estilos Integrados) |
 | :--- | :--- | :--- |
 | **`core`** | Modelos con textos de marca obsoletos (`IntranetConfig`), `auth_views` con nomenclatura antigua. | **Saneado:** Nombres actualizados a Nimbus ERP, migración `0039` aplicada. `NimbusLoginView` establecido con aliases oficiales. |
 | **`dotacion`** | Monolito `views.py` (164 KB / 3.730 líneas). | **Modularizado:** Paquete `dotacion/views/` (7 submódulos cohesivos: `common`, `colaborador_views`, `bloqueados_views`, `perfiles_views`, `export_views`, `configuracion_views`, `auditoria_views`). URLs 100% compatibles. |
 | **`reclutamiento`** | Monolito `views.py` (290 KB / 6.225 líneas). | **Modularizado:** Paquete `reclutamiento/views/` (7 submódulos cohesivos: `common`, `solicitudes_views`, `candidatos_views`, `portal_views`, `whatsapp_views`, `export_views`, `kpis_views`). URLs 100% compatibles. |
+| **Diseño & UI** | Diferencias visuales y botones ad-hoc en dotación y dashboard. | **Integrado:** Rama `revisar_estilos_guia` fusionada. Especificación canónica en `DESIGN_SYSTEM.md`, pestañas `.customers-nav-tabs`, remoción de selector de idioma y mejoras responsivas. |
 
 ---
 
@@ -110,7 +112,7 @@ graph TD
 
 | Fase | Alcance y Entregables | Estado |
 | :---: | :--- | :---: |
-| **Fase 0 (Inmediata)** | **Saneamiento y Estructuración Base:**<br>- Limpieza de textos residuales de marca en `core/models.py`.<br>- Migración `core.0039` aplicada con éxito.<br>- Modularización de `dotacion/views.py` (164 KB -> paquete con 7 módulos).<br>- Modularización de `reclutamiento/views.py` (290 KB -> paquete con 7 módulos).<br>- `manage.py test` ejecutado con éxito (0 fallos). | **COMPLETADA** ✅ |
+| **Fase 0 (Inmediata)** | **Saneamiento, Modularización Base y Estilos:**<br>- Limpieza de textos residuales de marca en `core/models.py`.<br>- Migración `core.0039` aplicada con éxito.<br>- Modularización de `dotacion/views.py` (164 KB -> paquete con 7 módulos).<br>- Modularización de `reclutamiento/views.py` (290 KB -> paquete con 7 módulos).<br>- Fusión e integración de la rama `revisar_estilos_guia` (`d6afc6d`).<br>- `manage.py test` ejecutado con éxito (0 fallos). | **COMPLETADA** ✅ |
 | **Fase 1** | **Completitud de RRHH & Legal:**<br>- Módulo de Nómina/Remuneraciones con cálculo legal e interfaz con LRE DT.<br>- Módulo de Asistencia con cumplimiento Res. Exenta 058.<br>- Extracción de evaluaciones a app propia (`evaluaciones`). | **SIGUIENTE** ⏳ |
 | **Fase 2** | **Operaciones y Cadena de Suministro:**<br>- App `compras` (Requisiciones con aprobación y Órdenes de Compra).<br>- App `inventario` (Bodegas, kardex valorizado PMP, insumos agrícolas/operacionales).<br>- Vinculación de dotación a faenas operativas. | Pendiente |
 | **Fase 3** | **Finanzas, Contabilidad & Facturación Electrónica:**<br>- App `contabilidad` con Plan de Cuentas IFRS y asientos automáticos.<br>- App `facturacion_sii` con emisión DTE y sincronización de compras SII.<br>- App `tesoreria` con conciliación bancaria y pagos masivos. | Pendiente |
