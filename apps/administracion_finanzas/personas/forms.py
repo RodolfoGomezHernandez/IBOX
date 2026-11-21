@@ -491,11 +491,12 @@ class CandidatoBaseForm(forms.ModelForm):
             if field_name in ('foto_facial_base64', 'experiencias', 'acepta_politica_privacidad'):
                 continue
             existing_class = field.widget.attrs.get('class', '')
-            field.widget.attrs['class'] = f"{existing_class} w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500".strip()
-            
-            # Selects need bg-white specifically
             if isinstance(field.widget, forms.Select):
-                field.widget.attrs['class'] += " bg-white"
+                field.widget.attrs['class'] = f"{existing_class} form-select w-full p-2 border rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500".strip()
+            elif isinstance(field.widget, (forms.CheckboxInput, forms.CheckboxSelectMultiple)):
+                field.widget.attrs['class'] = f"{existing_class} form-check-input".strip()
+            else:
+                field.widget.attrs['class'] = f"{existing_class} form-control w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500".strip()
 
         if 'experiencias' in self.fields:
             self.fields['experiencias'].queryset = ExperienciaLaboralCatalogo.objects.filter(activo=True).order_by('orden', 'nombre')
@@ -505,19 +506,19 @@ class CandidatoBaseForm(forms.ModelForm):
         if 'fecha_nacimiento' in self.fields:
             self.fields['fecha_nacimiento'].widget = forms.DateInput(
                 format='%Y-%m-%d',
-                attrs={'class': 'w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500', 'type': 'date'}
+                attrs={'class': 'form-control w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500', 'type': 'date'}
             )
 
         if 'preferencia_turno' in self.fields:
             from .models import Candidato
             self.fields['preferencia_turno'].choices = Candidato.PREFERENCIA_TURNO_OPCIONES
             self.fields['preferencia_turno'].initial = 'INDIFERENTE'
-            self.fields['preferencia_turno'].widget.attrs.update({'class': 'w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white'})
+            self.fields['preferencia_turno'].widget.attrs.update({'class': 'form-select w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white'})
 
         if 'nacionalidad' in self.fields:
             from .models import Candidato
             self.fields['nacionalidad'].choices = [('', 'Selecciona Nacionalidad')] + list(Candidato.NACIONALIDAD_OPCIONES)
-            self.fields['nacionalidad'].widget.attrs.update({'class': 'w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white'})
+            self.fields['nacionalidad'].widget.attrs.update({'class': 'form-select w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white'})
 
         if 'escolaridad' in self.fields:
             from .models import Candidato
@@ -527,6 +528,7 @@ class CandidatoBaseForm(forms.ModelForm):
         if 'titulo_profesional' in self.fields:
             self.fields['titulo_profesional'].required = False
             self.fields['titulo_profesional'].widget.attrs.update({
+                'class': 'form-control w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500',
                 'placeholder': 'Ej: Técnico Agrícola, Contador, Ingeniero, etc.',
             })
 
@@ -536,7 +538,7 @@ class CandidatoBaseForm(forms.ModelForm):
             # Ubicación en cascada Región -> Ciudad -> Comuna -> Sector, tomada de
             # la configuración organizacional. La región no se almacena en la
             # ficha: es el primer filtro de la jerarquía.
-            clase_select = 'w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white'
+            clase_select = 'form-select w-full p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white'
             regiones = list(Region.objects.filter(activo=True).order_by('orden', 'nombre'))
             if regiones and 'ciudad' in self.fields:
                 self.fields['region'].widget = forms.Select(
@@ -1074,12 +1076,11 @@ class ExperienciaLaboralCatalogoForm(forms.ModelForm):
     class Meta:
         from .models import ExperienciaLaboralCatalogo
         model = ExperienciaLaboralCatalogo
-        fields = ['nombre', 'descripcion', 'activo', 'orden']
+        fields = ['nombre', 'descripcion', 'activo']
         widgets = {
-            'nombre': forms.TextInput(attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500', 'placeholder': 'Ej: Enzunchador'}),
-            'descripcion': forms.TextInput(attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500', 'placeholder': 'Descripción breve u oficio...'}),
-            'orden': forms.NumberInput(attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500', 'min': 0}),
-            'activo': forms.CheckboxInput(attrs={'class': 'h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded'}),
+            'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Enzunchador'}),
+            'descripcion': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Descripción breve u oficio...'}),
+            'activo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
     def clean_nombre(self):
@@ -1087,6 +1088,17 @@ class ExperienciaLaboralCatalogoForm(forms.ModelForm):
         if not nombre:
             raise forms.ValidationError('El nombre del oficio o experiencia es obligatorio.')
         return normalizar_texto_etl(nombre)
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        if not instance.orden:
+            from django.db.models import Max
+            from .models import ExperienciaLaboralCatalogo
+            max_orden = ExperienciaLaboralCatalogo.objects.aggregate(m=Max('orden'))['m'] or 0
+            instance.orden = max_orden + 1
+        if commit:
+            instance.save()
+        return instance
 
 
 # La configuración general se edita en dos pantallas distintas. Cada una tiene
@@ -1159,12 +1171,11 @@ class OrigenInscripcionCatalogoForm(forms.ModelForm):
     class Meta:
         from .models import OrigenInscripcionCatalogo
         model = OrigenInscripcionCatalogo
-        fields = ['nombre', 'descripcion', 'activo', 'orden']
+        fields = ['nombre', 'descripcion', 'activo']
         widgets = {
-            'nombre': forms.TextInput(attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500', 'placeholder': 'Ej: FERIA LABORAL'}),
-            'descripcion': forms.TextInput(attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500', 'placeholder': 'Descripción breve del punto u origen...'}),
-            'orden': forms.NumberInput(attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500', 'min': 0}),
-            'activo': forms.CheckboxInput(attrs={'class': 'h-4 w-4 text-sky-600 focus:ring-sky-500 border-gray-300 rounded'}),
+            'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: FERIA LABORAL'}),
+            'descripcion': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Descripción breve del punto u origen...'}),
+            'activo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
     def clean_nombre(self):
@@ -1172,6 +1183,17 @@ class OrigenInscripcionCatalogoForm(forms.ModelForm):
         if not nombre:
             raise forms.ValidationError('El nombre del origen o punto de captación es obligatorio.')
         return normalizar_texto_etl(nombre)
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        if not instance.orden:
+            from django.db.models import Max
+            from .models import OrigenInscripcionCatalogo
+            max_orden = OrigenInscripcionCatalogo.objects.aggregate(m=Max('orden'))['m'] or 0
+            instance.orden = max_orden + 1
+        if commit:
+            instance.save()
+        return instance
 
 
 class TemporadaForm(forms.ModelForm):

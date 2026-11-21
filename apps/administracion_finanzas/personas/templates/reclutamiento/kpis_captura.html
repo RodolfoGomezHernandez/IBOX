@@ -19,42 +19,42 @@
             <h1 class="text-3xl font-black text-slate-900 tracking-tight">Captación de Postulantes</h1>
             <p class="text-slate-500 text-sm mt-0.5">Métricas de atracción, orígenes de inscripción, perfiles y distribución territorial.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="{% url 'lista_candidatos' %}?base_general=1" class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 shadow-sm transition flex items-center gap-2">
-                <i class="fa-solid fa-users"></i> Ver Base General
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'lista_candidatos' %}?base_general=1" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2">
+                <i data-feather="users" style="width: 14px; height: 14px;"></i> <span>Ver Base General</span>
             </a>
-            <a href="{% url 'exportar_candidatos_excel' %}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2">
-                <i class="fa-solid fa-file-excel"></i> Exportar Base Excel
+            <a href="{% url 'exportar_candidatos_excel' %}" class="btn btn-sm btn-success d-inline-flex align-items-center gap-2">
+                <i data-feather="file-text" style="width: 14px; height: 14px;"></i> <span>Exportar Base Excel</span>
             </a>
         </div>
     </div>
 
     <!-- PANEL DE FILTROS Y PRESETS TEMPORALES -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-8 shadow-sm">
+    <div class="card border border-gray-200 rounded-3 p-4 mb-4 shadow-sm bg-white">
         <form id="formFiltrosKPIs" method="GET" class="space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Periodo de Análisis</span>
-                <div class="flex flex-wrap gap-1.5" id="presetsFecha">
-                    <button type="button" onclick="setPresetFecha('hoy')" class="preset-btn px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Hoy</button>
-                    <button type="button" onclick="setPresetFecha('7d')" class="preset-btn px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">7 días</button>
-                    <button type="button" onclick="setPresetFecha('30d')" class="preset-btn px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">30 días</button>
-                    <button type="button" onclick="setPresetFecha('mes')" class="preset-btn px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Este Mes</button>
-                    <button type="button" onclick="setPresetFecha('historico')" class="preset-btn px-3 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-white transition">Histórico Total</button>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 border-bottom border-gray-100">
+                <span class="fs-11 fw-bold text-uppercase tracking-wider text-muted">Periodo de Análisis</span>
+                <div class="btn-group btn-group-sm" role="group" id="presetsFecha">
+                    <button type="button" onclick="setPresetFecha('hoy')" class="btn btn-light-brand preset-btn">Hoy</button>
+                    <button type="button" onclick="setPresetFecha('7d')" class="btn btn-light-brand preset-btn">7 días</button>
+                    <button type="button" onclick="setPresetFecha('30d')" class="btn btn-light-brand preset-btn">30 días</button>
+                    <button type="button" onclick="setPresetFecha('mes')" class="btn btn-light-brand preset-btn">Este Mes</button>
+                    <button type="button" onclick="setPresetFecha('historico')" class="btn btn-primary preset-btn">Histórico Total</button>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha Desde</label>
-                    <input type="date" id="filtroFechaDesde" name="fecha_desde" value="{{ fecha_desde }}" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none text-slate-800 font-medium">
+            <div class="row g-3 pt-2">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Fecha Desde</label>
+                    <input type="date" id="filtroFechaDesde" name="fecha_desde" value="{{ fecha_desde }}" class="form-control form-control-sm">
                 </div>
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha Hasta</label>
-                    <input type="date" id="filtroFechaHasta" name="fecha_hasta" value="{{ fecha_hasta }}" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none text-slate-800 font-medium">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Fecha Hasta</label>
+                    <input type="date" id="filtroFechaHasta" name="fecha_hasta" value="{{ fecha_hasta }}" class="form-control form-control-sm">
                 </div>
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Canal / Punto de Captación</label>
-                    <select id="filtroCanal" name="canal" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none text-slate-800 font-medium">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Canal / Punto de Captación</label>
+                    <select id="filtroCanal" name="canal" class="form-select form-select-sm">
                         <option value="" {% if not canal_id %}selected{% endif %}>Todos los Canales</option>
                         {% if origenes_catalogo %}
                         <optgroup label="Canales de Captación Activos">
@@ -70,9 +70,9 @@
                         </optgroup>
                     </select>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Oficio / Experiencia</label>
-                    <select id="filtroExperiencia" name="experiencia" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none text-slate-800 font-medium">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Oficio / Experiencia</label>
+                    <select id="filtroExperiencia" name="experiencia" class="form-select form-select-sm">
                         <option value="" {% if not experiencia_id %}selected{% endif %}>Todos los Oficios</option>
                         {% for exp in experiencias_catalogo %}
                             <option value="{{ exp.id }}" {% if experiencia_id == exp.id|stringformat:"s" %}selected{% endif %}>{{ exp.nombre }}</option>
@@ -81,12 +81,14 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onclick="limpiarFiltros()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition">
-                    Restablecer
+            <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top border-gray-100">
+                <button type="button" onclick="limpiarFiltros()" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5">
+                    <i data-feather="rotate-ccw" style="width: 13px; height: 13px;"></i>
+                    <span>Restablecer</span>
                 </button>
-                <button type="button" onclick="actualizarDashboard()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2">
-                    <i class="fa-solid fa-arrows-rotate"></i> Actualizar Métricas
+                <button type="button" onclick="actualizarDashboard()" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5">
+                    <i data-feather="rotate-cw" style="width: 13px; height: 13px;"></i>
+                    <span>Actualizar Métricas</span>
                 </button>
             </div>
         </form>
@@ -378,11 +380,14 @@
 
         // Reset visual buttons
         document.querySelectorAll('.preset-btn').forEach(btn => {
-            btn.classList.remove('bg-slate-800', 'text-white');
-            btn.classList.add('bg-slate-100', 'text-slate-700');
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-light-brand');
         });
-        event.target.classList.remove('bg-slate-100', 'text-slate-700');
-        event.target.classList.add('bg-slate-800', 'text-white');
+        const targetBtn = (window.event && window.event.target) ? window.event.target.closest('.preset-btn') : null;
+        if (targetBtn) {
+            targetBtn.classList.remove('btn-light-brand');
+            targetBtn.classList.add('btn-primary');
+        }
 
         if (tipo === 'hoy') {
             inputDesde.value = hoyStr;

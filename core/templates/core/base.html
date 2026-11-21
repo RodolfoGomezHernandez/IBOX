@@ -404,10 +404,14 @@
         }
         html.minimenu .nxl-navigation {
             width: 100px !important;
-            transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            transition: width 0.28s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.28s ease !important;
+            overflow-x: hidden !important;
         }
         html.minimenu .nxl-navigation .m-header .logo.logo-lg {
             display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            transition: opacity 0.1s ease;
         }
         html.minimenu .nxl-navigation .m-header .logo.logo-sm {
             display: block !important;
@@ -439,8 +443,15 @@
         html.minimenu .nxl-navigation:not(:hover) .nxl-arrow,
         html.minimenu .nxl-navigation:not(:hover) .nxl-submenu,
         html.minimenu .nxl-navigation:not(:hover) .card,
-        html.minimenu .nxl-navigation:not(:hover) .nxl-caption label {
-            display: none !important;
+        html.minimenu .nxl-navigation:not(:hover) .nxl-caption label,
+        html.minimenu .nxl-navigation:not(:hover) .m-header .logo.logo-lg {
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+            max-width: 0 !important;
+            overflow: hidden !important;
+            white-space: nowrap !important;
+            transition: opacity 0.08s ease 0s, visibility 0s 0.08s, max-width 0.08s ease 0s !important;
         }
         html.minimenu .nxl-navigation:not(:hover) .navbar-content {
             width: 100px !important;
@@ -499,12 +510,13 @@
             height: 18px !important;
         }
 
-        /* When minimenu IS hovered: expand smoothly to 280px flyout */
+        /* When minimenu IS hovered: expand smoothly to 280px flyout with delayed text fade-in */
         html.minimenu .nxl-navigation:hover {
             width: 280px !important;
             z-index: 1050 !important;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
-            overflow: visible !important;
+            overflow-x: hidden !important;
+            transition: width 0.28s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.28s ease !important;
         }
         html.minimenu .nxl-navigation:hover .m-header {
             padding: 15px 30px !important;
@@ -517,6 +529,9 @@
         }
         html.minimenu .nxl-navigation:hover .m-header .logo.logo-lg {
             display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transition: opacity 0.2s ease 0.22s, visibility 0s 0.22s !important;
         }
         html.minimenu .nxl-navigation:hover .m-header .logo.logo-sm {
             display: none !important;
@@ -530,7 +545,7 @@
             margin: 0 !important;
         }
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-link {
-            display: block !important;
+            display: flex !important;
             width: auto !important;
             height: auto !important;
             max-width: none !important;
@@ -538,29 +553,49 @@
             min-width: 0 !important;
             min-height: 0 !important;
             justify-content: flex-start !important;
+            align-items: center !important;
             padding: 10px 20px !important;
             margin: 0 15px 3px !important;
             border-radius: 5px !important;
             text-align: left !important;
         }
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-micon {
-            display: inline-block !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
             width: auto !important;
             height: auto !important;
             margin-right: 12px !important;
         }
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-mtext,
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-arrow,
         html.minimenu .nxl-navigation:hover .nxl-mtext,
         html.minimenu .nxl-navigation:hover .nxl-arrow {
             display: inline-block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            pointer-events: auto !important;
+            max-width: 190px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            transition: opacity 0.2s ease 0.22s, visibility 0s 0.22s, max-width 0.2s ease 0.22s !important;
         }
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-caption label,
         html.minimenu .nxl-navigation:hover .nxl-caption label {
             display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transition: opacity 0.2s ease 0.22s, visibility 0s 0.22s !important;
         }
         html.minimenu .nxl-navigation:hover .nxl-caption:before {
             content: none !important;
         }
         html.minimenu .nxl-navigation:hover .nxl-hasmenu.nxl-trigger > .nxl-submenu {
             display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transition: opacity 0.2s ease 0.25s, visibility 0s 0.25s !important;
         }
 
         /* Responsividad Global y Adaptabilidad Móvil */

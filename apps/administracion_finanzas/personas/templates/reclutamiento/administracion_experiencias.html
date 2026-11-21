@@ -16,26 +16,39 @@
                 <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Administra los orígenes de inscripción presencial, los oficios y el estado del portal público.</p>
             </div>
         </div>
-        <div class="flex items-center gap-2">
-            <button type="button" onclick="copiarLinkPortal('{{ request.scheme }}://{{ request.get_host }}{% url 'registro_publico' %}')" class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition shadow-sm flex items-center gap-2" title="Copiar enlace al portapapeles">
-                <i class="fa-solid fa-copy text-sky-500"></i> Copiar Link
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" onclick="copiarLinkPortal('{{ request.scheme }}://{{ request.get_host }}{% url 'registro_publico' %}')" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2" title="Copiar enlace al portapapeles">
+                <i data-feather="copy" style="width: 14px; height: 14px;"></i> <span>Copiar Link</span>
             </button>
-            <a href="{% url 'registro_publico' %}" target="_blank" class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition shadow-sm flex items-center gap-2" title="Abrir portal público">
-                <i class="fa-solid fa-arrow-up-right-from-square text-slate-400"></i> Abrir Portal
+            <a href="{% url 'registro_publico' %}" target="_blank" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2" title="Abrir portal público">
+                <i data-feather="external-link" style="width: 14px; height: 14px;"></i> <span>Abrir Portal</span>
             </a>
         </div>
     </div>
 
-    <!-- Navegación por Pestañas (Atajos F1 / F2) -->
-    <div class="flex border-b border-slate-200 mb-8 gap-2">
-        <button type="button" onclick="cambiarTabConfig('origenes')" id="tab-btn-origenes" class="tab-btn-config px-5 py-3 text-xs sm:text-sm font-bold border-b-2 border-sky-600 text-sky-600 flex items-center gap-2 transition">
-            <i class="fa-solid fa-location-dot text-sky-500"></i> Orígenes de Inscripción Manual
-            <span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-mono font-bold">{{ origenes_captacion|length }}</span>
-        </button>
-        <button type="button" onclick="cambiarTabConfig('oficios')" id="tab-btn-oficios" class="tab-btn-config px-5 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition">
-            <i class="fa-solid fa-briefcase"></i> Oficios y Portal Público
-            <span class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-mono font-bold">{{ experiencias|length }}</span>
-        </button>
+    <!-- Navegación por Pestañas Oficial Duralux (Atajos F1 / F2) -->
+    <div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white overflow-hidden">
+        <div class="card-header p-0 bg-white border-bottom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between px-3">
+            <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button type="button" onclick="cambiarTabConfig('origenes')" id="tab-btn-origenes" class="nav-link active d-inline-flex align-items-center gap-2" role="tab" aria-selected="true">
+                        <i data-feather="map-pin" style="width: 16px; height: 16px;"></i>
+                        <span>Orígenes de Inscripción Manual</span>
+                        <span class="badge bg-soft-primary text-primary ms-1">{{ origenes_captacion|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button type="button" onclick="cambiarTabConfig('oficios')" id="tab-btn-oficios" class="nav-link d-inline-flex align-items-center gap-2" role="tab" aria-selected="false">
+                        <i data-feather="briefcase" style="width: 16px; height: 16px;"></i>
+                        <span>Oficios y Portal Público</span>
+                        <span class="badge bg-soft-secondary text-secondary ms-1">{{ experiencias|length }}</span>
+                    </button>
+                </li>
+            </ul>
+            <div class="fs-11 fw-semibold text-muted py-2 py-sm-0 pe-2">
+                Navegación rápida: <kbd class="px-1.5 py-0.5 rounded bg-light border text-muted font-monospace fs-10">F1</kbd> Orígenes / <kbd class="px-1.5 py-0.5 rounded bg-light border text-muted font-monospace fs-10">F2</kbd> Oficios
+            </div>
+        </div>
     </div>
 
     <!-- PESTAÑA 1: ORÍGENES DE INSCRIPCIÓN MANUAL (Presencial / Terreno) -->
@@ -66,19 +79,14 @@
                             {{ form_origen.descripcion }}
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3 items-center">
-                            <div>
-                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Orden</label>
-                                {{ form_origen.orden }}
-                            </div>
-                            <div class="flex items-center gap-2 pt-4">
-                                {{ form_origen.activo }}
-                                <label class="text-xs font-semibold text-slate-700">Activo inmediatamente</label>
-                            </div>
+                        <div class="form-check form-switch pt-2">
+                            {{ form_origen.activo }}
+                            <label class="form-check-label fs-12 fw-semibold text-dark ms-2" for="{{ form_origen.activo.id_for_label }}">Activo inmediatamente</label>
                         </div>
 
-                        <button type="submit" class="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow transition">
-                            Agregar Origen al Catálogo
+                        <button type="submit" class="btn btn-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-2">
+                            <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                            <span>Agregar Origen al Catálogo</span>
                         </button>
                     </form>
                 </div>
@@ -194,8 +202,9 @@
                             </span>
                         </div>
 
-                        <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow transition">
-                            Guardar Configuración del Portal
+                        <button type="submit" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2">
+                            <i data-feather="save" style="width: 14px; height: 14px;"></i>
+                            <span>Guardar Configuración del Portal</span>
                         </button>
                     </form>
                 </div>
@@ -211,11 +220,12 @@
                         <input type="hidden" name="action" value="guardar_sillas_por_charla">
                         <div>
                             <label for="sillas_por_charla" class="block text-xs font-bold uppercase text-slate-600 mb-1">Sillas por charla</label>
-                            <input type="number" id="sillas_por_charla" name="sillas_por_charla" min="1" max="500" required value="{{ config_gral.sillas_por_charla }}" class="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 text-sm">
+                            <input type="number" id="sillas_por_charla" name="sillas_por_charla" min="1" max="500" required value="{{ config_gral.sillas_por_charla }}" class="form-control text-sm">
                             <p class="text-[11px] text-slate-400 mt-1">Al llenarse una charla, los siguientes confirmados del día pasan a la siguiente. Cambiarlo no reubica a quienes ya tienen silla.</p>
                         </div>
-                        <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow transition">
-                            Guardar Cupo de Charlas
+                        <button type="submit" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2">
+                            <i data-feather="check" style="width: 14px; height: 14px;"></i>
+                            <span>Guardar Cupo de Charlas</span>
                         </button>
                     </form>
                 </div>
@@ -225,7 +235,7 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="p-5 border-b border-slate-100 bg-slate-50/50">
                         <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-                            <i class="fa-solid fa-plus text-emerald-500"></i> Nuevo Oficio / Habilidad
+                            <i data-feather="plus" class="text-primary" style="width: 16px; height: 16px;"></i> Nuevo Oficio / Habilidad
                         </h3>
                         <p class="text-xs text-slate-500 mt-1">Se agregará a las opciones que el postulante puede marcar.</p>
                     </div>
@@ -243,18 +253,15 @@
                             {{ form_exp.descripcion }}
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3 items-center">
-                            <div>
-                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Orden</label>
-                                {{ form_exp.orden }}
-                            </div>
-                            <div class="flex items-center gap-2 pt-4">
-                                {{ form_exp.activo }}
-                                <label class="text-xs font-semibold text-slate-700">Activo inmediatamente</label>
-                            </div>
+                        <div class="form-check form-switch pt-2">
+                            {{ form_exp.activo }}
+                            <label class="form-check-label fs-12 fw-semibold text-dark ms-2" for="{{ form_exp.activo.id_for_label }}">Activo inmediatamente</label>
                         </div>
 
-                        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow transition">
+                        <button type="submit" class="btn btn-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-2">
+                            <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                            <span>Agregar al Catálogo</span>
+                        </button>
                             Agregar al Catálogo
                         </button>
                     </form>
@@ -523,8 +530,8 @@ function cambiarTabConfig(tabId) {
         const content = document.getElementById(`tab-content-${t}`);
         if (!btn || !content) return;
         if (t === tabId) {
-            btn.classList.add('border-sky-600', 'text-sky-600');
-            btn.classList.remove('border-transparent', 'text-slate-500');
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
             content.classList.remove('hidden');
             
             // Foco al primer input interactivo de la pestaña
@@ -533,8 +540,8 @@ function cambiarTabConfig(tabId) {
                 setTimeout(() => primerInput.focus(), 50);
             }
         } else {
-            btn.classList.remove('border-sky-600', 'text-sky-600');
-            btn.classList.add('border-transparent', 'text-slate-500');
+            btn.classList.remove('active');
+            btn.setAttribute('aria-selected', 'false');
             content.classList.add('hidden');
         }
     });
@@ -546,6 +553,9 @@ function cambiarTabConfig(tabId) {
     } else {
         const barraOri = document.getElementById('barraSeleccionOri');
         if (barraOri) barraOri.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+    }
+    if (typeof feather !== 'undefined') {
+        feather.replace();
     }
 }
 

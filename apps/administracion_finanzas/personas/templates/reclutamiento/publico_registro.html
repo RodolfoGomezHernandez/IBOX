@@ -7,7 +7,9 @@
     <title>Portal de Postulación - Nimbus ERP</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'core/css/duralux.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://unpkg.com/feather-icons"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -18,10 +20,20 @@
             transition: opacity 1.5s ease-in-out, transform 8s ease-out;
         }
         .chip-checkbox input:checked + label {
-            background-color: #0284c7;
-            color: #ffffff;
-            border-color: #0284c7;
-            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+            background-color: #ebeefa;
+            color: #3454d1;
+            border-color: #3454d1;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(52, 84, 209, 0.15);
+        }
+        .form-control, .form-select {
+            font-size: 13px !important;
+            border-color: #dcdee4 !important;
+            border-radius: 4px !important;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #3454d1 !important;
+            box-shadow: 0 0 0 0.2rem rgba(52, 84, 209, 0.15) !important;
         }
     </style>
 </head>
@@ -88,12 +100,12 @@
                     </p>
             </div>
 
-            <form method="POST" id="postulacionForm" class="bg-white rounded-3xl shadow-2xl border border-white/40 overflow-hidden">
+            <form method="POST" id="postulacionForm" class="bg-white rounded-3 shadow-lg border border-gray-200 overflow-hidden">
                 {% csrf_token %}
             
             {% if form.errors %}
-            <div class="p-4 bg-rose-50 border-b border-rose-200 text-rose-800 text-xs font-medium flex items-start gap-2">
-                <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 text-sm"></i>
+            <div class="p-4 bg-danger-subtle border-bottom border-danger-subtle text-danger fs-12 font-medium flex items-start gap-2">
+                <i class="fa-solid fa-circle-exclamation text-danger mt-0.5 text-sm"></i>
                 <div>
                     <span class="font-bold">Por favor corrige los siguientes campos para continuar:</span>
                     <ul class="list-disc ml-4 mt-1 space-y-0.5">
@@ -106,148 +118,146 @@
             {% endif %}
 
             <!-- SECCIÓN 1: DATOS PERSONALES -->
-            <div class="p-6 sm:p-8 border-b border-slate-100">
+            <div class="p-6 sm:p-8 border-bottom border-gray-100">
                 <div class="flex items-center gap-2 mb-6">
-                    <span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">1</span>
-                    <h2 class="text-lg font-bold text-slate-900">Datos Personales y Contacto</h2>
+                    <span class="badge bg-soft-primary text-primary fw-bold fs-12 px-2.5 py-1 rounded">1</span>
+                    <h2 class="fs-16 fw-bold text-dark mb-0">Datos Personales y Contacto</h2>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
                     
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">RUT Chileno <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">RUT Chileno <span class="text-danger">*</span></label>
                         {{ form.rut }}
-                        {% if form.rut.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.rut.errors }}</div>{% endif %}
+                        {% if form.rut.errors %}<div class="text-danger fs-12 mt-1">{{ form.rut.errors }}</div>{% endif %}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Nombres <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Nombres <span class="text-danger">*</span></label>
                         {{ form.nombres }}
-                        {% if form.nombres.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.nombres.errors }}</div>{% endif %}
+                        {% if form.nombres.errors %}<div class="text-danger fs-12 mt-1">{{ form.nombres.errors }}</div>{% endif %}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Primer Apellido <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Primer Apellido <span class="text-danger">*</span></label>
                         {{ form.primer_apellido }}
-                        {% if form.primer_apellido.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.primer_apellido.errors }}</div>{% endif %}
+                        {% if form.primer_apellido.errors %}<div class="text-danger fs-12 mt-1">{{ form.primer_apellido.errors }}</div>{% endif %}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Segundo Apellido</label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Segundo Apellido</label>
                         {{ form.segundo_apellido }}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Fecha de Nacimiento <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Fecha de Nacimiento <span class="text-danger">*</span></label>
                         {{ form.fecha_nacimiento }}
-                        <div id="alertaMenorEdad" class="hidden mt-2 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center gap-2">
-                            <i class="fa-solid fa-triangle-exclamation text-rose-500 flex-shrink-0"></i>
+                        <div id="alertaMenorEdad" class="hidden mt-2 p-2.5 bg-danger-subtle border border-danger-subtle rounded-2 text-danger fs-12 fw-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-danger flex-shrink-0"></i>
                             <span>En nuestra empresa no se permite el trabajo a menores de edad. Puedes postular desde el mes en que cumples 18 años.</span>
                         </div>
-                        {% if form.fecha_nacimiento.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.fecha_nacimiento.errors }}</div>{% endif %}
+                        {% if form.fecha_nacimiento.errors %}<div class="text-danger fs-12 mt-1">{{ form.fecha_nacimiento.errors }}</div>{% endif %}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Sexo <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Sexo <span class="text-danger">*</span></label>
                         {{ form.sexo }}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Celular / WhatsApp <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Celular / WhatsApp <span class="text-danger">*</span></label>
                         {{ form.telefono }}
-                        {% if form.telefono.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.telefono.errors }}</div>{% endif %}
+                        {% if form.telefono.errors %}<div class="text-danger fs-12 mt-1">{{ form.telefono.errors }}</div>{% endif %}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Correo Electrónico <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Correo Electrónico <span class="text-danger">*</span></label>
                         {{ form.email }}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Nacionalidad <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Nacionalidad <span class="text-danger">*</span></label>
                         {{ form.nacionalidad }}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Región <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Región <span class="text-danger">*</span></label>
                         {{ form.region }}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Ciudad <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Ciudad <span class="text-danger">*</span></label>
                         {{ form.ciudad }}
-                        {% if form.ciudad.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.ciudad.errors.0 }}</p>{% endif %}
+                        {% if form.ciudad.errors %}<p class="fs-12 text-danger fw-semibold mt-1">{{ form.ciudad.errors.0 }}</p>{% endif %}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Comuna <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Comuna <span class="text-danger">*</span></label>
                         {{ form.comuna }}
-                        {% if form.comuna.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.comuna.errors.0 }}</p>{% endif %}
+                        {% if form.comuna.errors %}<p class="fs-12 text-danger fw-semibold mt-1">{{ form.comuna.errors.0 }}</p>{% endif %}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Sector <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Sector <span class="text-danger">*</span></label>
                         {{ form.sector }}
-                        {% if form.sector.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.sector.errors.0 }}</p>{% endif %}
+                        {% if form.sector.errors %}<p class="fs-12 text-danger fw-semibold mt-1">{{ form.sector.errors.0 }}</p>{% endif %}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Preferencia de Turno</label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Preferencia de Turno</label>
                         {{ form.preferencia_turno }}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Estado Civil <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Estado Civil <span class="text-danger">*</span></label>
                         {{ form.estado_civil }}
-                        {% if form.estado_civil.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.estado_civil.errors.0 }}</p>{% endif %}
+                        {% if form.estado_civil.errors %}<p class="fs-12 text-danger fw-semibold mt-1">{{ form.estado_civil.errors.0 }}</p>{% endif %}
                     </div>
 
-
-
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Título Profesional <span class="text-slate-400 font-normal">(Opcional)</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Título Profesional <span class="text-muted fw-normal">(Opcional)</span></label>
                         {{ form.titulo_profesional }}
-                        {% if form.titulo_profesional.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.titulo_profesional.errors.0 }}</p>{% endif %}
+                        {% if form.titulo_profesional.errors %}<p class="fs-12 text-danger fw-semibold mt-1">{{ form.titulo_profesional.errors.0 }}</p>{% endif %}
                     </div>
 
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Dirección (Calle) <span class="text-rose-500">*</span></label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Dirección (Calle) <span class="text-danger">*</span></label>
                         {{ form.direccion }}
-                        {% if form.direccion.errors %}<p class="text-xs text-rose-600 font-semibold mt-1">{{ form.direccion.errors.0 }}</p>{% endif %}
+                        {% if form.direccion.errors %}<p class="fs-12 text-danger fw-semibold mt-1">{{ form.direccion.errors.0 }}</p>{% endif %}
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Número de Depto/Casa</label>
+                        <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Número de Depto/Casa</label>
                         {{ form.numero }}
                     </div>
 
                 </div>
 
                 <!-- Condición de Jubilación e Inclusión Laboral -->
-                <div class="mt-6 pt-6 border-t border-slate-100">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4 flex items-center gap-2">
-                        <i class="fa-solid fa-heart-pulse text-sky-600"></i> Condición de Jubilación e Inclusión Laboral
+                <div class="mt-6 pt-6 border-top border-gray-100">
+                    <h3 class="fs-11 fw-bold text-uppercase tracking-wider text-muted mb-4 flex items-center gap-2">
+                        <i data-feather="heart" style="width: 14px; height: 14px;" class="text-primary"></i> Condición de Jubilación e Inclusión Laboral
                     </h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">¿Eres Jubilado / Pensionado? <span class="text-rose-500">*</span></label>
+                            <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">¿Eres Jubilado / Pensionado? <span class="text-danger">*</span></label>
                             {{ form.tipo_pension }}
-                            {% if form.tipo_pension.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.tipo_pension.errors }}</div>{% endif %}
+                            {% if form.tipo_pension.errors %}<div class="text-danger fs-12 mt-1">{{ form.tipo_pension.errors }}</div>{% endif %}
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Inclusión Laboral (Ley N° 21.015) <span class="text-rose-500">*</span></label>
+                            <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Inclusión Laboral (Ley N° 21.015) <span class="text-danger">*</span></label>
                             {{ form.tipo_discapacidad }}
-                            <p class="text-[11px] text-slate-400 mt-1">Indica si cuentas con credencial RND / COMPIN o pensión de invalidez.</p>
-                            {% if form.tipo_discapacidad.errors %}<div class="text-rose-600 text-xs mt-1">{{ form.tipo_discapacidad.errors }}</div>{% endif %}
+                            <p class="fs-11 text-muted mt-1">Indica si cuentas con credencial RND / COMPIN o pensión de invalidez.</p>
+                            {% if form.tipo_discapacidad.errors %}<div class="text-danger fs-12 mt-1">{{ form.tipo_discapacidad.errors }}</div>{% endif %}
                         </div>
 
                         <!-- Alerta Dinámica Exención AFP para Pensionados -->
-                        <div id="alertaPensionPublico" class="hidden sm:col-span-2 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs flex items-start gap-3 shadow-xs">
-                            <i class="fa-solid fa-circle-exclamation text-amber-600 text-lg mt-0.5 shrink-0"></i>
+                        <div id="alertaPensionPublico" class="hidden sm:col-span-2 p-3 bg-warning-subtle border border-warning-subtle rounded-2 text-dark fs-12 flex items-start gap-3">
+                            <i data-feather="alert-circle" style="width: 16px; height: 16px;" class="text-warning mt-0.5 shrink-0"></i>
                             <div>
-                                <strong class="font-bold text-amber-900 block text-xs">Aviso Importante para Pensionados / Jubilados:</strong>
-                                <p class="mt-0.5 text-amber-800 leading-relaxed">Al encontrarte en condición de pensionado(a), deberás presentar para tu contratación el <span class="font-bold">Certificado de Exención de Cotizaciones</span>, el cual debes solicitar directamente en tu respectiva AFP.</p>
+                                <strong class="fw-bold text-dark block fs-12">Aviso Importante para Pensionados / Jubilados:</strong>
+                                <p class="mt-0.5 text-muted leading-relaxed">Al encontrarte en condición de pensionado(a), deberás presentar para tu contratación el <span class="fw-bold">Certificado de Exención de Cotizaciones</span>, el cual debes solicitar directamente en tu respectiva AFP.</p>
                             </div>
                         </div>
                     </div>
@@ -255,12 +265,12 @@
             </div>
 
             <!-- SECCIÓN 2: EXPERIENCIA LABORAL / OFICIOS -->
-            <div class="p-6 sm:p-8 border-b border-slate-100 bg-slate-50/40">
+            <div class="p-6 sm:p-8 border-bottom border-gray-100 bg-slate-50/50">
                 <div class="flex items-center gap-2 mb-2">
-                    <span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">2</span>
-                    <h2 class="text-lg font-bold text-slate-900">Experiencia Laboral y Oficios</h2>
+                    <span class="badge bg-soft-primary text-primary fw-bold fs-12 px-2.5 py-1 rounded">2</span>
+                    <h2 class="fs-16 fw-bold text-dark mb-0">Experiencia Laboral y Oficios</h2>
                 </div>
-                <p class="text-xs text-slate-500 mb-6">
+                <p class="fs-12 text-muted mb-6">
                     Selecciona todos los oficios o áreas en las que posees experiencia previa (puedes marcar más de una):
                 </p>
 
@@ -269,56 +279,56 @@
                     <div class="chip-checkbox">
                         <input type="checkbox" name="experiencias" value="{{ exp.id }}" id="exp_{{ exp.id }}" class="hidden"
                             {% if exp.id|stringformat:"i" in form.experiencias.value or exp in form.instance.experiencias.all %}checked{% endif %}>
-                        <label for="exp_{{ exp.id }}" class="flex items-center justify-center text-center p-3 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold cursor-pointer hover:border-sky-300 hover:bg-sky-50/50 transition select-none">
+                        <label for="exp_{{ exp.id }}" class="flex items-center justify-center text-center p-3 rounded border border-gray-200 bg-white text-dark fs-12 fw-semibold cursor-pointer transition select-none">
                             {{ exp.nombre }}
                         </label>
                     </div>
                     {% empty %}
-                    <p class="text-xs text-slate-400 col-span-full">No hay experiencias catalogadas actualmente.</p>
+                    <p class="fs-12 text-muted col-span-full">No hay experiencias catalogadas actualmente.</p>
                     {% endfor %}
                 </div>
             </div>
 
             <!-- SECCIÓN 3: CONSENTIMIENTO LEGAL DE DATOS (LEY N° 21.719) -->
-            <div class="p-6 sm:p-8 bg-slate-900 text-white">
+            <div class="p-6 sm:p-8 bg-white border-top border-gray-100">
                 <div class="flex items-center gap-2 mb-4">
-                    <div class="w-6 h-6 rounded-full bg-sky-400 text-slate-900 text-xs font-black flex items-center justify-center">3</div>
-                    <h2 class="text-lg font-bold text-white">Consentimiento y Protección de Datos Personales</h2>
+                    <span class="badge bg-soft-primary text-primary fw-bold fs-12 px-2.5 py-1 rounded">3</span>
+                    <h2 class="fs-16 fw-bold text-dark mb-0">Consentimiento y Protección de Datos Personales</h2>
                 </div>
 
-                <div class="bg-slate-800/80 rounded-2xl p-4 sm:p-5 border border-slate-700 text-xs text-slate-300 leading-relaxed space-y-3 mb-6">
-                    <div class="flex items-center justify-between flex-wrap gap-2 text-sky-400 font-bold">
+                <div class="card border border-gray-200 bg-light p-4 rounded-3 fs-12 leading-relaxed mb-6">
+                    <div class="flex items-center justify-between flex-wrap gap-2 text-primary font-bold mb-2">
                         <div class="flex items-center gap-2">
-                            <i class="fa-solid fa-shield-halved text-sm"></i>
+                            <i data-feather="shield" style="width: 16px; height: 16px;"></i>
                             <span>Tratamiento de Datos Personales (Ley N° 21.719 y Ley N° 19.628)</span>
                         </div>
-                        <a href="{% url 'politica_privacidad' %}" target="_blank" class="text-xs text-sky-300 hover:text-white underline font-semibold flex items-center gap-1">
-                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Ver Documento Legal Completo
+                        <a href="{% url 'politica_privacidad' %}" target="_blank" class="fs-11 text-primary text-decoration-underline font-semibold flex items-center gap-1">
+                            <i data-feather="external-link" style="width: 12px; height: 12px;"></i> Ver Documento Legal Completo
                         </a>
                     </div>
-                    <p>
+                    <p class="text-muted mb-2">
                         En cumplimiento de la legislación chilena sobre protección de datos personales, autorizo a <strong>NIMBUS ENTERPRISE ERP</strong> a recopilar, almacenar y tratar mis datos personales con la finalidad exclusiva de gestionar mi postulación, verificar idoneidad laboral, coordinar citaciones mediante WhatsApp/llamadas y formalizar mi eventual contratación laboral.
                     </p>
-                    <p class="text-[11px] text-slate-400">
+                    <p class="fs-11 text-muted mb-0">
                         La empresa garantiza la estricta confidencialidad de la información y la prohibición de cesión a terceros ajenos. Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición conforme a la ley.
                     </p>
                 </div>
 
-                <div class="flex items-start gap-3 p-4 rounded-xl bg-slate-800/50 border border-slate-700">
-                    <input type="checkbox" name="acepta_politica_privacidad" id="id_acepta_politica_privacidad" required class="mt-1 h-5 w-5 rounded border-slate-600 bg-slate-900 text-sky-500 focus:ring-sky-400 focus:ring-offset-slate-900 cursor-pointer">
-                    <label for="id_acepta_politica_privacidad" class="text-xs text-slate-200 cursor-pointer select-none">
-                        <strong>He leído y acepto expresamente la <a href="{% url 'politica_privacidad' %}" target="_blank" class="text-sky-400 hover:text-sky-300 underline font-bold">Política de Privacidad y Tratamiento de Datos Personales</a></strong> para participar en los procesos de postulación y selección laboral. <span class="text-rose-400">*</span>
+                <div class="form-check p-3 rounded-2 bg-light border border-gray-200 flex items-start gap-2">
+                    <input type="checkbox" name="acepta_politica_privacidad" id="id_acepta_politica_privacidad" required class="form-check-input mt-1 cursor-pointer">
+                    <label for="id_acepta_politica_privacidad" class="form-check-label fs-12 text-dark cursor-pointer select-none ms-2">
+                        <strong>He leído y acepto expresamente la <a href="{% url 'politica_privacidad' %}" target="_blank" class="text-primary text-decoration-underline font-bold">Política de Privacidad y Tratamiento de Datos Personales</a></strong> para participar en los procesos de postulación y selección laboral. <span class="text-danger">*</span>
                     </label>
                 </div>
                 {% if form.acepta_politica_privacidad.errors %}
-                <div class="text-rose-400 text-xs mt-2 font-semibold">{{ form.acepta_politica_privacidad.errors }}</div>
+                <div class="text-danger fs-12 mt-2 font-semibold">{{ form.acepta_politica_privacidad.errors }}</div>
                 {% endif %}
 
-                <!-- BOTÓN ENVIAR POSTULACIÓN -->
+                <!-- BOTÓN ENVIAR POSTULACIÓN OFICIAL DURALUX -->
                 <div class="mt-8 flex justify-center">
-                    <button type="submit" id="submitBtn" class="w-full sm:w-auto px-12 py-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-base font-bold rounded-2xl shadow-xl shadow-emerald-500/20 transition transform hover:scale-[1.02] flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-paper-plane text-sm"></i>
-                        Enviar Postulación
+                    <button type="submit" id="submitBtn" class="btn btn-lg btn-primary px-5 py-3 d-inline-flex align-items-center justify-content-center gap-2">
+                        <i data-feather="send" style="width: 16px; height: 16px;"></i>
+                        <span>Enviar Postulación</span>
                     </button>
                 </div>
             </div>
@@ -422,6 +432,9 @@
                 consentCheckbox.focus();
             }
         });
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
     </script>
     <script src="{% static 'core/rut.js' %}"></script>
 {% include 'reclutamiento/partials/_cascada_ubicaciones.html' %}

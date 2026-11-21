@@ -13,25 +13,27 @@
         --aurora-sky: #3454d1;
         --aurora-navy: #283c50;
     }
-    /* --- Barra de herramientas y menús desplegables de Reclutamiento --- */
+    /* --- Barra de herramientas y menús desplegables de Reclutamiento (Tokens Oficiales Duralux) --- */
     .rec-btn-primario {
-        display: inline-flex; align-items: center; gap: .5rem;
-        padding: .5rem 1rem; border-radius: .5rem;
-        background: var(--aurora-orange); color: #fff;
-        font-size: .875rem; font-weight: 600; white-space: nowrap;
-        box-shadow: 0 1px 2px rgba(0,0,0,.08); transition: background .15s ease;
+        display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+        padding: 8px 16px; border-radius: 4px;
+        background: #3454d1; color: #fff;
+        font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+        box-shadow: none; border: 1px solid #3454d1; text-decoration: none;
+        transition: all .2s ease;
     }
-    .rec-btn-primario:hover { background: var(--aurora-orange-deep); }
+    .rec-btn-primario:hover { background: #2a44a8; border-color: #2a44a8; color: #fff; }
 
     .rec-btn-secundario {
-        display: inline-flex; align-items: center; gap: .5rem;
-        padding: .5rem .875rem; border-radius: .5rem;
-        background: #fff; color: var(--aurora-charcoal);
-        border: 1px solid var(--aurora-line);
-        font-size: .875rem; font-weight: 500; white-space: nowrap;
-        transition: background .15s ease, border-color .15s ease;
+        display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+        padding: 8px 16px; border-radius: 4px;
+        background: #fff; color: #283c50;
+        border: 1px solid #dcdee4;
+        font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+        text-decoration: none;
+        transition: all .2s ease;
     }
-    .rec-btn-secundario:hover { background: var(--aurora-mist); border-color: #c3ccd4; }
+    .rec-btn-secundario:hover { background: #ebeefa; border-color: #ced4da; color: #3454d1; }
     .rec-btn-secundario:disabled { opacity: .5; cursor: not-allowed; }
 
     .rec-menu-panel {
@@ -180,28 +182,28 @@
                 Selecciona fichas para ver las acciones masivas
             </p>
 
-            <a href="{% url 'kpis_captura' %}" class="rec-btn-secundario" title="Ver análisis y gráficos de captación de postulantes">
-                <i class="fa-solid fa-chart-pie text-sky-600"></i> <span class="hidden md:inline">KPIs de Captura</span>
+            <a href="{% url 'kpis_captura' %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5" title="Ver análisis y gráficos de captación de postulantes">
+                <i data-feather="pie-chart" style="width: 14px; height: 14px;"></i> <span class="hidden md:inline">KPIs de Captura</span>
             </a>
 
             <!-- Agregar candidatos / postulantes -->
             {% if solicitud_id and not base_general %}
-            <button type="button" onclick="abrirModalCargaRuts()" class="rec-btn-primario" title="Traer candidatos a esta solicitud pegando una lista de RUTs">
-                <i class="fa-solid fa-plus text-xs"></i> Agregar candidatos
+            <button type="button" onclick="abrirModalCargaRuts()" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" title="Traer candidatos a esta solicitud pegando una lista de RUTs">
+                <i data-feather="plus" style="width: 14px; height: 14px;"></i> <span>Agregar candidatos</span>
             </button>
             {% endif %}
             {% if base_general or not solicitud_id %}
             <div class="relative" data-menu>
-                <button type="button" data-menu-trigger class="rec-btn-primario">
-                    <i class="fa-solid fa-plus text-xs"></i> Agregar postulante
-                    <i class="fa-solid fa-chevron-down text-[10px] opacity-70"></i>
+                <button type="button" data-menu-trigger class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5">
+                    <i data-feather="plus" style="width: 14px; height: 14px;"></i> <span>Agregar postulante</span>
+                    <i data-feather="chevron-down" style="width: 12px; height: 12px;"></i>
                 </button>
                 <div data-menu-panel class="rec-menu-panel hidden">
                     <a href="{% url 'crear_candidato' %}?next={{ request.get_full_path|urlencode }}" class="rec-menu-item">
-                        <i class="fa-solid fa-user-plus"></i> Nuevo postulante
+                        <i data-feather="user-plus" style="width: 14px; height: 14px;"></i> <span>Nuevo postulante</span>
                     </a>
                     <a href="{% url 'carga_masiva_candidatos' %}" class="rec-menu-item">
-                        <i class="fa-solid fa-file-arrow-up"></i> Importar desde Excel
+                        <i data-feather="upload-cloud" style="width: 14px; height: 14px;"></i> <span>Importar desde Excel</span>
                     </a>
                 </div>
             </div>
@@ -209,8 +211,8 @@
 
             <!-- Cerrar Solicitud / Reporte Histórico -->
             {% if solicitud_actual and solicitud_actual.estado != 'CERRADA' %}
-            <button type="button" onclick="abrirModalCierreDirecto()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md shadow-red-600/20 transition-all hover:-translate-y-0.5" title="Finalizar y cerrar este proceso de selección">
-                <i class="fa-solid fa-flag-checkered"></i> Cerrar Solicitud
+            <button type="button" onclick="abrirModalCierreDirecto()" class="btn btn-sm btn-danger d-inline-flex align-items-center gap-1.5" title="Finalizar y cerrar este proceso de selección">
+                <i data-feather="check-square" style="width: 14px; height: 14px;"></i> <span>Cerrar Solicitud</span>
             </button>
             {% elif solicitud_actual and solicitud_actual.estado == 'CERRADA' %}
             <form method="POST" action="{% url 'reabrir_solicitud' solicitud_actual.id %}" onsubmit="return confirm('¿Reabrir esta solicitud?\n\n- Las personas contratadas se mantendrán en la solicitud.\n- Los postulantes no contratados devueltos a la Base General serán reincorporados con su seguimiento.\n- La solicitud y su sección volverán a estar activas.');" class="inline">
@@ -228,15 +230,15 @@
                  general, no de una solicitud. Dentro de una solicitud no se
                  ofrece, para no sugerir que se configura por proceso. -->
             {% if not solicitud_id %}
-            <a href="{% url 'administracion_experiencias' %}" class="px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5" title="Administrar catálogo de oficios y estado del portal público">
-                <i class="fa-solid fa-gear text-slate-400"></i> Oficios & Portal
+            <a href="{% url 'administracion_experiencias' %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5" title="Administrar catálogo de oficios y estado del portal público">
+                <i data-feather="settings" style="width: 14px; height: 14px;"></i> <span>Oficios & Portal</span>
             </a>
             {% endif %}
 
             <!-- Menú: datos de la vista y administración de la solicitud -->
             <div class="relative" data-menu>
-                <button type="button" data-menu-trigger class="rec-btn-secundario" title="Más opciones" aria-label="Más opciones">
-                    <i class="fa-solid fa-ellipsis"></i>
+                <button type="button" data-menu-trigger class="btn btn-icon btn-sm btn-light-brand" title="Más opciones" aria-label="Más opciones">
+                    <i data-feather="more-horizontal" style="width: 16px; height: 16px;"></i>
                 </button>
                 <div data-menu-panel class="rec-menu-panel hidden">
                     <div class="rec-menu-titulo">Datos y Enlaces</div>
