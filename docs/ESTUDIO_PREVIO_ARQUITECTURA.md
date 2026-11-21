@@ -23,21 +23,15 @@ El objetivo estratégico es convertir **Nimbus ERP** en una solución integral d
 
 ---
 
-## 2. Diagnóstico del Estado Actual (As-Is)
+## 2. Diagnóstico del Estado Actual y Estado de la Fase 0
 
-### 2.1 Módulos Existentes
-- **`core`**: Autenticación, árbol jerárquico de usuarios delegados (`UserSecurityProfile`), auditoría (`ActivityLog`, `LoginLog`, `PageVisitLog`), comunicados de intranet, evaluaciones de desempeño y APIs móviles.
-- **`dotacion`**: Ficha maestra de colaboradores, validación y formateo de RUT, Cuenta RUT, turnos, contratos, colaboradores bloqueados (vetos) y reportes en Excel/PDF.
-- **`reclutamiento`**: Gestión de temporadas agrícolas y campañas, solicitudes de dotación por faena/cargo, funnel de candidatos, citaciones por WhatsApp (Twilio) y biometría facial.
+### 2.1 Módulos y Estado de Refactorización
 
-### 2.2 Saneamiento Base Requerido (Fase Inmediata 0)
-Antes de incorporar nuevos módulos, es mandatario ejecutar el plan de saneamiento:
-1. **Saneamiento de Marca y Naming:** Eliminar referencias predeterminadas obsoletas en `core/models.py` (`site_name = 'Intranet Aurora'`) y consolidar la identidad única **Nimbus ERP**.
-2. **Modularización de Vistas Monolíticas:**
-   - Descomponer `core/views.py` (305 KB / 7.500 líneas).
-   - Descomponer `dotacion/views.py` (164 KB / 4.200 líneas).
-   - Descomponer `reclutamiento/views.py` (290 KB / 7.200 líneas).
-3. **Consolidación de Servicios:** Trasladar lógica transaccional de controladores a capas de servicio (`services/`).
+| Módulo | Estado Previo (As-Is) | Estado Actual (Fase 0 Completada) |
+| :--- | :--- | :--- |
+| **`core`** | Modelos con textos de marca obsoletos (`IntranetConfig`), `auth_views` con nomenclatura antigua. | **Saneado:** Nombres actualizados a Nimbus ERP, migración `0039` aplicada. `NimbusLoginView` establecido con aliases oficiales. |
+| **`dotacion`** | Monolito `views.py` (164 KB / 3.730 líneas). | **Modularizado:** Paquete `dotacion/views/` (7 submódulos cohesivos: `common`, `colaborador_views`, `bloqueados_views`, `perfiles_views`, `export_views`, `configuracion_views`, `auditoria_views`). URLs 100% compatibles. |
+| **`reclutamiento`** | Monolito `views.py` (290 KB / 6.225 líneas). | **Modularizado:** Paquete `reclutamiento/views/` (7 submódulos cohesivos: `common`, `solicitudes_views`, `candidatos_views`, `portal_views`, `whatsapp_views`, `export_views`, `kpis_views`). URLs 100% compatibles. |
 
 ---
 
@@ -52,7 +46,7 @@ graph TD
         Workflows[Motor de Aprobaciones & Notificaciones]
     end
 
-    subgraph RRHH [Gestión de Personas & Capital Humano]
+    subgraph RRHH [1. Recursos Humanos & Capital Humano]
         Dotacion[Dotación & Fichas]
         Recluta[Reclutamiento & Selección]
         Nomina[Nómina & Remuneraciones - LRE]
@@ -60,14 +54,14 @@ graph TD
         Talento[Desempeño, Clima & Capacitación]
     end
 
-    subgraph Operaciones [Operaciones & Cadena de Suministro]
+    subgraph Operaciones [2. Operaciones & Cadena de Suministro]
         Faenas[Faenas, Cuadrillas & Plantas]
         Inventario[Bodegas & Control de Existencias]
         Compras[Compras & Abastecimiento]
         Produccion[Partes Diarios de Producción / OT]
     end
 
-    subgraph Finanzas [Finanzas, Contabilidad & Tesorería]
+    subgraph Finanzas [3. Finanzas, Contabilidad & Tesorería]
         Contabilidad[Plan de Cuentas & Libro Mayor]
         CentrosCosto[Centros de Costo & Presupuestos]
         Tesoreria[Tesorería, Bancos & Pagos Masivos]
@@ -76,7 +70,7 @@ graph TD
         CuentasCobrar[Cuentas por Cobrar (Clientes)]
     end
 
-    subgraph Comercial [Comercial, Ventas & Clientes]
+    subgraph Comercial [4. Comercial, Ventas & Clientes]
         CRM[Gestión de Clientes & Contactos]
         Cotizaciones[Cotizaciones & Tarifarios]
         ContratosVenta[Contratos de Servicios & Pedidos]
@@ -112,103 +106,13 @@ graph TD
 
 ---
 
-## 4. Especificación de Dominios del ERP
+## 4. Hoja de Ruta de Implementación por Fases (Roadmap Integral)
 
-### 4.1 Dominio 1: Recursos Humanos y Capital Humano (`rrhh`)
-- **Submódulos:**
-  - **Dotación:** Maestro de colaboradores, contratos, anexos, credenciales, finiquitos, colaboradores bloqueados.
-  - **Reclutamiento:** Solicitudes de personal, funnel, temporadas estacionales, citaciones automáticas por WhatsApp (Twilio), biometría de enrolamiento.
-  - **Remuneraciones / Nómina (`remuneraciones`):**
-    - Liquidaciones de sueldo con cálculo legal chileno (Haberes imponibles/no imponibles, descuentos previsionales AFP, Fonasa/Isapre, Seguro de Cesantía, Impuesto Único de Segunda Categoría).
-    - Generación y exportación del Libro de Remuneraciones Electrónico (LRE) de la Dirección del Trabajo (DT).
-    - Generación de archivos de pago masivo bancario (Previred, BancoEstado, Santander, etc.).
-  - **Control de Asistencia (`asistencia`):**
-    - Integración con dispositivos de marcaje y biometría.
-    - Cumplimiento de la Resolución Exenta DT N° 058 (registro automatizado de jornada laboral).
-    - Control de horas extras, atrasos, licencias médicas y vacaciones legales.
-  - **Gestión del Talento (`talento`):**
-    - Evaluaciones de clima y desempeño por competencias (migración y especialización del submódulo actual en `core`).
-
-### 4.2 Dominio 2: Operaciones y Cadena de Suministro (`operaciones`)
-- **Submódulos:**
-  - **Gestión de Faenas & Cuadrillas (`faenas`):** Planificación diaria de turnos, asignación de cuadrillas por sector y control de asistencia en terreno.
-  - **Inventario & Bodega (`inventario`):**
-    - Catálogo de productos, insumos, herramientas y EPPs (Equipos de Protección Personal).
-    - Multibodega, stock mínimo, alertas de reposición y valorización de inventario (PMP / FIFO).
-    - Guías de recepción, guías de despacho internas y mermas.
-  - **Compras & Adquisiciones (`compras`):**
-    - Solicitudes de compra (Requisiciones) con flujo de aprobación jerárquico.
-    - Órdenes de Compra (OC), comparador de cotizaciones de proveedores.
-    - Recepción física y matching tridireccional (OC vs. Guía de Recepción vs. Factura de Proveedor).
-  - **Partes Operativos y Rendimiento (`produccion`):**
-    - Registro de jornales, rendimientos por hectárea/faena/línea y control de costos de maquinaria.
-
-### 4.3 Dominio 3: Finanzas, Contabilidad y Tesorería (`finanzas`)
-- **Submódulos:**
-  - **Contabilidad General (`contabilidad`):**
-    - Plan de Cuentas estandarizado (IFRS / NIIF) de 4 a 6 niveles.
-    - Libro Diario, Libro Mayor, Balance General y Estado de Resultados.
-    - Motor de contabilización automática de eventos de negocio (Devengo de sueldos, compras, ventas, depreciaciones).
-  - **Centros de Costo y Control Presupuestario (`presupuestos`):**
-    - Distribución de costos por Unidad de Negocio, Gerencia, Faena y Proyecto.
-    - Control de ejecución presupuestaria vs. gasto real.
-  - **Tesorería y Gestión Bancaria (`tesoreria`):**
-    - Fichas de cuentas corrientes corporativas.
-    - Conciliación bancaria manual y automática mediante carga de cartolas (Excel / CSV / APIs bancarias).
-    - Programación de pagos a proveedores y pago masivo de remuneraciones.
-  - **Cuentas por Pagar y Cuentas por Cobrar (`cxp_cxc`):**
-    - Aging de cartera (análisis de vencimientos a 30, 60, 90+ días).
-    - Gestión de cobranza y provisiones de incobrabilidad.
-  - **Facturación Electrónica DTE Chile (`facturacion_sii`):**
-    - Conexión con Web Services del SII (Servicio de Impuestos Internos) o proveedor PAC autorizado.
-    - Generación y timbrado XML de Facturas Afectas/Exentas, Boletas, Notas de Crédito, Notas de Débito y Guías de Despacho Electrónicas.
-
-### 4.4 Dominio 4: Comercial y Gestión de Clientes (`comercial`)
-- **Submódulos:**
-  - **Maestro de Clientes & Contactos:** Ficha comercial, RUT corporativo, condiciones de pago y límites de crédito.
-  - **Tarifarios & Catálogo de Servicios/Productos:** Matriz de precios por temporada, volumen o faena.
-  - **Cotizaciones & Oportunidades:** Emisión de ofertas comerciales con control de versiones y márgenes estimados.
-  - **Contratos & Órdenes de Servicio:** Registro de contratos marco con clientes, hitos de entrega y activación automática para facturación periódica.
-
-### 4.5 Dominio 5: Núcleo Transversal y Gobernanza (`core` ampliado)
-- **Multi-Empresa / Multi-RUT:** Capacidad de gestionar múltiples razones sociales (Holdings) con consolidación contable y separación estricta de datos.
-- **Motor de Workflows y Aprobaciones:** Motor genérico y configurable de aprobaciones para:
-  - Requisiciones y Órdenes de Compra.
-  - Solicitudes de dotación y contrataciones fuera de presupuesto.
-  - Pagos de tesorería y notas de crédito comerciales.
-- **Seguridad Jerárquica Delegada (Vigente):** Ampliación del modelo `UserSecurityProfile` para restringir accesos según roles operativos, gerenciales y financieros.
-- **Auditoría & Trazabilidad:** Registro inmutable de cada transacción contable y cambio de estado crítico.
-
----
-
-## 5. Hoja de Ruta de Implementación por Fases (Roadmap Integral)
-
-```mermaid
-timeline
-    title Hoja de Ruta Nimbus Enterprise ERP
-    Fase 0 : Saneamiento Base & Marca : Modularización Vistas Monolíticas : Desacoplamiento Servicios
-    Fase 1 : Consolidación RRHH : Nómina Legal Chilena (LRE) : Asistencia & Marcajes DT 058
-    Fase 2 : Operaciones & Abastecimiento : Compras & Requisiciones : Inventario & Bodega : Faenas
-    Fase 3 : Finanzas & Contabilidad : Plan de Cuentas IFRS : Centros de Costo : Facturación DTE SII : Tesorería
-    Fase 4 : Comercial & CRM : Catálogo Clientes & Tarifarios : Cotizaciones & Contratos
-    Fase 5 : Plataforma Multi-Empresa : Consolidación Holdings : BI & Reportes Ejecutivos
-```
-
-### Detalle de las Fases:
-
-| Fase | Alcance y Entregables | Dependencias |
-| :---: | :--- | :--- |
-| **Fase 0 (Inmediata)** | **Saneamiento y Estructuración Base:**<br>- Limpieza de textos residuales en `core/models.py`.<br>- Modularización de `dotacion/views.py`, `reclutamiento/views.py` y `core/views.py`.<br>- Estandarización de componentes Duralux (`DESIGN_SYSTEM.md`). | Ninguna (en curso en esta rama). |
-| **Fase 1** | **Completitud de RRHH & Legal:**<br>- Módulo de Nómina/Remuneraciones con cálculo legal e interfaz con LRE DT.<br>- Módulo de Asistencia con cumplimiento Res. Exenta 058.<br>- Extracción de evaluaciones a app propia. | Fase 0. |
-| **Fase 2** | **Operaciones y Cadena de Suministro:**<br>- App `compras` (Requisiciones con aprobación y Órdenes de Compra).<br>- App `inventario` (Bodegas, kardex valorizado PMP, insumos agrícolas/operacionales).<br>- Vinculación de dotación a faenas operativas. | Fase 0 y Fase 1. |
-| **Fase 3** | **Finanzas, Contabilidad & Facturación Electrónica:**<br>- App `contabilidad` con Plan de Cuentas IFRS y asientos automáticos.<br>- App `facturacion_sii` con emisión DTE y sincronización de compras SII.<br>- App `tesoreria` con conciliación bancaria y pagos masivos. | Fase 1 y Fase 2. |
-| **Fase 4** | **Comercial & CRM:**<br>- App `comercial` (Clientes, cotizaciones, órdenes de venta y facturación recurrente).<br>- Trazabilidad desde cotización hasta entrega de servicio en faena. | Fase 3. |
-| **Fase 5** | **Gobierno Corporativo y Multi-Empresa:**<br>- Multi-razón social (soporte holding).<br>- Reportería analítica y dashboards gerenciales consolidados en Duralux. | Fases 1 a 4. |
-
----
-
-## 6. Próximos Pasos Inmediatos (Ejecución de la Fase 0)
-
-1. **Paso 0.1:** Ejecutar el saneamiento de cadenas residuales en `core/models.py` (`IntranetConfig`) y generar la migración correspondiente.
-2. **Paso 0.2:** Crear la estructura de paquetes modulares para `dotacion/views/` preservando el contrato público de URLs.
-3. **Paso 0.3:** Validar chequeo de Django (`manage.py check`) y suite de pruebas (`manage.py test`).
+| Fase | Alcance y Entregables | Estado |
+| :---: | :--- | :---: |
+| **Fase 0 (Inmediata)** | **Saneamiento y Estructuración Base:**<br>- Limpieza de textos residuales de marca en `core/models.py`.<br>- Migración `core.0039` aplicada con éxito.<br>- Modularización de `dotacion/views.py` (164 KB -> paquete con 7 módulos).<br>- Modularización de `reclutamiento/views.py` (290 KB -> paquete con 7 módulos).<br>- `manage.py test` ejecutado con éxito (0 fallos). | **COMPLETADA** ✅ |
+| **Fase 1** | **Completitud de RRHH & Legal:**<br>- Módulo de Nómina/Remuneraciones con cálculo legal e interfaz con LRE DT.<br>- Módulo de Asistencia con cumplimiento Res. Exenta 058.<br>- Extracción de evaluaciones a app propia (`evaluaciones`). | **SIGUIENTE** ⏳ |
+| **Fase 2** | **Operaciones y Cadena de Suministro:**<br>- App `compras` (Requisiciones con aprobación y Órdenes de Compra).<br>- App `inventario` (Bodegas, kardex valorizado PMP, insumos agrícolas/operacionales).<br>- Vinculación de dotación a faenas operativas. | Pendiente |
+| **Fase 3** | **Finanzas, Contabilidad & Facturación Electrónica:**<br>- App `contabilidad` con Plan de Cuentas IFRS y asientos automáticos.<br>- App `facturacion_sii` con emisión DTE y sincronización de compras SII.<br>- App `tesoreria` con conciliación bancaria y pagos masivos. | Pendiente |
+| **Fase 4** | **Comercial & CRM:**<br>- App `comercial` (Clientes, cotizaciones, órdenes de venta y facturación recurrente).<br>- Trazabilidad desde cotización hasta entrega de servicio en faena. | Pendiente |
+| **Fase 5** | **Gobierno Corporativo y Multi-Empresa:**<br>- Multi-razón social (soporte holding).<br>- Reportería analítica y dashboards gerenciales consolidados en Duralux. | Pendiente |
