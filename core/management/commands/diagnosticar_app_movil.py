@@ -8,7 +8,7 @@ from dotacion.rut import es_rut_valido, formatear_rut, rut_variantes
 
 class Command(BaseCommand):
     help = (
-        'Muestra, para un RUT, la cuenta con la que inicia sesión en la app Mi Aurora, '
+        'Muestra, para un RUT, la cuenta con la que inicia sesión en la app Mi Nimbus, '
         'el perfil que verá (chofer, guardia, gestión, colaborador) y su estado en el '
         'reconocimiento facial. Solo lee datos; no modifica nada.'
     )

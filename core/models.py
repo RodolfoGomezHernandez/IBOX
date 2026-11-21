@@ -44,11 +44,11 @@ class CargaInformacion(models.Model):
 
 
 class IntranetConfig(models.Model):
-    site_name = models.CharField(max_length=120, default='Intranet Aurora')
+    site_name = models.CharField(max_length=120, default='Intranet Nimbus ERP')
     welcome_prefix = models.CharField(max_length=80, default='Bienvenido')
     hero_message = models.TextField(
         default=(
-            'Portal corporativo para colaboradores de Aurora. Aqui convergen comunicados, '
+            'Portal corporativo para colaboradores de Nimbus ERP. Aqui convergen comunicados, '
             'recursos internos y accesos a herramientas operativas segun tu perfil.'
         )
     )

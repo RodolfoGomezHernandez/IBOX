@@ -1,6 +1,6 @@
 /**
  * notificaciones.js
- * Cliente SSE y gestor interactivo del Sistema de Notificaciones de Aurora.
+ * Cliente SSE y gestor interactivo del Sistema de Notificaciones de Nimbus ERP.
  * Integra:
  *  - EventSource (Server-Sent Events) en tiempo real
  *  - Contador badge dinámico en la campana
@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const config = window.AURORA_NOTIFICACIONES_CONFIG || {};
+    const config = window.NIMBUS_NOTIFICACIONES_CONFIG || window.AURORA_NOTIFICACIONES_CONFIG || {};
     if (!config.resumenUrl) {
         return;
     }
