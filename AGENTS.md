@@ -56,16 +56,72 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 
 ---
 
-## 4. Seguridad, Permisos y Datos
+## 4. Seguridad, Permisos y Protección de Datos
 
-1. **Permisos Granulares**:
-   - Toda vista y acción sensible debe ser validada mediante el sistema centralizado de permisos en `core/permissions.py`.
-   - En plantillas, validar visibilidad con el filtro `{% if request.user|tiene_permiso:"modulo.permiso" or request.user.is_superuser %}`.
+### 4.1 Cero Secretos Expuestos y Gestión de Credenciales
+1. **Prohibición Total de Hardcoding**:
+   - NUNCA escribir contraseñas, API keys, tokens JWT, llaves privadas, certificados ni el `SECRET_KEY` de Django en código fuente, plantillas, scripts de migración o comentarios.
+2. **Consumo Exclusivo por Entorno**:
+   - Todo secreto o credencial debe obtenerse mediante variables de entorno (`os.environ`, `python-decouple` o `django-environ`).
+3. **Aislamiento en Control de Versiones**:
+   - Archivos `.env`, claves `.pem`, `.key`, certificados y bases de datos locales (`*.sqlite3`, `*.sql`) deben permanecer estrictamente ignorados en `.gitignore`.
+4. **Sanitización de Salidas y Logs**:
+   - Prohibido registrar en logs de consola o archivos payloads crudos que contengan contraseñas, números de tarjeta, DNI/RUT sin anonimizar o cabeceras `Authorization`.
+
+### 4.2 Prevención de Inyecciones (SQLi, Command Injection, Path Traversal)
+1. **SQL Injection (SQLi)**:
+   - Uso prioritario del **ORM de Django** (`filter`, `exclude`, `get`, etc.).
+   - **Prohibición de concatenación en SQL crudo**: Queda estrictamente prohibido usar f-strings, formateo `%` o concatenación con `+` en `raw()` o `cursor.execute()`. Si se requiere SQL nativo, usar SIEMPRE parámetros enlazados:
+     ```python
+     # CORRECTO:
+     cursor.execute("SELECT id FROM core_empleado WHERE rut = %s", [rut_usuario])
+     # VULNERABLE (PROHIBIDO):
+     cursor.execute(f"SELECT id FROM core_empleado WHERE rut = '{rut_usuario}'")
+     ```
+2. **Inyección de Comandos del Sistema Operativo**:
+   - Nunca ejecutar comandos usando `os.system()` o `subprocess` con `shell=True` pasando variables provistas por el usuario. Emplear listas de argumentos validadas (`subprocess.run(["comando", arg1, arg2], check=True)`).
+3. **Path Traversal**:
+   - Prohibido concatenar directamente nombres de archivo proporcionados por el usuario a rutas del sistema de archivos. Validar y normalizar rutas para impedir secuencias de escape (`../`).
+
+### 4.3 Seguridad Front-End y Web (XSS, CSRF, Clickjacking)
+1. **Cross-Site Scripting (XSS)**:
+   - **Prohibición de `|safe` sin sanitización**: El filtro de plantilla `|safe` no debe aplicarse a variables ingresadas por usuarios o fuentes externas a menos que se hayan sanitizado mediante librerías comprobadas (ej. `bleach`).
+   - **Inyección en Scripts**: Al transferir datos desde Django a scripts JavaScript, usar exclusivamente la etiqueta `{{ variable|json_script:"id-script" }}` en lugar de interpolar variables directamente en bloques `<script>`.
 2. **Protección CSRF**:
-   - Todo formulario POST debe incluir `{% csrf_token %}`.
-   - Peticiones AJAX / Fetch deben incluir el encabezado `X-CSRFToken` recuperado mediante la función global `getCsrfToken()`.
-3. **Auditoría**:
-   - Cambios de estado en dotación, bloqueos o modificaciones en postulaciones deben registrar trazabilidad en los servicios de auditoría del ERP.
+   - Todo formulario HTML con método `POST`, `PUT` o `DELETE` debe incluir `{% csrf_token %}`.
+   - Toda llamada AJAX / Fetch debe enviar el encabezado `X-CSRFToken` recuperado mediante `getCsrfToken()`.
+   - Prohibido usar `@csrf_exempt` salvo en webhooks externos expresamente requeridos y protegidos por validación de firma criptográfica (HMAC-SHA256).
+3. **Cabeceras de Seguridad y Clickjacking**:
+   - Mantener activas las cabeceras `X-Frame-Options`, `Content-Security-Policy` (CSP) y `X-Content-Type-Options: nosniff` a través del middleware de seguridad de Django.
+
+### 4.4 Control de Acceso y Prevención de BOLA / IDOR
+1. **Aislamiento Multitenant / Empresa (Anti-IDOR)**:
+   - Al consultar o manipular registros mediante IDs o UUIDs recibidos en URLs o parámetros, **nunca** confiar únicamente en la clave primaria. Validar siempre la pertenencia al contexto del usuario autenticado:
+     ```python
+     # CORRECTO:
+     empleado = get_object_or_404(Empleado, pk=empleado_id, empresa=request.user.empresa_activa)
+     # VULNERABLE A IDOR:
+     empleado = get_object_or_404(Empleado, pk=empleado_id)
+     ```
+2. **Permisos Granulares**:
+   - Toda vista y acción sensible debe ser validada mediante el sistema centralizado de permisos en `core/permissions.py`.
+   - En plantillas, controlar la visualización mediante:
+     `{% if request.user|tiene_permiso:"modulo.permiso" or request.user.is_superuser %}`.
+
+### 4.5 Carga Segura de Archivos
+1. **Validación de Contenido Real**:
+   - No validar archivos basándose únicamente en la extensión o el encabezado `Content-Type` del cliente. Verificar la firma de bytes mágicos del archivo.
+2. **Almacenamiento Seguro**:
+   - Generar nombres de archivo únicos (ej. UUID) al almacenar y asegurar que el directorio de carga no permita la ejecución directa de scripts (`.py`, `.sh`, `.php`, `.exe`, `.html`).
+
+### 4.6 Prevención de SSRF (Server-Side Request Forgery)
+1. **Restricción de Peticiones Salientes**:
+   - Si el sistema realiza peticiones HTTP salientes basadas en URLs configuradas por usuarios, validar contra una lista blanca estricta de dominios permitidos.
+   - Bloquear terminantemente conexiones hacia IPs privadas o locales (`127.0.0.1`, `localhost`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, y metadatos cloud `169.254.169.254`).
+
+### 4.7 Auditoría y Trazabilidad
+1. **Registro Obligatorio de Eventos Críticos**:
+   - Cambios de estado en dotación, bloqueos de personal, asignación de permisos sensibles y modificaciones en postulaciones deben registrar trazabilidad inmutable en los servicios de auditoría del ERP.
 
 ---
 
