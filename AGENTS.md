@@ -66,3 +66,37 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
    - Peticiones AJAX / Fetch deben incluir el encabezado `X-CSRFToken` recuperado mediante la función global `getCsrfToken()`.
 3. **Auditoría**:
    - Cambios de estado en dotación, bloqueos o modificaciones en postulaciones deben registrar trazabilidad en los servicios de auditoría del ERP.
+
+---
+
+## 5. Estructura Arquitectónica de Aplicaciones por Gerencia (Estricto)
+
+1. **Jerarquía Oficial de Aplicaciones**:
+   Todo nuevo desarrollo modular del ERP debe organizarse bajo el directorio contenedor `apps/` agrupado por Gerencias:
+   - `apps/rrhh/`: Gerencia de Personas y Capital Humano (`dotacion/`, `reclutamiento/`, `remuneraciones/`, `asistencia/`, `talento/`).
+   - `apps/operaciones/`: Gerencia de Operaciones y Cadena de Suministro (`faenas/`, `inventario/`, `compras/`, `produccion/`).
+   - `apps/finanzas/`: Gerencia de Finanzas y Contabilidad (`contabilidad/`, `tesoreria/`, `facturacion_sii/`, `presupuestos/`).
+   - `apps/comercial/`: Gerencia Comercial (`crm/`, `ventas/`).
+   - `core/`: Núcleo transversal de la empresa (Autenticación, Jerarquía Delegada, Permisos, Auditoría Global, Multi-empresa).
+2. **Definición Previa Obligatoria de Ubicación**:
+   - **Antes de escribir una sola línea de código, modelo o vista**, el agente o desarrollador **DEBE definir y explicitar en qué gerencia (`apps/<gerencia>/`) y en qué módulo/aplicación específica quedará ubicado**.
+   - Queda estrictamente prohibido crear aplicaciones sueltas en la raíz del proyecto o mezclar responsabilidades de distintas gerencias.
+3. **Estructura Interna Estandarizada**:
+   Cada aplicación dentro de una gerencia debe mantener una separación limpia por capas:
+   - `models/` o `models.py`: Capa de Dominio (Entidades de BD).
+   - `views/`: Capa de Presentación (Controladores modulares en paquete `views/`, nunca archivos monolíticos).
+   - `services/`: Capa de Negocio y Casos de Uso (Lógica transaccional pesada, validaciones e integraciones).
+   - `forms/`: Formularios Django y validaciones de entrada.
+   - `templates/<modulo>/`: Plantillas Duralux / Bootstrap 5.3 + Feather Icons.
+   - `tests/`: Pruebas unitarias y de integración.
+
+---
+
+## 6. Higiene del Repositorio y Eliminación Obligatoria de Archivos de Prueba
+
+1. **Eliminación Inmediata de Artefactos de Prueba**:
+   - Cada vez que un agente o desarrollador ejecute pruebas, scripts temporales, utilidades de testing, generadores de datos o bases de datos efímeras, **DEBEN SER ELIMINADOS INMEDIATAMENTE tras su ejecución**.
+   - Queda estrictamente prohibido dejar archivos de prueba sueltos, scripts de verificación temporal (`test_*.py`, `temp_*`, `.bak`, `.dump`, `.log`) en el repositorio o confirmados en commits.
+2. **Saneamiento Continuo**:
+   - Ningún remanente de código o textos provenientes de desarrollos anteriores o prototipos (*"People Analytics"*, *"Aurora"*) puede persistir en archivos del proyecto.
+   - La suite de tests oficial debe residir exclusivamente en la carpeta `tests/` designada para cada módulo o en los archivos de test formales de Django.

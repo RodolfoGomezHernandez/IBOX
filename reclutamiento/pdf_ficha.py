@@ -1,6 +1,6 @@
 """
 Módulo de generación de PDF: Ficha para Contratación.
-Reproduce fielmente el formato oficial de Aurora Australis para fichas de contratación,
+Reproduce fielmente el formato oficial de Nimbus ERP para fichas de contratación,
 incluyendo logotipo corporativo, casillas de RUT, datos personales, escolaridad,
 datos de pago, previsionales y firmas legales.
 """
@@ -53,7 +53,7 @@ def _obtener_ruta_logo():
     if base_dir:
         import pathlib
         bdir = pathlib.Path(base_dir)
-        if bdir.name == 'aurora_project':
+        if bdir.name in ('nimbus_project', 'aurora_project'):
             bdir = bdir.parent
         candidata = os.path.join(str(bdir), 'core', 'static', 'core', 'img', 'nimbus_logo_full.svg')
         if os.path.exists(candidata):
@@ -659,7 +659,7 @@ def _construir_pagina_ficha(d, logo_path):
         der_elementos = [logo_img, Spacer(1, 3 * pt), tabla_rut]
     else:
         der_elementos = [
-            Paragraph("<b>AURORA AUSTRALIS</b>", ParagraphStyle('AltLogo', fontName='Helvetica-Bold', fontSize=14, alignment=2)),
+            Paragraph("<b>NIMBUS ERP</b>", ParagraphStyle('AltLogo', fontName='Helvetica-Bold', fontSize=14, alignment=2)),
             Spacer(1, 3 * pt),
             tabla_rut
         ]
@@ -1178,7 +1178,7 @@ def _construir_pagina_induccion_sgi(d, logo_path):
     if logo_path and os.path.exists(logo_path):
         logo_img = Image(logo_path, width=130 * pt, height=36 * pt, kind='proportional')
     else:
-        logo_img = Paragraph("<b>AURORA AUSTRALIS</b>", ParagraphStyle('SGILogo', fontName='Helvetica-Bold', fontSize=12, alignment=1))
+        logo_img = Paragraph("<b>NIMBUS ERP</b>", ParagraphStyle('SGILogo', fontName='Helvetica-Bold', fontSize=12, alignment=1))
 
     p_titulo = Paragraph(
         "<b>INDUCCIÓN DE SISTEMA DE GESTIÓN INTEGRADO</b>",
@@ -1314,7 +1314,7 @@ def _construir_pagina_induccion_prevencion_riesgos(d, logo_path):
     if logo_path and os.path.exists(logo_path):
         logo_img = Image(logo_path, width=130 * pt, height=36 * pt, kind='proportional')
     else:
-        logo_img = Paragraph("<b>AURORA AUSTRALIS</b>", ParagraphStyle('PRLogo', fontName='Helvetica-Bold', fontSize=12, alignment=1))
+        logo_img = Paragraph("<b>NIMBUS ERP</b>", ParagraphStyle('PRLogo', fontName='Helvetica-Bold', fontSize=12, alignment=1))
 
     p_titulo = Paragraph(
         "<b>INDUCCIÓN DE PREVENCIÓN DE RIESGOS<br/>INFORMACIÓN DE LOS RIESGOS LABORALES</b>",
@@ -1490,7 +1490,7 @@ def _construir_pagina_declaracion_salud(d, logo_path):
         ]
     else:
         col1_content = [
-            Paragraph("<b>AURORA AUSTRALIS</b>", ParagraphStyle('DSAltLogo', fontName='Helvetica-Bold', fontSize=10, alignment=1)),
+            Paragraph("<b>NIMBUS ERP</b>", ParagraphStyle('DSAltLogo', fontName='Helvetica-Bold', fontSize=10, alignment=1)),
             Paragraph("Lote A-B Hijuela 3 Potrero Guadalupe S/N", ParagraphStyle('DSAddr', fontName='Helvetica', fontSize=6.0, leading=7.5, alignment=1))
         ]
 
@@ -1651,14 +1651,14 @@ def _construir_pagina_comprobante_riohs(d, logo_path):
     p1 = (
         'En conformidad a lo establecido en el Título III del "Código del Trabajo", Artículo 156, y el Artículo 67 de la Ley '
         'N° 16.744 "Accidentes del Trabajo y Enfermedades Profesionales", y lo indicado en nuestra Política de Prevención de '
-        'Riesgos, AURORA AUSTRALIS, deja constancia en el presente documento de la entrega de un ejemplar del '
+        'Riesgos, la Empresa deja constancia en el presente documento de la entrega de un ejemplar del '
         '"Reglamento Interno de Orden, Higiene y Seguridad" al Trabajador que se indica, quien se compromete a Respetar y Cumplir.'
     )
     elementos.append(Paragraph(p1, st_leg))
     elementos.append(Spacer(1, 8 * pt))
 
     p2 = (
-        'AURORA AUSTRALIS, considera a sus Trabajadores como fuente de primer orden para su progreso y desarrollo; '
+        'La Empresa considera a sus Trabajadores como fuente de primer orden para su progreso y desarrollo; '
         'las normas, recomendaciones y sugerencias emitidas a través de este Reglamento, reflejan la voluntad de la Empresa '
         'para la Prevención de Riesgos que puedan ocasionar Accidentes de Trabajo y/o Enfermedades Profesionales; su mayor '
         'interés es preservar, promocionar, mantener y mejorar la Integridad Física y la Salud Individual y colectiva de los '
@@ -1670,7 +1670,7 @@ def _construir_pagina_comprobante_riohs(d, logo_path):
 
     p3 = (
         'Crear y mantener un ambiente de trabajo libre de Riesgos de accidentes y Enfermedades Profesionales, para hacer de '
-        'AURORA AUSTRALIS, una Empresa Líder en seguridad y calidad.'
+        'nuestra organización una Empresa Líder en seguridad y calidad.'
     )
     elementos.append(Paragraph(p3, st_leg))
     elementos.append(Spacer(1, 8 * pt))
@@ -1686,7 +1686,7 @@ def _construir_pagina_comprobante_riohs(d, logo_path):
 
     p5 = (
         'Declaro haber recibido en forma gratuita una copia del Reglamento Interno de Orden, Higiene y Seguridad de '
-        'AURORA AUSTRALIS de acuerdo con lo establecido en el artículo 156 inciso 2 del Código del Trabajo, artículo 14 del '
+        'la Empresa de acuerdo con lo establecido en el artículo 156 inciso 2 del Código del Trabajo, artículo 14 del '
         'Decreto Supremo N° 40 de 1969 del Ministerio del Trabajo y Previsión Social, publicado en el Diario Oficial del '
         '07 de marzo de 1969 como Reglamento de la Ley 16.744 de 1968.'
     )

@@ -54,7 +54,7 @@ module.exports = {
           text: '#4b5563',
           border: '#e5e7eb',
         },
-        aurora: {
+        nimbus: {
           500: '#3454d1',
           600: '#2a44a8',
         }

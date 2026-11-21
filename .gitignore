@@ -1,4 +1,4 @@
-# .gitignore - Nimbus (People Analytics)
+# .gitignore - Nimbus Enterprise ERP
 
 # Python y Virtualenv
 __pycache__/

@@ -816,16 +816,15 @@ def normalizar_tipo_gratificacion_grex(candidato=None, sol_obj=None):
 def normalizar_ubicacion_grex(faena=None):
     """
     Columna Lugar de Trabajo en GREX: solo el nombre, sin el código numérico.
-    Valor por defecto oficial según catálogo GREX: 'Aurora Australis'.
+    Valor por defecto oficial según catálogo GREX.
     """
     if faena and hasattr(faena, 'nombre') and faena.nombre:
         f_nom = str(faena.nombre).strip()
-        if '001' in f_nom or 'AURORA' in f_nom.upper():
-            return "Aurora Australis"
         m_codigo = re.match(r'^\d{3}\s*-\s*(.+)$', f_nom)
         if m_codigo:
             return m_codigo.group(1).strip()
-    return "Aurora Australis"
+        return f_nom
+    return "Nimbus ERP"
 
 
 def normalizar_afp_grex(afp_val):

@@ -99,14 +99,23 @@
             --bs-body-bg: #f0f2f8;
             --bs-body-color: #4b5563;
 
-            /* Legacy variable mapping to Duralux design tokens */
-            --aurora-orange: #3454d1;
-            --aurora-orange-deep: #2a44a8;
-            --aurora-charcoal: #283c50;
-            --aurora-line: #e5e7eb;
-            --aurora-mist: #ebeefa;
-            --aurora-sky: #3454d1;
-            --aurora-navy: #283c50;
+            /* Tokens oficiales Nimbus ERP / Duralux */
+            --nimbus-primary: #3454d1;
+            --nimbus-primary-deep: #2a44a8;
+            --nimbus-charcoal: #283c50;
+            --nimbus-line: #e5e7eb;
+            --nimbus-mist: #ebeefa;
+            --nimbus-sky: #3454d1;
+            --nimbus-navy: #283c50;
+
+            /* Variables de compatibilidad Duralux */
+            --aurora-orange: var(--nimbus-primary);
+            --aurora-orange-deep: var(--nimbus-primary-deep);
+            --aurora-charcoal: var(--nimbus-charcoal);
+            --aurora-line: var(--nimbus-line);
+            --aurora-mist: var(--nimbus-mist);
+            --aurora-sky: var(--nimbus-sky);
+            --aurora-navy: var(--nimbus-navy);
         }
 
         body {
