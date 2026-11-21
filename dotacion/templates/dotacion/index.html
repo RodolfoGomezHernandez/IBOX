@@ -8,19 +8,27 @@
 <script src="{% static 'dotacion/vendor/chart/chart.umd.min.js' %}"></script>
 <script src="{% static 'dotacion/vendor/chart/chartjs-plugin-datalabels.min.js' %}"></script>
 
-<!-- Tabs de Navegación Principal: Dashboard y KPIs vs Directorio de Personas -->
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 mb-6 bg-white rounded-xl px-4 pt-2 shadow-sm gap-2" role="tablist">
-    <div class="flex items-center gap-2">
-        <button type="button" id="tabBtnDirectorio" onclick="cambiarTabDotacion('directorio')" class="tab-dotacion-btn inline-flex items-center gap-2.5 px-5 py-3.5 text-sm font-black border-b-2 border-[#FF5500] text-[#001E3D] transition focus:outline-none" role="tab" aria-selected="true" aria-controls="panelDirectorio">
-            <i class="fa-solid fa-users text-slate-400"></i> Directorio de Personas
-            <span class="ml-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">{{ colaboradores.paginator.count|default:kpis.vigentes }}</span>
-        </button>
-        <button type="button" id="tabBtnDashboard" onclick="cambiarTabDotacion('dashboard')" class="tab-dotacion-btn inline-flex items-center gap-2.5 px-5 py-3.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition focus:outline-none" role="tab" aria-selected="false" aria-controls="panelDashboard">
-            <i class="fa-solid fa-chart-pie text-[#FF5500]"></i> Dashboard y KPIs
-        </button>
-    </div>
-    <div class="text-[11px] font-semibold text-slate-400 pb-2 sm:pb-0">
-        Navegación rápida: <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 font-mono text-[10px]">F1</kbd> Directorio / <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 font-mono text-[10px]">F2</kbd> Dashboard
+<!-- Tabs de Navegación Principal: Directorio vs Dashboard y KPIs (Estilo Canónico Duralux) -->
+<div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white overflow-hidden" role="tablist">
+    <div class="card-header p-0 bg-white border-bottom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between px-3">
+        <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button type="button" id="tabBtnDirectorio" onclick="cambiarTabDotacion('directorio')" class="nav-link active d-inline-flex align-items-center gap-2" role="tab" aria-selected="true" aria-controls="panelDirectorio">
+                    <i data-feather="users" style="width: 16px; height: 16px;"></i>
+                    <span>Directorio de Personas</span>
+                    <span class="badge bg-soft-primary text-primary ms-1.5">{{ colaboradores.paginator.count|default:kpis.vigentes }}</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button type="button" id="tabBtnDashboard" onclick="cambiarTabDotacion('dashboard')" class="nav-link d-inline-flex align-items-center gap-2" role="tab" aria-selected="false" aria-controls="panelDashboard">
+                    <i data-feather="pie-chart" style="width: 16px; height: 16px;"></i>
+                    <span>Dashboard y KPIs</span>
+                </button>
+            </li>
+        </ul>
+        <div class="fs-11 fw-semibold text-muted py-2 py-sm-0 pe-2">
+            Navegación rápida: <kbd class="px-1.5 py-0.5 rounded bg-light border text-muted font-monospace fs-10">F1</kbd> Directorio / <kbd class="px-1.5 py-0.5 rounded bg-light border text-muted font-monospace fs-10">F2</kbd> Dashboard
+        </div>
     </div>
 </div>
 
@@ -29,23 +37,27 @@
 <!-- ========================================== -->
 <div id="panelDashboard" class="tab-dotacion-content hidden space-y-6">
     <!-- Date Filter for Charts -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div class="flex flex-col sm:flex-row gap-4 items-end">
-            <div>
-                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">Fecha inicio</label>
-                <input type="date" id="fechaInicio" value="{{ fecha_inicio_default }}" class="p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#001E3D] outline-none text-sm w-44 transition bg-slate-50 focus:bg-white cursor-pointer">
+    <div class="card border border-gray-200 rounded-3 shadow-sm p-4 mb-4 bg-white">
+        <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3">
+            <div class="d-flex flex-column flex-sm-row gap-3 align-items-sm-end">
+                <div>
+                    <label for="fechaInicio" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Fecha inicio</label>
+                    <input type="date" id="fechaInicio" value="{{ fecha_inicio_default }}" class="form-control form-control-sm cursor-pointer" style="max-width: 180px;">
+                </div>
+                <div>
+                    <label for="fechaFin" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Fecha fin</label>
+                    <input type="date" id="fechaFin" value="{{ fecha_fin_default }}" class="form-control form-control-sm cursor-pointer" style="max-width: 180px;">
+                </div>
+                <button type="button" onclick="cargarDatos()" class="btn btn-md btn-primary d-inline-flex align-items-center gap-2">
+                    <i data-feather="rotate-cw" style="width: 14px; height: 14px;"></i>
+                    <span>Actualizar Gráficos</span>
+                </button>
             </div>
-            <div>
-                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">Fecha fin</label>
-                <input type="date" id="fechaFin" value="{{ fecha_fin_default }}" class="p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#001E3D] outline-none text-sm w-44 transition bg-slate-50 focus:bg-white cursor-pointer">
-            </div>
-            <button onclick="cargarDatos()" class="btn btn-primary d-inline-flex align-items-center gap-2">
-                <i class="fa-solid fa-arrows-rotate"></i> Actualizar Gráficos
-            </button>
+            <span id="loadingIndicator" class="hidden fs-12 fw-bold text-primary d-flex align-items-center gap-2 bg-light px-3 py-2 rounded">
+                <span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span>
+                <span>Sincronizando métricas...</span>
+            </span>
         </div>
-        <span id="loadingIndicator" class="hidden text-xs font-bold text-[#001E3D] flex items-center gap-2 bg-slate-100 px-4 py-2 rounded-lg">
-            <i class="fa-solid fa-spinner fa-spin text-[#FF5500]"></i> Sincronizando métricas...
-        </span>
     </div>
 
     <!-- PANEL 1: DOTACIÓN A HOY (Gráfico por Gerencia + Panel Lateral de KPIs) -->
@@ -647,7 +659,7 @@ const COLORES = [
     '#8B5CF6', '#EC4899', '#64748B', '#0D9488', '#EF4444'
 ];
 
-// --- GESTIÓN DE PESTAÑAS (DASHBOARD VS DIRECTORIO) ---
+// --- GESTIÓN DE PESTAÑAS (DASHBOARD VS DIRECTORIO - ESTILO DURALUX) ---
 function cambiarTabDotacion(tab) {
     const panelDashboard = document.getElementById('panelDashboard');
     const panelDirectorio = document.getElementById('panelDirectorio');
@@ -661,11 +673,11 @@ function cambiarTabDotacion(tab) {
         panelDirectorio.classList.add('hidden');
 
         if (tabBtnDashboard) {
-            tabBtnDashboard.className = "tab-dotacion-btn inline-flex items-center gap-2.5 px-5 py-3.5 text-sm font-black border-b-2 border-[#FF5500] text-[#001E3D] transition focus:outline-none";
+            tabBtnDashboard.classList.add('active');
             tabBtnDashboard.setAttribute('aria-selected', 'true');
         }
         if (tabBtnDirectorio) {
-            tabBtnDirectorio.className = "tab-dotacion-btn inline-flex items-center gap-2.5 px-5 py-3.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition focus:outline-none";
+            tabBtnDirectorio.classList.remove('active');
             tabBtnDirectorio.setAttribute('aria-selected', 'false');
         }
 
@@ -684,17 +696,21 @@ function cambiarTabDotacion(tab) {
         panelDirectorio.classList.remove('hidden');
 
         if (tabBtnDirectorio) {
-            tabBtnDirectorio.className = "tab-dotacion-btn inline-flex items-center gap-2.5 px-5 py-3.5 text-sm font-black border-b-2 border-[#FF5500] text-[#001E3D] transition focus:outline-none";
+            tabBtnDirectorio.classList.add('active');
             tabBtnDirectorio.setAttribute('aria-selected', 'true');
         }
         if (tabBtnDashboard) {
-            tabBtnDashboard.className = "tab-dotacion-btn inline-flex items-center gap-2.5 px-5 py-3.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition focus:outline-none";
+            tabBtnDashboard.classList.remove('active');
             tabBtnDashboard.setAttribute('aria-selected', 'false');
         }
 
         // Posicionar cursor en primer input interactivo de Directorio (filtro RUT)
         const inputDirectorio = document.getElementById('filtroRut') || document.querySelector('#filterForm input');
         if (inputDirectorio) inputDirectorio.focus();
+    }
+
+    if (typeof feather !== 'undefined') {
+        feather.replace();
     }
 }
 

@@ -34,51 +34,93 @@ Guía de referencia visual, arquitectura de componentes y patrones front-end par
 
 ---
 
-## 2. Catálogo de Botones (Reglas Estrictas)
+## 2. Catálogo de Botones (Reglas Estrictas Extraídas de Duralux Web)
 
-### A. Prohibición Absoluta de Botones Ad-Hoc Tailwind
-Está terminantemente prohibido inventar botones con clases ad-hoc de Tailwind (`bg-[#001E3D]`, `bg-[#002e5d]`, `bg-[#FF5500]`, `bg-emerald-*`, `bg-indigo-*`, `rounded-xl`, `px-3.5 py-2`, `px-4 py-2`).
+Duralux redefine los botones sobre Bootstrap 5 con una tipografía en mayúsculas, centrado por flexbox, tracking `0.5px`, bordes sutiles y transiciones suaves (`all 0.3s ease`).
+
+### A. Especificación Base del Botón (`.btn`)
+Todo botón del sistema comparte estas propiedades fundamentales:
+```css
+.btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 16px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-radius: 3px;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.3s ease;
+}
+```
+
+### B. Escala Canónica de Tamaños
+| Clase Duralux | Padding | Font Size | Uso Típico |
+|---|---|---|---|
+| `.btn-sm`, `.btn-group-sm > .btn` | `7px 15px` | `9px` | Acciones en tablas, píldoras compactas, subcabeceras |
+| `.btn-md`, `.btn-group-md > .btn` | `10px 15px` | `10px` | Filtros de fecha, acciones secundarias de barra |
+| `.btn` (Default) | `12px 16px` | `10px` | Botones de formulario estándar, guardar, crear |
+| `.btn-lg`, `.btn-group-lg > .btn` | `15px 20px` | `11px` | Llamados a la acción prominentes, modales principales |
+| `.btn-xl` | `20px 30px` | `12px` | Portadas, héroes o flujos guiados |
+| `.btn-xxl` | `25px 35px` | `15px` | Landing pages y accesos de alta visibilidad |
+
+### C. Prohibición Absoluta de Botones Ad-Hoc Tailwind
+Está terminantemente prohibido inventar botones con utilidades ad-hoc de Tailwind (`bg-[#001E3D]`, `bg-[#002e5d]`, `bg-[#FF5500]`, `bg-emerald-*`, `bg-indigo-*`, `rounded-xl`, `px-3.5 py-2`, `px-4 py-2`).
 
 #### Tabla de Equivalencias Obligatorias:
 | Elemento Ad-Hoc Prohibido | Clase Oficial Duralux | Propósito |
 |---|---|---|
-| `bg-[#001E3D]`, `bg-indigo-600`, `rounded-xl` | `.btn.btn-primary` | Botón de acción principal / Guardar / Crear |
+| `bg-[#001E3D]`, `bg-indigo-600`, `rounded-xl` | `.btn.btn-primary` (o `.btn-md.btn-primary`) | Botón de acción principal / Guardar / Crear |
 | `bg-emerald-50`, `border-slate-200`, `rounded-xl` | `.btn.btn-light-brand` | Acciones secundarias, Plantillas, Cancelar, Sincronizaciones |
 | `bg-emerald-700`, `bg-green-600`, `rounded-xl` | `.btn.btn-success` | Confirmaciones de éxito o descarga oficial |
 | `bg-red-700`, `bg-rose-600`, `rounded-xl` | `.btn.btn-danger` | Eliminaciones, bloqueos críticos, revocaciones |
 | `rounded-xl shadow-lg` en grupo de exportación | `.btn-group` con `.btn.btn-light-brand` y `.dropdown-toggle-split` | Botones divididos con menú de opciones |
 | Botón circular con clase manual | `.avatar-text.avatar-md` | Botones circulares de 38x38px para acciones rápidas |
+| Botón cuadrado de icono | `.btn.btn-icon.btn-light-brand` | Botón cuadrado de 38x38px con borde sutil |
 | Iconos FontAwesome con `text-[#FF5500]` | Feather Icons (`<i data-feather="..."></i>`) | Iconografía canónica del sistema |
 
-### B. Botón Primario (`.btn.btn-primary`)
-Azul Royal (`#3454d1`), esquinas redondeadas de 5px, tipografía Inter Semibold de 13px, sombra difusa suave:
+### D. Botón Primario (`.btn.btn-primary`)
+Azul Royal (`#3454d1`), fondo `#3454d1`, texto blanco `#ffffff`, hover `#2c47b2`, esquinas redondeadas de 3px, tipografía en mayúsculas:
 ```html
 <button type="button" class="btn btn-primary">
     <span>Guardar Cambios</span>
 </button>
 
-<!-- Con icono Feather -->
-<a href="..." class="btn btn-primary d-inline-flex align-items-center gap-2">
-    <i data-feather="plus" style="width: 15px; height: 15px;"></i>
-    <span>Nuevo Registro</span>
-</a>
+<!-- Con icono Feather (Filtros / Actualizar / Nuevo) -->
+<button type="button" onclick="cargarDatos()" class="btn btn-md btn-primary d-inline-flex align-items-center gap-2">
+    <i data-feather="rotate-cw" style="width: 14px; height: 14px;"></i>
+    <span>Actualizar Gráficos</span>
+</button>
 ```
 
-### C. Botón Soft / Light Brand (`.btn.btn-light-brand`)
-Fondo blanco o gris suave con borde sutil `1px solid #e5e7eb` y texto `#283c50`. Al hover pasa a `#ebeefa` y texto `#3454d1`:
+### E. Botón Soft / Light Brand (`.btn.btn-light-brand`)
+Fondo transparente/blanco con borde `1px solid #dcdee4`, texto `#283c50`. Al interactuar (`:hover`, `:focus`, `:active`), el borde pasa a `#ced4da` y adquiere fondo `#ebeefa`:
 ```html
 <button type="button" class="btn btn-light-brand">
     <span>Cancelar</span>
 </button>
 
-<!-- Con icono Feather -->
-<button type="button" class="btn btn-light-brand d-inline-flex align-items-center gap-2">
-    <i data-feather="refresh-cw" style="width: 14px; height: 14px;"></i>
-    <span>Sync Intranet</span>
+<!-- Filtro Secundario -->
+<button type="button" class="btn btn-md btn-light-brand d-inline-flex align-items-center gap-2">
+    <i data-feather="filter" style="width: 14px; height: 14px;"></i>
+    <span>Filtrar</span>
 </button>
 ```
 
-### D. Botón Dividido / Split Dropdown (`.btn-group`)
+### F. Botón de Icono Standalone (`.btn.btn-icon`)
+Botón cuadrado de 38x38px con `padding: 11px`, alineación centrada y borde `#dcdee4`:
+```html
+<button type="button" class="btn btn-icon btn-light-brand" title="Imprimir reporte">
+    <i data-feather="printer" style="width: 16px; height: 16px;"></i>
+</button>
+```
+
+### G. Botón Dividido / Split Dropdown (`.btn-group`)
 Para acciones de exportación o múltiples opciones:
 ```html
 <div class="btn-group">
@@ -98,16 +140,99 @@ Para acciones de exportación o múltiples opciones:
 </div>
 ```
 
-### E. Tamaños y Formas de Botones
-- **Normal / Default**: `.btn.btn-primary` (padding `9px 20px`, 13px)
-- **Pequeño (Small)**: `.btn.btn-sm.btn-primary` o `.btn.btn-sm.btn-light-brand` (padding `6px 14px`, 12px)
-- **Grande (Large)**: `.btn.btn-lg.btn-primary` (padding `12px 26px`, 14px)
-- **Icono Cuadrado**: `.btn.btn-icon.btn-light-brand` (38x38px, radio 5px)
-- **Icono Circular**: `.avatar-text.avatar-md` (38x38px circular con hover azul suave)
-- **Píldora**: `.btn.btn-sm.btn-light-brand.rounded-pill` (como `NEWEST ▾`)
+---
 
-### F. Capa de Normalización Automática (CSS Safeguard)
-Para garantizar consistencia incluso si persisten clases legadas en plantillas secundarias, `core/templates/core/base.html` cuenta con interceptores CSS que fuerzan automáticamente a cualquier botón con `bg-[#001E3D]`, `bg-[#FF5500]`, `bg-emerald-*`, o `rounded-xl` a renderizarse con el radio de borde oficial (5px), tipografía Inter y la paleta Duralux correspondiente.
+## 3. Catálogo de Pestañas y Navegación (Tabs System)
+
+Duralux implementa tres patrones canónicos para navegación por pestañas en paneles y dashboards.
+
+### A. Patrón 1: Cabecera de Tarjeta (`.customers-nav-tabs`)
+Utilizado en cabeceras de vistas principales y módulos operativos (como Dotación, Perfiles o Clientes).
+
+#### Estructura HTML:
+```html
+<div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white overflow-hidden" role="tablist">
+    <div class="card-header p-0 bg-white border-bottom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between px-3">
+        <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button type="button" id="tabBtnDirectorio" onclick="cambiarTabDotacion('directorio')" class="nav-link active d-inline-flex align-items-center gap-2" role="tab" aria-selected="true">
+                    <i data-feather="users" style="width: 16px; height: 16px;"></i>
+                    <span>Directorio de Personas</span>
+                    <span class="badge bg-soft-primary text-primary ms-1.5">1,248</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button type="button" id="tabBtnDashboard" onclick="cambiarTabDotacion('dashboard')" class="nav-link d-inline-flex align-items-center gap-2" role="tab" aria-selected="false">
+                    <i data-feather="pie-chart" style="width: 16px; height: 16px;"></i>
+                    <span>Dashboard y KPIs</span>
+                </button>
+            </li>
+        </ul>
+        <div class="fs-11 fw-semibold text-muted py-2 py-sm-0 pe-2">
+            Navegación rápida: <kbd class="px-1.5 py-0.5 rounded bg-light border text-muted font-monospace fs-10">F1</kbd> Directorio / <kbd class="px-1.5 py-0.5 rounded bg-light border text-muted font-monospace fs-10">F2</kbd> Dashboard
+        </div>
+    </div>
+</div>
+```
+
+#### Especificación CSS Computada:
+- **Contenedor**: `.customers-nav-tabs { margin-bottom: -1px; }`
+- **Tab Inactivo (`.nav-link`)**:
+  - `border: none;`
+  - `padding: 20px 30px;` (o `16px 24px` en barras densas)
+  - `color: #283c50;`
+  - `font-weight: 600;`
+  - `border-radius: 0;`
+  - `border-bottom: 3px solid transparent;`
+  - `transition: all 0.3s ease;`
+- **Tab Activo (`.nav-link.active`)**:
+  - `color: #3454d1;`
+  - `border-bottom: 3px solid #3454d1;`
+  - `background-color: #3454d113;` (tinte azul suave `rgba(52, 84, 209, 0.075)`)
+  - `transition: all 0.3s ease;`
+- **Modo Oscuro (`html.app-skin-dark`)**:
+  - Inactivo: `color: #fff !important; border-color: transparent !important;`
+  - Activo: `color: #3454d1 !important; border-bottom-color: #3454d1 !important; background-color: #1c2438;`
+
+### B. Patrón 2: Barra de Pestañas Flotante (`.nav-tabs-custom-style`)
+Utilizado en subpáginas de propuestas, tareas y configuraciones (`.nav-tabs-wrapper`):
+```html
+<div class="nav-tabs-wrapper">
+    <ul class="nav nav-tabs nav-tabs-custom-style" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab1">General</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab2">Auditoría</button>
+        </li>
+    </ul>
+</div>
+```
+
+### C. Patrón 3: Pestañas de Métrica / Pipeline (`.sales-pipeline-tabs`)
+Utilizado cuando las pestañas funcionan simultáneamente como tarjetas interactivas de KPIs:
+- Borde dashed: `border: 1px dashed #dcdee4; background-color: #fff; border-radius: 5px; padding: 15px 30px;`
+- Estado activo: `border: 1px dashed #91a1b6; color: #000;`
+
+### D. Regla Obligatoria para JavaScript de Pestañas
+**PROHIBIDO**: Manipular `tabBtn.className = "..."` concatenando cadenas de utilidades ad-hoc de Tailwind con `border-[#FF5500]` o `text-[#001E3D]`.
+**OBLIGATORIO**: Alternar exclusivamente el estado de la clase `.active` y el atributo de accesibilidad:
+```javascript
+// Activar
+tabBtn.classList.add('active');
+tabBtn.setAttribute('aria-selected', 'true');
+
+// Desactivar
+tabBtn.classList.remove('active');
+tabBtn.setAttribute('aria-selected', 'false');
+
+// Si se usan Feather Icons dinámicos
+if (typeof feather !== 'undefined') {
+    feather.replace();
+}
+```
+
+---
 
 ---
 
@@ -145,14 +270,14 @@ Para garantizar consistencia incluso si persisten clases legadas en plantillas s
    - **Prohibición de estilos inline**: Nunca colocar `style="display: block;"` en `<ul class="nxl-submenu">`; la visibilidad es gobernada exclusivamente por las clases de Duralux (`.nxl-trigger`).
    - La flecha `<span class="nxl-arrow">` rota 90° automáticamente.
 
-### B. Cabecera Superior (`.nxl-header`) - Los 7 Controles
+### B. Cabecera Superior (`.nxl-header`) - Los 6 Controles Canónicos
 1. **Search**: `<a class="nxl-head-link" data-bs-toggle="collapse" data-bs-target="#headerSearchCollapse"><i data-feather="search"></i></a>`
-2. **Language**: `<div class="dropdown nxl-h-item nxl-header-language">` con contenedor `<div class="dropdown-menu dropdown-menu-end nxl-h-dropdown nxl-language-dropdown">` y banderas en `.avatar-image.avatar-sm` (20x15px).
-3. **Fullscreen**: Toggle interactivo `<i data-feather="maximize">` / `minimize`.
-4. **Theme**: Toggle claro/oscuro `<i data-feather="moon">` / `sun` aplicando `html.app-skin-dark`.
-5. **Horarios & Campaña ERP**: `<i data-feather="clock">` con `<span class="badge bg-success nxl-h-badge">2</span>`.
-6. **Notificaciones**: `<i data-feather="bell">` con `<span class="badge bg-danger nxl-h-badge">3</span>`.
-7. **Perfil de Usuario**: `<div class="dropdown-menu dropdown-menu-end nxl-h-dropdown nxl-user-dropdown">` (**siempre `<div>`, nunca `<ul>`**), con `.dropdown-header` vertical.
+2. **Fullscreen**: Toggle interactivo `<i data-feather="maximize">` / `minimize`.
+3. **Theme**: Toggle claro/oscuro `<i data-feather="moon">` / `sun` aplicando `html.app-skin-dark`.
+4. **Horarios & Campaña ERP**: `<i data-feather="clock">` con `<span class="badge bg-success nxl-h-badge">2</span>`.
+5. **Notificaciones**: `<i data-feather="bell">` con `<span class="badge bg-danger nxl-h-badge">3</span>`.
+6. **Perfil de Usuario**: `<div class="dropdown-menu dropdown-menu-end nxl-h-dropdown nxl-user-dropdown">` (**siempre `<div>`, nunca `<ul>`**), con `.dropdown-header` vertical.
+*(Nota: El selector de idioma fue deshabilitado y removido de la interfaz y configuración backend).*
 
 ### C. Barra de Acción Subheader (`.content-area-header`) - Los 5 Controles
 1. Búsqueda circular: `<a class="avatar-text avatar-md"><i data-feather="search"></i></a>`

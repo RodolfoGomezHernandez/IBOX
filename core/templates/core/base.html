@@ -197,11 +197,6 @@
         .nxl-header .header-wrapper .dropdown-menu.show {
             display: block !important;
         }
-        .nxl-header .header-wrapper .nxl-h-dropdown.nxl-language-dropdown {
-            width: 320px !important;
-            min-width: 300px !important;
-            padding: 0 !important;
-        }
         .nxl-header .header-wrapper .nxl-h-dropdown.nxl-user-dropdown {
             width: 290px !important;
             min-width: 280px !important;
@@ -559,47 +554,33 @@
             display: block !important;
         }
 
-        /* Language Dropdown & Flag Strict Dimensions */
-        .nxl-language-dropdown,
-        .nxl-header-language {
-            overflow: visible !important;
+        /* Responsividad Global y Adaptabilidad Móvil */
+        @media (max-width: 991.98px) {
+            .nxl-header .header-wrapper {
+                padding: 0 16px !important;
+            }
+            .content-area-header {
+                height: auto !important;
+                min-height: 56px !important;
+                padding: 10px 16px !important;
+                flex-wrap: wrap !important;
+                gap: 10px !important;
+            }
+            .content-area-header .page-header-left {
+                flex-wrap: wrap !important;
+            }
+            .main-content {
+                padding: 16px 14px 10px !important;
+            }
         }
-        .nxl-language-dropdown img,
-        .nxl-header-language img,
-        .language_select img {
-            width: 20px !important;
-            max-width: 20px !important;
-            min-width: 20px !important;
-            height: 15px !important;
-            max-height: 15px !important;
-            min-height: 15px !important;
-            object-fit: cover !important;
-            border-radius: 2px !important;
-            display: inline-block !important;
-            flex-shrink: 0 !important;
-        }
-        .language_select a {
-            display: flex !important;
-            align-items: center !important;
-            gap: 8px !important;
-            padding: 8px 12px !important;
-            border: 1px solid #e5e7eb !important;
-            border-radius: 5px !important;
-            color: #283c50 !important;
-            text-decoration: none !important;
-            font-size: 12px !important;
-            font-weight: 600 !important;
-            transition: all 0.2s ease !important;
-        }
-        .language_select a:hover {
-            background-color: #ebeefa !important;
-            border-color: #dae0f7 !important;
-            color: #3454d1 !important;
-        }
-        .language_select.active a {
-            background-color: #f0f4ff !important;
-            border-color: #3454d1 !important;
-            color: #3454d1 !important;
+        @media (max-width: 575.98px) {
+            .nxl-header .header-left .d-flex.flex-column {
+                display: none !important;
+            }
+            .content-area-header .page-header-right {
+                width: 100% !important;
+                justify-content: flex-end !important;
+            }
         }
 
         /* Duralux Flatpickr & Datepicker Theme */
@@ -830,7 +811,7 @@
                 </div>
             </div>
 
-            <!-- Header Right: LOS 7 CONTROLES EXACTOS DE DURALUX (IMAGEN DEL USUARIO) -->
+            <!-- Header Right: CONTROLES CANÓNICOS DURALUX -->
             <div class="header-right ms-auto">
                 <div class="d-flex align-items-center">
 
@@ -839,43 +820,6 @@
                         <a href="javascript:void(0);" class="nxl-head-link me-0" data-bs-toggle="collapse" data-bs-target="#headerSearchCollapse" title="Buscar">
                             <i data-feather="search"></i>
                         </a>
-                    </div>
-
-                    <!-- CONTROL 2: LANGUAGE SELECTOR CON BANDERA (CANÓNICO DURALUX) -->
-                    <div class="dropdown nxl-h-item nxl-header-language d-none d-sm-flex">
-                        <a href="javascript:void(0);" class="nxl-head-link me-0 nxl-language-link" data-bs-toggle="dropdown" aria-expanded="false" title="Seleccionar Idioma">
-                            <img src="{% static 'core/img/flags/4x3/us.svg' %}" alt="US" class="wd-20 ht-15 rounded-1" style="width: 20px; height: 15px; object-fit: cover;">
-                        </a>
-                        <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown nxl-language-dropdown shadow-lg border-gray-200" style="width: 320px;">
-                            <div class="language-items-wrapper">
-                                <div class="select-language px-4 py-3 d-flex justify-content-between align-items-center">
-                                    <div class="lh-sm">
-                                        <h6 class="mb-0 fs-13 fw-bold text-dark">Idioma del Sistema</h6>
-                                        <span class="fs-11 text-muted">Idiomas disponibles</span>
-                                    </div>
-                                    <span class="avatar-text avatar-sm text-primary bg-soft-primary" data-bs-toggle="tooltip" title="Idioma activo">
-                                        <i data-feather="check" style="width: 13px; height: 13px;"></i>
-                                    </span>
-                                </div>
-                                <div class="dropdown-divider my-0"></div>
-                                <div class="p-3">
-                                    <div class="row g-2">
-                                        <div class="col-6 language_select active">
-                                            <a href="javascript:void(0);">
-                                                <img src="{% static 'core/img/flags/4x3/us.svg' %}" alt="US" class="wd-20 ht-15 rounded-1">
-                                                <span>English (US)</span>
-                                            </a>
-                                        </div>
-                                        <div class="col-6 language_select">
-                                            <a href="javascript:void(0);">
-                                                <img src="{% static 'core/img/flags/4x3/cl.svg' %}" alt="CL" class="wd-20 ht-15 rounded-1">
-                                                <span>Español (CL)</span>
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <!-- CONTROL 3: FULLSCREEN SWITCHER -->
