@@ -8,7 +8,7 @@
 <div class="space-y-6">
 
     <!-- BARRA SUPERIOR DE CONTEXTO Y FILTRO (ESTILO DURALUX) -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-[#e5e7eb]">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#e5e7eb]">
         <div>
             <nav class="flex items-center gap-2 text-xs font-medium text-[#64748b] mb-1">
                 <a href="{% url 'dashboard' %}" class="hover:text-[#3454d1] transition">Home</a>
@@ -17,7 +17,7 @@
             </nav>
             <h1 class="text-xl font-bold text-[#283c50] tracking-tight">Panel Principal de Gestión</h1>
         </div>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
             <div class="reportrange-picker">
                 <div class="reportrange-picker-field d-inline-flex align-items-center gap-2">
                     <i data-feather="calendar" style="width: 14px; height: 14px;" class="text-primary"></i>
@@ -39,25 +39,25 @@
     </div>
 
     <!-- 4 TARJETAS MÉTRICAS KPI (DURALUX SHORT-INFO-CARD) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 xl:gap-5">
         <!-- KPI 1: Colaboradores Activos -->
-        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-5 shadow-sm hover:shadow transition">
-            <div class="flex items-start justify-between mb-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-[6px] bg-[#eff0f6] text-[#3454d1] flex items-center justify-center shrink-0">
+        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-4 sm:p-5 shadow-sm hover:shadow transition">
+            <div class="flex items-start justify-between mb-3 gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 xl:w-11 xl:h-11 rounded-[6px] bg-[#eff0f6] text-[#3454d1] flex items-center justify-center shrink-0">
                         <i data-feather="users" style="width: 20px; height: 20px;"></i>
                     </div>
-                    <div>
-                        <div class="text-2xl font-bold text-[#283c50] leading-none">Activos</div>
-                        <h3 class="text-[13px] font-semibold text-[#64748b] mt-1 truncate">Dotación Vigente</h3>
+                    <div class="min-w-0">
+                        <div class="text-xl xl:text-2xl font-bold text-[#283c50] leading-none truncate">Activos</div>
+                        <h3 class="text-xs xl:text-[13px] font-semibold text-[#64748b] mt-1 truncate">Dotación Vigente</h3>
                     </div>
                 </div>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#e1fbed] text-[#17c666]">Nómina</span>
+                <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#e1fbed] text-[#17c666]">Nómina</span>
             </div>
             <div class="pt-3 border-t border-[#f1f5f9]">
                 <div class="flex items-center justify-between text-xs text-[#64748b] mb-1.5">
-                    <span class="font-medium">Cobertura de Plazas</span>
-                    <span class="font-bold text-[#283c50]">98.5%</span>
+                    <span class="font-medium truncate pe-1">Cobertura de Plazas</span>
+                    <span class="font-bold text-[#283c50] shrink-0">98.5%</span>
                 </div>
                 <div class="w-full h-[3px] bg-[#e5e7eb] rounded-full overflow-hidden">
                     <div class="h-full bg-[#3454d1] rounded-full" style="width: 98.5%;"></div>
@@ -66,23 +66,23 @@
         </div>
 
         <!-- KPI 2: Solicitudes de Personal -->
-        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-5 shadow-sm hover:shadow transition">
-            <div class="flex items-start justify-between mb-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-[6px] bg-[#eff0f6] text-[#17c666] flex items-center justify-center shrink-0">
+        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-4 sm:p-5 shadow-sm hover:shadow transition">
+            <div class="flex items-start justify-between mb-3 gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 xl:w-11 xl:h-11 rounded-[6px] bg-[#eff0f6] text-[#17c666] flex items-center justify-center shrink-0">
                         <i data-feather="clipboard" style="width: 20px; height: 20px;"></i>
                     </div>
-                    <div>
-                        <div class="text-2xl font-bold text-[#283c50] leading-none">Solicitudes</div>
-                        <h3 class="text-[13px] font-semibold text-[#64748b] mt-1 truncate">Requerimientos</h3>
+                    <div class="min-w-0">
+                        <div class="text-xl xl:text-2xl font-bold text-[#283c50] leading-none truncate">Solicitudes</div>
+                        <h3 class="text-xs xl:text-[13px] font-semibold text-[#64748b] mt-1 truncate">Requerimientos</h3>
                     </div>
                 </div>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#ebeefa] text-[#3454d1]">En Curso</span>
+                <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#ebeefa] text-[#3454d1]">En Curso</span>
             </div>
             <div class="pt-3 border-t border-[#f1f5f9]">
                 <div class="flex items-center justify-between text-xs text-[#64748b] mb-1.5">
-                    <span class="font-medium">Ritmo de Contratación</span>
-                    <span class="font-bold text-[#17c666]">+18.2%</span>
+                    <span class="font-medium truncate pe-1">Ritmo de Contratación</span>
+                    <span class="font-bold text-[#17c666] shrink-0">+18.2%</span>
                 </div>
                 <div class="w-full h-[3px] bg-[#e5e7eb] rounded-full overflow-hidden">
                     <div class="h-full bg-[#17c666] rounded-full" style="width: 82%;"></div>
@@ -91,23 +91,23 @@
         </div>
 
         <!-- KPI 3: Candidatos y Postulantes -->
-        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-5 shadow-sm hover:shadow transition">
-            <div class="flex items-start justify-between mb-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-[6px] bg-[#eff0f6] text-[#ffa21d] flex items-center justify-center shrink-0">
+        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-4 sm:p-5 shadow-sm hover:shadow transition">
+            <div class="flex items-start justify-between mb-3 gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 xl:w-11 xl:h-11 rounded-[6px] bg-[#eff0f6] text-[#ffa21d] flex items-center justify-center shrink-0">
                         <i data-feather="user-check" style="width: 20px; height: 20px;"></i>
                     </div>
-                    <div>
-                        <div class="text-2xl font-bold text-[#283c50] leading-none">Postulantes</div>
-                        <h3 class="text-[13px] font-semibold text-[#64748b] mt-1 truncate">Atracción & Funnel</h3>
+                    <div class="min-w-0">
+                        <div class="text-xl xl:text-2xl font-bold text-[#283c50] leading-none truncate">Postulantes</div>
+                        <h3 class="text-xs xl:text-[13px] font-semibold text-[#64748b] mt-1 truncate">Atracción & Funnel</h3>
                     </div>
                 </div>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#ffebd0] text-[#ffa21d]">Selección</span>
+                <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#ffebd0] text-[#ffa21d]">Selección</span>
             </div>
             <div class="pt-3 border-t border-[#f1f5f9]">
                 <div class="flex items-center justify-between text-xs text-[#64748b] mb-1.5">
-                    <span class="font-medium">Evaluados / Citados</span>
-                    <span class="font-bold text-[#283c50]">74%</span>
+                    <span class="font-medium truncate pe-1">Evaluados / Citados</span>
+                    <span class="font-bold text-[#283c50] shrink-0">74%</span>
                 </div>
                 <div class="w-full h-[3px] bg-[#e5e7eb] rounded-full overflow-hidden">
                     <div class="h-full bg-[#ffa21d] rounded-full" style="width: 74%;"></div>
@@ -116,23 +116,23 @@
         </div>
 
         <!-- KPI 4: Campaña ERP / Temporada -->
-        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-5 shadow-sm hover:shadow transition">
-            <div class="flex items-start justify-between mb-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-[6px] bg-[#eff0f6] text-[#3dc7be] flex items-center justify-center shrink-0">
+        <div class="bg-white border border-[#e5e7eb] rounded-[6px] p-4 sm:p-5 shadow-sm hover:shadow transition">
+            <div class="flex items-start justify-between mb-3 gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 xl:w-11 xl:h-11 rounded-[6px] bg-[#eff0f6] text-[#3dc7be] flex items-center justify-center shrink-0">
                         <i data-feather="layers" style="width: 20px; height: 20px;"></i>
                     </div>
-                    <div>
-                        <div class="text-2xl font-bold text-[#283c50] leading-none truncate">ERP</div>
-                        <h3 class="text-[13px] font-semibold text-[#64748b] mt-1 truncate">Gestión Operacional</h3>
+                    <div class="min-w-0">
+                        <div class="text-xl xl:text-2xl font-bold text-[#283c50] leading-none truncate">ERP</div>
+                        <h3 class="text-xs xl:text-[13px] font-semibold text-[#64748b] mt-1 truncate">Gestión Operacional</h3>
                     </div>
                 </div>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#dbf5f3] text-[#3dc7be]">Activo</span>
+                <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-[4px] bg-[#dbf5f3] text-[#3dc7be]">Activo</span>
             </div>
             <div class="pt-3 border-t border-[#f1f5f9]">
                 <div class="flex items-center justify-between text-xs text-[#64748b] mb-1.5">
-                    <span class="font-medium">Estado del Sistema</span>
-                    <span class="font-bold text-[#3dc7be]">En Línea</span>
+                    <span class="font-medium truncate pe-1">Estado del Sistema</span>
+                    <span class="font-bold text-[#3dc7be] shrink-0">En Línea</span>
                 </div>
                 <div class="w-full h-[3px] bg-[#e5e7eb] rounded-full overflow-hidden">
                     <div class="h-full bg-[#3dc7be] rounded-full" style="width: 100%;"></div>

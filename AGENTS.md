@@ -43,9 +43,12 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 ## 3. Protocolo de Ejecución y Entorno de Desarrollo
 
 - **Entorno Virtual Oficial**:
-  - Windows: `.\venv\Scripts\python.exe`
+  - Windows: `C:\Nimbus\venv\Scripts\python.exe` (o `.\venv\Scripts\python.exe`)
 - **Módulo de Configuración Django (SETTINGS)**:
   - `DJANGO_SETTINGS_MODULE = 'nimbus_project.settings.local'`
+- **Aprovisionamiento Obligatorio de Base de Datos en Worktrees**:
+  - Al crear o inicializar cualquier nuevo *git worktree*, **SIEMPRE se debe copiar la base de datos de desarrollo** desde la raíz `C:\Nimbus\db.sqlite3` hacia el worktree (`.\db.sqlite3`).
+  - Debido a que `db.sqlite3` está excluido en `.gitignore`, un worktree nuevo sin esta copia genera un archivo SQLite de 0 bytes, provocando errores `OperationalError: no such table: auth_user` en el login.
 - **Comandos de Gestión**:
   - Para migraciones: `.\venv\Scripts\python.exe manage.py migrate`
   - Para chequeo del sistema: `.\venv\Scripts\python.exe manage.py check`
