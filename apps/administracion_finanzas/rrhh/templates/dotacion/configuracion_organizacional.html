@@ -115,50 +115,50 @@
     </div>
 
     <!-- KPIs Resumen de Configuración -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 lg:grid-cols-12 gap-2.5">
-        <a href="?tab=cargos" class="bg-white rounded-xl shadow-sm border {% if tab == 'cargos' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Cargos</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_cargos }}</p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-11 gap-2 sm:gap-2.5">
+        <a href="?tab=cargos" class="bg-white rounded-xl shadow-sm border {% if tab == 'cargos' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Cargos">Cargos</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_cargos }}</span>
         </a>
-        <a href="?tab=gerencias" class="bg-white rounded-xl shadow-sm border {% if tab == 'gerencias' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Gerencias</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_gerencias }}</p>
+        <a href="?tab=gerencias" class="bg-white rounded-xl shadow-sm border {% if tab == 'gerencias' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Gerencias">Gerencias</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_gerencias }}</span>
         </a>
-        <a href="?tab=secciones" class="bg-white rounded-xl shadow-sm border {% if tab == 'secciones' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Secciones</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_secciones }}</p>
+        <a href="?tab=secciones" class="bg-white rounded-xl shadow-sm border {% if tab == 'secciones' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Secciones">Secciones</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_secciones }}</span>
         </a>
-        <a href="?tab=turnos" class="bg-white rounded-xl shadow-sm border {% if tab == 'turnos' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Turnos</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_turnos }}</p>
+        <a href="?tab=turnos" class="bg-white rounded-xl shadow-sm border {% if tab == 'turnos' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Turnos">Turnos</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_turnos }}</span>
         </a>
-        <a href="?tab=centros" class="bg-white rounded-xl shadow-sm border {% if tab == 'centros' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Centros</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_centros }}</p>
+        <a href="?tab=centros" class="bg-white rounded-xl shadow-sm border {% if tab == 'centros' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Centros">Centros</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_centros }}</span>
         </a>
-        <a href="?tab=contratos" class="bg-white rounded-xl shadow-sm border {% if tab == 'contratos' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Contratos</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_contratos }}</p>
+        <a href="?tab=contratos" class="bg-white rounded-xl shadow-sm border {% if tab == 'contratos' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Contratos">Contratos</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_contratos }}</span>
         </a>
-        <a href="?tab=regiones" class="bg-white rounded-xl shadow-sm border {% if tab == 'regiones' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Regiones</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_regiones }}</p>
+        <a href="?tab=regiones" class="bg-white rounded-xl shadow-sm border {% if tab == 'regiones' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Regiones">Regiones</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_regiones }}</span>
         </a>
-        <a href="?tab=ciudades" class="bg-white rounded-xl shadow-sm border {% if tab == 'ciudades' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Ciudades</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_ciudades }}</p>
+        <a href="?tab=ciudades" class="bg-white rounded-xl shadow-sm border {% if tab == 'ciudades' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Ciudades">Ciudades</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_ciudades }}</span>
         </a>
-        <a href="?tab=comunas" class="bg-white rounded-xl shadow-sm border {% if tab == 'comunas' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Comunas</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_comunas }}</p>
+        <a href="?tab=comunas" class="bg-white rounded-xl shadow-sm border {% if tab == 'comunas' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Comunas">Comunas</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_comunas }}</span>
         </a>
-        <a href="?tab=sectores" class="bg-white rounded-xl shadow-sm border {% if tab == 'sectores' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Sectores</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_sectores }}</p>
+        <a href="?tab=sectores" class="bg-white rounded-xl shadow-sm border {% if tab == 'sectores' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Sectores">Sectores</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_sectores }}</span>
         </a>
-        <a href="?tab=tallas" class="bg-white rounded-xl shadow-sm border {% if tab == 'tallas' %}border-indigo-500 ring-2 ring-indigo-100{% else %}border-slate-100{% endif %} p-3 hover:border-indigo-200 transition">
-            <p class="text-[11px] font-bold uppercase text-slate-500">Tallas</p>
-            <p class="text-xl font-bold text-slate-800 mt-0.5">{{ total_tallas }}</p>
+        <a href="?tab=tallas" class="bg-white rounded-xl shadow-sm border {% if tab == 'tallas' %}border-primary ring-2 ring-primary/20 text-primary{% else %}border-slate-100{% endif %} px-2 py-2.5 sm:py-3 text-center flex flex-col items-center justify-center hover:border-primary/40 transition min-w-0">
+            <span class="text-[11px] font-bold uppercase text-slate-500 text-center tracking-tight truncate w-full block" title="Tallas">Tallas</span>
+            <span class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 text-center w-full block">{{ total_tallas }}</span>
         </a>
     </div>
 
