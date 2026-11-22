@@ -99,14 +99,23 @@
             --bs-body-bg: #f0f2f8;
             --bs-body-color: #4b5563;
 
-            /* Legacy variable mapping to Duralux design tokens */
-            --aurora-orange: #3454d1;
-            --aurora-orange-deep: #2a44a8;
-            --aurora-charcoal: #283c50;
-            --aurora-line: #e5e7eb;
-            --aurora-mist: #ebeefa;
-            --aurora-sky: #3454d1;
-            --aurora-navy: #283c50;
+            /* Tokens oficiales Nimbus ERP / Duralux */
+            --nimbus-primary: #3454d1;
+            --nimbus-primary-deep: #2a44a8;
+            --nimbus-charcoal: #283c50;
+            --nimbus-line: #e5e7eb;
+            --nimbus-mist: #ebeefa;
+            --nimbus-sky: #3454d1;
+            --nimbus-navy: #283c50;
+
+            /* Variables de compatibilidad Duralux */
+            --aurora-orange: var(--nimbus-primary);
+            --aurora-orange-deep: var(--nimbus-primary-deep);
+            --aurora-charcoal: var(--nimbus-charcoal);
+            --aurora-line: var(--nimbus-line);
+            --aurora-mist: var(--nimbus-mist);
+            --aurora-sky: var(--nimbus-sky);
+            --aurora-navy: var(--nimbus-navy);
         }
 
         body {
@@ -196,11 +205,6 @@
         }
         .nxl-header .header-wrapper .dropdown-menu.show {
             display: block !important;
-        }
-        .nxl-header .header-wrapper .nxl-h-dropdown.nxl-language-dropdown {
-            width: 320px !important;
-            min-width: 300px !important;
-            padding: 0 !important;
         }
         .nxl-header .header-wrapper .nxl-h-dropdown.nxl-user-dropdown {
             width: 290px !important;
@@ -400,10 +404,14 @@
         }
         html.minimenu .nxl-navigation {
             width: 100px !important;
-            transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            transition: width 0.28s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.28s ease !important;
+            overflow-x: hidden !important;
         }
         html.minimenu .nxl-navigation .m-header .logo.logo-lg {
             display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            transition: opacity 0.1s ease;
         }
         html.minimenu .nxl-navigation .m-header .logo.logo-sm {
             display: block !important;
@@ -435,8 +443,15 @@
         html.minimenu .nxl-navigation:not(:hover) .nxl-arrow,
         html.minimenu .nxl-navigation:not(:hover) .nxl-submenu,
         html.minimenu .nxl-navigation:not(:hover) .card,
-        html.minimenu .nxl-navigation:not(:hover) .nxl-caption label {
-            display: none !important;
+        html.minimenu .nxl-navigation:not(:hover) .nxl-caption label,
+        html.minimenu .nxl-navigation:not(:hover) .m-header .logo.logo-lg {
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+            max-width: 0 !important;
+            overflow: hidden !important;
+            white-space: nowrap !important;
+            transition: opacity 0.08s ease 0s, visibility 0s 0.08s, max-width 0.08s ease 0s !important;
         }
         html.minimenu .nxl-navigation:not(:hover) .navbar-content {
             width: 100px !important;
@@ -495,12 +510,13 @@
             height: 18px !important;
         }
 
-        /* When minimenu IS hovered: expand smoothly to 280px flyout */
+        /* When minimenu IS hovered: expand smoothly to 280px flyout with delayed text fade-in */
         html.minimenu .nxl-navigation:hover {
             width: 280px !important;
             z-index: 1050 !important;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
-            overflow: visible !important;
+            overflow-x: hidden !important;
+            transition: width 0.28s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.28s ease !important;
         }
         html.minimenu .nxl-navigation:hover .m-header {
             padding: 15px 30px !important;
@@ -513,6 +529,9 @@
         }
         html.minimenu .nxl-navigation:hover .m-header .logo.logo-lg {
             display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transition: opacity 0.2s ease 0.22s, visibility 0s 0.22s !important;
         }
         html.minimenu .nxl-navigation:hover .m-header .logo.logo-sm {
             display: none !important;
@@ -526,7 +545,7 @@
             margin: 0 !important;
         }
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-link {
-            display: block !important;
+            display: flex !important;
             width: auto !important;
             height: auto !important;
             max-width: none !important;
@@ -534,72 +553,78 @@
             min-width: 0 !important;
             min-height: 0 !important;
             justify-content: flex-start !important;
+            align-items: center !important;
             padding: 10px 20px !important;
             margin: 0 15px 3px !important;
             border-radius: 5px !important;
             text-align: left !important;
         }
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-micon {
-            display: inline-block !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
             width: auto !important;
             height: auto !important;
             margin-right: 12px !important;
         }
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-mtext,
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-arrow,
         html.minimenu .nxl-navigation:hover .nxl-mtext,
         html.minimenu .nxl-navigation:hover .nxl-arrow {
             display: inline-block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            pointer-events: auto !important;
+            max-width: 190px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            transition: opacity 0.2s ease 0.22s, visibility 0s 0.22s, max-width 0.2s ease 0.22s !important;
         }
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-caption label,
         html.minimenu .nxl-navigation:hover .nxl-caption label {
             display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transition: opacity 0.2s ease 0.22s, visibility 0s 0.22s !important;
         }
         html.minimenu .nxl-navigation:hover .nxl-caption:before {
             content: none !important;
         }
         html.minimenu .nxl-navigation:hover .nxl-hasmenu.nxl-trigger > .nxl-submenu {
             display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transition: opacity 0.2s ease 0.25s, visibility 0s 0.25s !important;
         }
 
-        /* Language Dropdown & Flag Strict Dimensions */
-        .nxl-language-dropdown,
-        .nxl-header-language {
-            overflow: visible !important;
+        /* Responsividad Global y Adaptabilidad Móvil */
+        @media (max-width: 991.98px) {
+            .nxl-header .header-wrapper {
+                padding: 0 16px !important;
+            }
+            .content-area-header {
+                height: auto !important;
+                min-height: 56px !important;
+                padding: 10px 16px !important;
+                flex-wrap: wrap !important;
+                gap: 10px !important;
+            }
+            .content-area-header .page-header-left {
+                flex-wrap: wrap !important;
+            }
+            .main-content {
+                padding: 16px 14px 10px !important;
+            }
         }
-        .nxl-language-dropdown img,
-        .nxl-header-language img,
-        .language_select img {
-            width: 20px !important;
-            max-width: 20px !important;
-            min-width: 20px !important;
-            height: 15px !important;
-            max-height: 15px !important;
-            min-height: 15px !important;
-            object-fit: cover !important;
-            border-radius: 2px !important;
-            display: inline-block !important;
-            flex-shrink: 0 !important;
-        }
-        .language_select a {
-            display: flex !important;
-            align-items: center !important;
-            gap: 8px !important;
-            padding: 8px 12px !important;
-            border: 1px solid #e5e7eb !important;
-            border-radius: 5px !important;
-            color: #283c50 !important;
-            text-decoration: none !important;
-            font-size: 12px !important;
-            font-weight: 600 !important;
-            transition: all 0.2s ease !important;
-        }
-        .language_select a:hover {
-            background-color: #ebeefa !important;
-            border-color: #dae0f7 !important;
-            color: #3454d1 !important;
-        }
-        .language_select.active a {
-            background-color: #f0f4ff !important;
-            border-color: #3454d1 !important;
-            color: #3454d1 !important;
+        @media (max-width: 575.98px) {
+            .nxl-header .header-left .d-flex.flex-column {
+                display: none !important;
+            }
+            .content-area-header .page-header-right {
+                width: 100% !important;
+                justify-content: flex-end !important;
+            }
         }
 
         /* Duralux Flatpickr & Datepicker Theme */
@@ -718,12 +743,39 @@
                         </a>
                     </li>
 
-                    <!-- MÓDULO: DOTACIÓN -->
+                    <!-- APLICACIÓN PRINCIPAL: ADMINISTRACIÓN Y FINANZAS -->
+                    <li class="nxl-item nxl-caption">
+                        <label>Administración y Finanzas</label>
+                    </li>
+
+                    <!-- SUB-APLICACIÓN: PERSONAS (RECLUTAMIENTO Y SELECCIÓN) -->
+                    {% if request.user|tiene_permiso:"reclutamiento.ver" or request.user.is_superuser %}
+                    <li class="nxl-item nxl-hasmenu {% if 'personas' in request.path or 'reclutamiento' in request.path or 'postulaciones' in request.path %}nxl-trigger active{% endif %}">
+                        <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
+                            <span class="nxl-micon"><i data-feather="user-plus"></i></span>
+                            <span class="nxl-mtext">Personas</span>
+                            <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
+                        </a>
+                        <ul class="nxl-submenu">
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'crear_solicitud' %}active{% endif %}">
+                                <a href="{% url 'lista_solicitudes' %}" class="nxl-link">Solicitudes de Selección</a>
+                            </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_candidatos' %}active{% endif %}">
+                                <a href="{% url 'lista_candidatos' %}?base_general=1" class="nxl-link">Base General Postulantes</a>
+                            </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'kpis_temporadas' %}active{% endif %}">
+                                <a href="{% url 'kpis_temporadas' %}" class="nxl-link">Métricas de Temporada</a>
+                            </li>
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    <!-- SUB-APLICACIÓN: RRHH (DOTACIÓN Y COLABORADORES) -->
                     {% if request.user|tiene_permiso:"dotacion.ver" or request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
-                    <li class="nxl-item nxl-hasmenu {% if 'dotacion' in request.path %}nxl-trigger active{% endif %}">
+                    <li class="nxl-item nxl-hasmenu {% if 'rrhh' in request.path or 'dotacion' in request.path %}nxl-trigger active{% endif %}">
                         <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
                             <span class="nxl-micon"><i data-feather="users"></i></span>
-                            <span class="nxl-mtext">Dotación ERP</span>
+                            <span class="nxl-mtext">RRHH</span>
                             <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
                         </a>
                         <ul class="nxl-submenu">
@@ -737,28 +789,6 @@
                                 <a href="{% url 'dotacion_bloqueados' %}" class="nxl-link">Lista Bloqueados</a>
                             </li>
                             {% endif %}
-                        </ul>
-                    </li>
-                    {% endif %}
-
-                    <!-- MÓDULO: RECLUTAMIENTO -->
-                    {% if request.user|tiene_permiso:"reclutamiento.ver" or request.user.is_superuser %}
-                    <li class="nxl-item nxl-hasmenu {% if 'reclutamiento' in request.path or 'postulaciones' in request.path %}nxl-trigger active{% endif %}">
-                        <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
-                            <span class="nxl-micon"><i data-feather="user-plus"></i></span>
-                            <span class="nxl-mtext">Reclutamiento</span>
-                            <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
-                        </a>
-                        <ul class="nxl-submenu">
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'crear_solicitud' %}active{% endif %}">
-                                <a href="{% url 'lista_solicitudes' %}" class="nxl-link">Solicitudes de Selección</a>
-                            </li>
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'lista_candidatos' %}active{% endif %}">
-                                <a href="{% url 'lista_candidatos' %}?base_general=1" class="nxl-link">Base General Postulantes</a>
-                            </li>
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'kpis_temporadas' %}active{% endif %}">
-                                <a href="{% url 'kpis_temporadas' %}" class="nxl-link">Métricas de Temporada</a>
-                            </li>
                         </ul>
                     </li>
                     {% endif %}
@@ -830,7 +860,7 @@
                 </div>
             </div>
 
-            <!-- Header Right: LOS 7 CONTROLES EXACTOS DE DURALUX (IMAGEN DEL USUARIO) -->
+            <!-- Header Right: CONTROLES CANÓNICOS DURALUX -->
             <div class="header-right ms-auto">
                 <div class="d-flex align-items-center">
 
@@ -839,43 +869,6 @@
                         <a href="javascript:void(0);" class="nxl-head-link me-0" data-bs-toggle="collapse" data-bs-target="#headerSearchCollapse" title="Buscar">
                             <i data-feather="search"></i>
                         </a>
-                    </div>
-
-                    <!-- CONTROL 2: LANGUAGE SELECTOR CON BANDERA (CANÓNICO DURALUX) -->
-                    <div class="dropdown nxl-h-item nxl-header-language d-none d-sm-flex">
-                        <a href="javascript:void(0);" class="nxl-head-link me-0 nxl-language-link" data-bs-toggle="dropdown" aria-expanded="false" title="Seleccionar Idioma">
-                            <img src="{% static 'core/img/flags/4x3/us.svg' %}" alt="US" class="wd-20 ht-15 rounded-1" style="width: 20px; height: 15px; object-fit: cover;">
-                        </a>
-                        <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown nxl-language-dropdown shadow-lg border-gray-200" style="width: 320px;">
-                            <div class="language-items-wrapper">
-                                <div class="select-language px-4 py-3 d-flex justify-content-between align-items-center">
-                                    <div class="lh-sm">
-                                        <h6 class="mb-0 fs-13 fw-bold text-dark">Idioma del Sistema</h6>
-                                        <span class="fs-11 text-muted">Idiomas disponibles</span>
-                                    </div>
-                                    <span class="avatar-text avatar-sm text-primary bg-soft-primary" data-bs-toggle="tooltip" title="Idioma activo">
-                                        <i data-feather="check" style="width: 13px; height: 13px;"></i>
-                                    </span>
-                                </div>
-                                <div class="dropdown-divider my-0"></div>
-                                <div class="p-3">
-                                    <div class="row g-2">
-                                        <div class="col-6 language_select active">
-                                            <a href="javascript:void(0);">
-                                                <img src="{% static 'core/img/flags/4x3/us.svg' %}" alt="US" class="wd-20 ht-15 rounded-1">
-                                                <span>English (US)</span>
-                                            </a>
-                                        </div>
-                                        <div class="col-6 language_select">
-                                            <a href="javascript:void(0);">
-                                                <img src="{% static 'core/img/flags/4x3/cl.svg' %}" alt="CL" class="wd-20 ht-15 rounded-1">
-                                                <span>Español (CL)</span>
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <!-- CONTROL 3: FULLSCREEN SWITCHER -->

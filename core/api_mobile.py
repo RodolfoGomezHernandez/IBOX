@@ -25,8 +25,8 @@ from core.mobile_auth import (
     usuario_desde_token,
 )
 from core.permissions import tiene_permiso
-from dotacion.models import Colaborador
-from dotacion.rut import limpiar_rut, formatear_rut, rut_variantes
+from apps.administracion_finanzas.rrhh.models import Colaborador
+from apps.administracion_finanzas.rrhh.rut import limpiar_rut, formatear_rut, rut_variantes
 
 logger = logging.getLogger(__name__)
 
@@ -513,7 +513,7 @@ def mobile_dotacion_ficha(request, rut):
     # Historial laboral completo de campañas anteriores
     historial_laboral = None
     try:
-        from reclutamiento.servicios import obtener_historial_laboral_completo
+        from apps.administracion_finanzas.personas.servicios import obtener_historial_laboral_completo
         h = obtener_historial_laboral_completo(colaborador.rut)
         if h:
             solicitudes = []
@@ -665,7 +665,7 @@ def mobile_dotacion_ficha_editar(request, rut):
                 campos_modificados.append(campo)
 
     if any(c in campos_modificados for c in ('banco', 'tipo_cuenta', 'numero_cuenta')):
-        from dotacion.cuenta_bancaria import aplicar_reglas_cuenta_bancaria
+        from apps.administracion_finanzas.rrhh.cuenta_bancaria import aplicar_reglas_cuenta_bancaria
         datos_banco = {
             'banco': colaborador.banco,
             'tipo_cuenta': colaborador.tipo_cuenta,
@@ -683,7 +683,7 @@ def mobile_dotacion_ficha_editar(request, rut):
     if campos_modificados:
         colaborador.save()
         try:
-            from dotacion.access_accounts import sync_access_user_for_colaborador
+            from apps.administracion_finanzas.rrhh.access_accounts import sync_access_user_for_colaborador
             sync_access_user_for_colaborador(colaborador)
         except Exception:
             pass
@@ -725,7 +725,7 @@ def mobile_dotacion_ficha_accion(request, rut):
         colaborador.acceso_intranet_habilitado = not colaborador.acceso_intranet_habilitado
         colaborador.save(update_fields=['acceso_intranet_habilitado'])
         try:
-            from dotacion.access_accounts import sync_access_user_for_colaborador
+            from apps.administracion_finanzas.rrhh.access_accounts import sync_access_user_for_colaborador
             sync_access_user_for_colaborador(colaborador)
         except Exception:
             pass
@@ -747,7 +747,7 @@ def mobile_dotacion_ficha_accion(request, rut):
             colaborador.fecha_termino_contrato = date.today()
         colaborador.save()
         try:
-            from dotacion.access_accounts import sync_access_user_for_colaborador
+            from apps.administracion_finanzas.rrhh.access_accounts import sync_access_user_for_colaborador
             sync_access_user_for_colaborador(colaborador)
         except Exception:
             pass
@@ -765,7 +765,7 @@ def mobile_dotacion_ficha_accion(request, rut):
         colaborador.acceso_intranet_habilitado = True
         colaborador.save()
         try:
-            from dotacion.access_accounts import sync_access_user_for_colaborador
+            from apps.administracion_finanzas.rrhh.access_accounts import sync_access_user_for_colaborador
             sync_access_user_for_colaborador(colaborador)
         except Exception:
             pass

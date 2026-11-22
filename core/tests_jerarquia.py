@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied, ValidationError
 
 from core.models import UserSecurityProfile, ActivityLog
-from dotacion.models import GerenciaArea
+from apps.administracion_finanzas.rrhh.models import GerenciaArea
 from core.services.jerarquia import (
     obtener_perfil_seguridad,
     crear_usuario_jerarquico,

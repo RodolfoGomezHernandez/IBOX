@@ -16,7 +16,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.models import UserSecurityProfile, ActivityLog
-from dotacion.models import GerenciaArea, Seccion
+from apps.administracion_finanzas.rrhh.models import GerenciaArea, Seccion
 
 logger = logging.getLogger(__name__)
 
@@ -287,7 +287,7 @@ def serializar_nodo_usuario(user: User, usuario_consultor: User) -> dict:
     # Resolver datos desde Colaborador si existe
     colaborador = None
     try:
-        from dotacion.models import Colaborador
+        from apps.administracion_finanzas.rrhh.models import Colaborador
         colaborador = Colaborador.objects.filter(rut__iexact=user.username).first()
     except Exception:
         pass

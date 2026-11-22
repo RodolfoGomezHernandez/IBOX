@@ -1,0 +1,829 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Configuración de Reclutamiento y Orígenes | Nimbus ERP{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-6 border-b border-slate-200">
+        <div class="flex items-center gap-3">
+            <a href="{% url 'lista_solicitudes' %}" class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:border-slate-300 transition shadow-sm" title="Volver al Dashboard de Reclutamiento">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Configuración de Base General y Portal</h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Administra los orígenes de inscripción presencial, los oficios y el estado del portal público.</p>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" onclick="copiarLinkPortal('{{ request.scheme }}://{{ request.get_host }}{% url 'registro_publico' %}')" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2" title="Copiar enlace al portapapeles">
+                <i data-feather="copy" style="width: 14px; height: 14px;"></i> <span>Copiar Link</span>
+            </button>
+            <a href="{% url 'registro_publico' %}" target="_blank" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2" title="Abrir portal público">
+                <i data-feather="external-link" style="width: 14px; height: 14px;"></i> <span>Abrir Portal</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Navegación por Pestañas Oficial Duralux (Atajos F1 / F2) -->
+    <div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white overflow-hidden">
+        <div class="card-header p-0 bg-white border-bottom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between px-3">
+            <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button type="button" onclick="cambiarTabConfig('origenes')" id="tab-btn-origenes" class="nav-link active d-inline-flex align-items-center gap-2" role="tab" aria-selected="true">
+                        <i data-feather="map-pin" style="width: 16px; height: 16px;"></i>
+                        <span>Orígenes de Inscripción Manual</span>
+                        <span class="badge bg-soft-primary text-primary ms-1">{{ origenes_captacion|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button type="button" onclick="cambiarTabConfig('oficios')" id="tab-btn-oficios" class="nav-link d-inline-flex align-items-center gap-2" role="tab" aria-selected="false">
+                        <i data-feather="briefcase" style="width: 16px; height: 16px;"></i>
+                        <span>Oficios y Portal Público</span>
+                        <span class="badge bg-soft-secondary text-secondary ms-1">{{ experiencias|length }}</span>
+                    </button>
+                </li>
+            </ul>
+            <div class="fs-11 fw-semibold text-muted py-2 py-sm-0 pe-2">
+                Navegación rápida: <kbd class="px-1.5 py-0.5 rounded bg-light border text-muted font-monospace fs-10">F1</kbd> Orígenes / <kbd class="px-1.5 py-0.5 rounded bg-light border text-muted font-monospace fs-10">F2</kbd> Oficios
+            </div>
+        </div>
+    </div>
+
+    <!-- PESTAÑA 1: ORÍGENES DE INSCRIPCIÓN MANUAL (Presencial / Terreno) -->
+    <div id="tab-content-origenes" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Columna Izquierda: Formulario Nuevo Origen -->
+            <div class="space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-plus text-sky-500"></i> Nuevo Origen de Inscripción
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">Lugar o evento donde se inscribe manualmente a los postulantes.</p>
+                    </div>
+                    <form method="POST" class="p-5 space-y-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="crear_origen">
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombre del Origen / Punto <span class="text-rose-500">*</span></label>
+                            {{ form_origen.nombre }}
+                            <span class="text-[11px] text-slate-400 mt-1 block">Ej: FERIA LABORAL, CONTROL DE ACCESO, REFERIDO</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Descripción breve (Opcional)</label>
+                            {{ form_origen.descripcion }}
+                        </div>
+
+                        <div class="form-check form-switch pt-2">
+                            {{ form_origen.activo }}
+                            <label class="form-check-label fs-12 fw-semibold text-dark ms-2" for="{{ form_origen.activo.id_for_label }}">Activo inmediatamente</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-2">
+                            <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                            <span>Agregar Origen al Catálogo</span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="p-4 bg-sky-50 rounded-2xl border border-sky-100 text-xs text-sky-800 leading-relaxed space-y-1">
+                    <p class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-info"></i> Importante</p>
+                    <p>Estos orígenes aparecerán de forma <strong>obligatoria</strong> en el formulario de inscripción manual interna para identificar de dónde proviene el postulante, y se reflejarán directamente en la columna <strong>"Origen"</strong> de la Base General.</p>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Tabla de Orígenes Registrados -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-sm">Catálogo de Orígenes y Puntos de Captación</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Opciones disponibles para selección en la ficha de inscripción manual.</p>
+                        </div>
+                        <span class="px-2.5 py-1 bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">
+                            {{ origenes_captacion|length }} registrados
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold">
+                                <tr>
+                                    <th class="w-10 px-4 py-3.5 text-center">
+                                        <input type="checkbox" id="selectAllOri" onchange="toggleSelectAllOri(this)" class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer" title="Seleccionar todos">
+                                    </th>
+                                    <th class="px-5 py-3.5">Origen / Punto de Captación</th>
+                                    <th class="px-5 py-3.5">Descripción</th>
+                                    <th class="px-5 py-3.5 text-center">Orden</th>
+                                    <th class="px-5 py-3.5 text-center">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                                {% for ori in origenes_captacion %}
+                                <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.ori-checkbox'); if(cb){ cb.checked = !cb.checked; actualizarBarraOri(); } }">
+                                    <td class="w-10 px-4 py-3.5 text-center" onclick="event.stopPropagation()">
+                                        <input type="checkbox" class="ori-checkbox h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer" data-id="{{ ori.id }}" data-nombre="{{ ori.nombre }}" data-activo="{{ ori.activo|yesno:'1,0' }}" onchange="actualizarBarraOri()">
+                                    </td>
+                                    <td class="px-5 py-3.5 font-bold text-slate-900">
+                                        {{ ori.nombre }}
+                                    </td>
+                                    <td class="px-5 py-3.5 text-slate-500">
+                                        {{ ori.descripcion|default:"-" }}
+                                    </td>
+                                    <td class="px-5 py-3.5 text-center font-mono text-slate-500">
+                                        {{ ori.orden }}
+                                    </td>
+                                    <td class="px-5 py-3.5 text-center">
+                                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if ori.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                            {% if ori.activo %}Activo{% else %}Inactivo{% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="px-5 py-8 text-center text-slate-400">
+                                        No hay orígenes registrados en el catálogo.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- PESTAÑA 2: OFICIOS Y PORTAL PÚBLICO -->
+    <div id="tab-content-oficios" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Columna Izquierda: Control del Portal y Agregar Experiencia -->
+            <div class="space-y-6">
+                
+                <!-- Tarjeta 1: Switch del Portal Público Abierto -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-globe text-sky-500"></i> Portal Público Abierto
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">Controla si el formulario de postulación a la Base General está activo.</p>
+                    </div>
+                    <form method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="guardar_config_portal">
+                        
+                        <div class="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-700">Estado del Portal</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                {{ form_config.portal_publico_abierto }}
+                                <span class="ml-2 text-xs font-semibold text-slate-600">Activo</span>
+                            </label>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Mensaje si está cerrado</label>
+                            {{ form_config.mensaje_portal_desactivado }}
+                        </div>
+
+                        <!-- Acceso a Fondos del Portal -->
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-images text-sky-500"></i> Fondos de Pantalla
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 font-bold border border-sky-200">
+                                {{ fondos_portal|length }} fondo{{ fondos_portal|length|pluralize:"s" }}
+                            </span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2">
+                            <i data-feather="save" style="width: 14px; height: 14px;"></i>
+                            <span>Guardar Configuración del Portal</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Charlas de inducción: cupo de sillas por charla -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                        <h3 class="font-bold text-slate-800 text-sm">Charlas de Inducción</h3>
+                        <p class="text-xs text-slate-500 mt-1">Al confirmar su citación, cada candidato recibe charla y silla en orden de llegada. La numeración parte de nuevo cada fecha de requerimiento.</p>
+                    </div>
+                    <form method="POST" class="p-5 space-y-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="guardar_sillas_por_charla">
+                        <div>
+                            <label for="sillas_por_charla" class="block text-xs font-bold uppercase text-slate-600 mb-1">Sillas por charla</label>
+                            <input type="number" id="sillas_por_charla" name="sillas_por_charla" min="1" max="500" required value="{{ config_gral.sillas_por_charla }}" class="form-control text-sm">
+                            <p class="text-[11px] text-slate-400 mt-1">Al llenarse una charla, los siguientes confirmados del día pasan a la siguiente. Cambiarlo no reubica a quienes ya tienen silla.</p>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2">
+                            <i data-feather="check" style="width: 14px; height: 14px;"></i>
+                            <span>Guardar Cupo de Charlas</span>
+                        </button>
+                    </form>
+                </div>
+
+
+                <!-- Tarjeta 2: Agregar Nueva Experiencia / Oficio -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i data-feather="plus" class="text-primary" style="width: 16px; height: 16px;"></i> Nuevo Oficio / Habilidad
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">Se agregará a las opciones que el postulante puede marcar.</p>
+                    </div>
+                    <form method="POST" class="p-5 space-y-3.5">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="crear_experiencia">
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombre de la Experiencia <span class="text-rose-500">*</span></label>
+                            {{ form_exp.nombre }}
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Descripción breve (Opcional)</label>
+                            {{ form_exp.descripcion }}
+                        </div>
+
+                        <div class="form-check form-switch pt-2">
+                            {{ form_exp.activo }}
+                            <label class="form-check-label fs-12 fw-semibold text-dark ms-2" for="{{ form_exp.activo.id_for_label }}">Activo inmediatamente</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-2">
+                            <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                            <span>Agregar al Catálogo</span>
+                        </button>
+                            Agregar al Catálogo
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+            <!-- Columna Derecha: Tabla de Experiencias Activas -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-sm">Catálogo de Experiencias Buscadas</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Listado de habilidades para selección múltiple en postulaciones.</p>
+                        </div>
+                        <span class="px-2.5 py-1 bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">
+                            {{ experiencias|length }} registradas
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold">
+                                <tr>
+                                    <th class="w-10 px-4 py-3.5 text-center">
+                                        <input type="checkbox" id="selectAllExp" onchange="toggleSelectAllExp(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
+                                    </th>
+                                    <th class="px-5 py-3.5">Oficio / Experiencia</th>
+                                    <th class="px-5 py-3.5">Descripción</th>
+                                    <th class="px-5 py-3.5 text-center">Orden</th>
+                                    <th class="px-5 py-3.5 text-center">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                                {% for exp in experiencias %}
+                                <tr class="hover:bg-slate-50/70 transition cursor-pointer" onclick="if(!event.target.closest('input, a, button')) { const cb = this.querySelector('.exp-checkbox'); if(cb){ cb.checked = !cb.checked; actualizarBarraExp(); } }">
+                                    <td class="w-10 px-4 py-3.5 text-center" onclick="event.stopPropagation()">
+                                        <input type="checkbox" class="exp-checkbox h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ exp.id }}" data-nombre="{{ exp.nombre }}" data-activo="{{ exp.activo|yesno:'1,0' }}" onchange="actualizarBarraExp()">
+                                    </td>
+                                    <td class="px-5 py-3.5 font-bold text-slate-900">
+                                        {{ exp.nombre }}
+                                    </td>
+                                    <td class="px-5 py-3.5 text-slate-500">
+                                        {{ exp.descripcion|default:"-" }}
+                                    </td>
+                                    <td class="px-5 py-3.5 text-center font-mono text-slate-500">
+                                        {{ exp.orden }}
+                                    </td>
+                                    <td class="px-5 py-3.5 text-center">
+                                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if exp.activo %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500 border border-slate-200{% endif %}">
+                                            {% if exp.activo %}Activo{% else %}Inactivo{% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="px-5 py-8 text-center text-slate-400">
+                                        No hay experiencias registradas en el catálogo.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Tarjeta 3: Galería de Imágenes de Fondo del Portal Público (Eje Z) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-images text-sky-600"></i> Galería de Fondos del Portal Público (Eje Z)
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Sube fotografías de fondo (faenas, packing, campos). En el portal público se proyectan en el <span class="font-semibold text-slate-700">eje Z</span> bajo una <span class="font-semibold text-slate-700">capa covertora elegante</span> con gradiente institucional Aurora Navy y desenfoque cinematográfico.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="px-3 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold rounded-xl flex items-center gap-1.5">
+                        <i class="fa-solid fa-layer-group"></i> {{ fondos_portal|length }} fondo{{ fondos_portal|length|pluralize:"s" }}
+                    </span>
+                    <a href="{% url 'registro_publico' %}" target="_blank" class="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition shadow flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Probar en Portal
+                    </a>
+                </div>
+            </div>
+
+            <!-- Formulario de Subida Rápida de Fondos -->
+            <form method="POST" enctype="multipart/form-data" class="p-5 bg-gradient-to-r from-sky-50/50 via-slate-50/30 to-transparent border-b border-slate-100">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="subir_fondo_portal">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+                    <div class="sm:col-span-5">
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1 flex items-center gap-1.5">
+                            <i class="fa-solid fa-upload text-sky-500"></i> Seleccionar Imagen(es) <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="file" name="imagenes" multiple accept="image/*" required
+                               class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-600 file:text-white hover:file:bg-sky-700 cursor-pointer border border-slate-200 rounded-xl bg-white p-1">
+                        <span class="text-[10px] text-slate-400 mt-1 block">Formatos: JPG, PNG, WEBP (1920x1080 recomendado). Puedes seleccionar múltiples archivos a la vez.</span>
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label class="block text-xs font-bold uppercase text-slate-700 mb-1">
+                            Título o Faena de Referencia
+                        </label>
+                        <input type="text" name="titulo" placeholder="Ej: Cosecha en Huerto, Packing Central (opcional)"
+                               class="w-full p-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 bg-white">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Subir Fondo
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Cuadrícula de Fondos Registrados -->
+            <div class="p-5">
+                {% if fondos_portal %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {% for fondo in fondos_portal %}
+                    <div class="group relative bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-all">
+                        <!-- Imagen con capa covertora de demostración -->
+                        <div class="relative h-40 w-full overflow-hidden bg-slate-800">
+                            <img src="{{ fondo.imagen.url }}" alt="{{ fondo.titulo|default:'Fondo' }}"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 {% if not fondo.activo %}grayscale opacity-40{% endif %}">
+                            
+                            <!-- Capa covertora elegante (demostración visual del eje Z) -->
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#001E3D]/90 via-[#001E3D]/40 to-transparent pointer-events-none"></div>
+
+                            <!-- Badges flotantes en la imagen -->
+                            <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm {% if fondo.activo %}bg-emerald-500 text-white{% else %}bg-slate-700 text-slate-300{% endif %}">
+                                    {% if fondo.activo %}<i class="fa-solid fa-circle-check mr-1"></i> Activo{% else %}Inactivo{% endif %}
+                                </span>
+                                <a href="{{ fondo.imagen.url }}" target="_blank" class="w-6 h-6 rounded-lg bg-black/50 text-white flex items-center justify-center text-[10px] hover:bg-black/80 transition" title="Ver tamaño completo">
+                                    <i class="fa-solid fa-expand"></i>
+                                </a>
+                            </div>
+
+                            <!-- Título al pie de la foto -->
+                            <div class="absolute bottom-2.5 left-2.5 right-2.5 text-white">
+                                <p class="text-xs font-bold truncate drop-shadow">{{ fondo.titulo|default:"Sin descripción" }}</p>
+                                <span class="text-[10px] text-slate-300 font-mono">{{ fondo.creado_el|date:"d/m/Y H:i" }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Barra de Acciones de la Tarjeta -->
+                        <div class="p-3 bg-white flex items-center justify-between border-t border-slate-100">
+                            <!-- Formulario Toggle -->
+                            <form method="POST" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_fondo_portal">
+                                <input type="hidden" name="fondo_id" value="{{ fondo.id }}">
+                                <button type="submit" class="px-2.5 py-1 text-xs font-semibold rounded-lg transition flex items-center gap-1.5 {% if fondo.activo %}text-amber-700 bg-amber-50 hover:bg-amber-100{% else %}text-emerald-700 bg-emerald-50 hover:bg-emerald-100{% endif %}">
+                                    <i class="fa-solid fa-power-off text-[11px]"></i>
+                                    {% if fondo.activo %}Desactivar{% else %}Activar{% endif %}
+                                </button>
+                            </form>
+
+                            <!-- Formulario Eliminar -->
+                            <form method="POST" class="inline" onsubmit="return confirm('¿Confirmas que deseas eliminar esta imagen de fondo del portal?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="eliminar_fondo_portal_item">
+                                <input type="hidden" name="fondo_id" value="{{ fondo.id }}">
+                                <button type="submit" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition" title="Eliminar fondo">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mt-4 p-3 bg-sky-50/70 border border-sky-100 rounded-xl flex items-center gap-2.5 text-xs text-sky-800">
+                    <i class="fa-solid fa-circle-info text-sky-600 text-sm shrink-0"></i>
+                    <span><strong>Rotación Automática en el Portal:</strong> Si mantienes 2 o más imágenes en estado <strong class="text-emerald-700">Activo</strong>, el portal público alternará suavemente entre ellas mediante un desvanecimiento cruzado (crossfade) continuo.</span>
+                </div>
+
+                {% else %}
+                <!-- Estado Vacío -->
+                <div class="text-center py-10 px-4 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                        <i class="fa-solid fa-mountain-sun"></i>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-800">No hay imágenes de fondo cargadas en la galería</h4>
+                    <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                        Sube fotografías de cosechas, packing o campos para darle identidad visual única al formulario público. Mientras tanto, se aplicará el fondo sobrio institucional con gradiente Aurora.
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Barra Flotante de Selección (Push abajo) para Orígenes -->
+<div id="barraSeleccionOri" class="fixed bottom-6 inset-x-0 mx-auto max-w-xl z-40 bg-slate-900/95 backdrop-blur text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700/80 flex flex-wrap items-center justify-between gap-3 transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none">
+    <div class="flex items-center gap-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-600 text-xs font-black font-mono shadow-md" id="badgeSeleccionadosOri">0</span>
+        <div>
+            <p class="text-xs font-bold text-slate-200"><span id="textoSeleccionadosOri">0 orígenes seleccionados</span></p>
+            <p class="text-[10px] text-slate-400">Acciones del catálogo de orígenes</p>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+        <!-- Toggle Activo / Inactivo -->
+        <button type="button" onclick="ejecutarToggleOri()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow transition">
+            <i class="fa-solid fa-power-off"></i> Cambiar Estado
+        </button>
+
+        <!-- Eliminar -->
+        <button type="button" onclick="ejecutarEliminarOri()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow transition">
+            <i class="fa-solid fa-trash"></i> Eliminar
+        </button>
+
+        <!-- Limpiar -->
+        <button type="button" onclick="limpiarSeleccionOri()" class="ml-1 text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition" title="Limpiar selección">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+</div>
+
+<!-- Barra Flotante de Selección (Push abajo) para Experiencias -->
+<div id="barraSeleccionExp" class="fixed bottom-6 inset-x-0 mx-auto max-w-xl z-40 bg-slate-900/95 backdrop-blur text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700/80 flex flex-wrap items-center justify-between gap-3 transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none">
+    <div class="flex items-center gap-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black font-mono shadow-md" id="badgeSeleccionadosExp">0</span>
+        <div>
+            <p class="text-xs font-bold text-slate-200"><span id="textoSeleccionadosExp">0 experiencias seleccionadas</span></p>
+            <p class="text-[10px] text-slate-400">Acciones del catálogo de oficios</p>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+        <!-- Toggle Activo / Inactivo -->
+        <button type="button" onclick="ejecutarToggleExp()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow transition">
+            <i class="fa-solid fa-power-off"></i> Cambiar Estado
+        </button>
+
+        <!-- Eliminar -->
+        <button type="button" onclick="ejecutarEliminarExp()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow transition">
+            <i class="fa-solid fa-trash"></i> Eliminar
+        </button>
+
+        <!-- Limpiar -->
+        <button type="button" onclick="limpiarSeleccionExp()" class="ml-1 text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition" title="Limpiar selección">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+</div>
+
+<script>
+// --- TABS & NAVEGACIÓN F1 / F2 ---
+const TABS_CONFIG = ['origenes', 'oficios'];
+let tabActualConfig = 'origenes';
+
+function cambiarTabConfig(tabId) {
+    tabActualConfig = tabId;
+    TABS_CONFIG.forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const content = document.getElementById(`tab-content-${t}`);
+        if (!btn || !content) return;
+        if (t === tabId) {
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
+            content.classList.remove('hidden');
+            
+            // Foco al primer input interactivo de la pestaña
+            const primerInput = content.querySelector('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
+            if (primerInput) {
+                setTimeout(() => primerInput.focus(), 50);
+            }
+        } else {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-selected', 'false');
+            content.classList.add('hidden');
+        }
+    });
+
+    // Ocultar barras de selección al cambiar pestaña si no corresponden
+    if (tabId === 'origenes') {
+        const barraExp = document.getElementById('barraSeleccionExp');
+        if (barraExp) barraExp.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+    } else {
+        const barraOri = document.getElementById('barraSeleccionOri');
+        if (barraOri) barraOri.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+    }
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+}
+
+// Atajos universales F1 / F2
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'F1') {
+        e.preventDefault();
+        const idx = TABS_CONFIG.indexOf(tabActualConfig);
+        const prevIdx = (idx - 1 + TABS_CONFIG.length) % TABS_CONFIG.length;
+        cambiarTabConfig(TABS_CONFIG[prevIdx]);
+    } else if (e.key === 'F2') {
+        e.preventDefault();
+        const idx = TABS_CONFIG.indexOf(tabActualConfig);
+        const nextIdx = (idx + 1) % TABS_CONFIG.length;
+        cambiarTabConfig(TABS_CONFIG[nextIdx]);
+    }
+});
+
+// --- ACCIONES TABLA ORÍGENES ---
+function toggleSelectAllOri(masterCheckbox) {
+    const checkboxes = document.querySelectorAll('.ori-checkbox');
+    checkboxes.forEach(cb => {
+        cb.checked = masterCheckbox.checked;
+        const row = cb.closest('tr');
+        if (row) {
+            row.classList.toggle('bg-sky-50/50', masterCheckbox.checked);
+        }
+    });
+    actualizarBarraOri();
+}
+
+function actualizarBarraOri() {
+    const checkboxes = document.querySelectorAll('.ori-checkbox:checked');
+    const total = checkboxes.length;
+    const barra = document.getElementById('barraSeleccionOri');
+    const badge = document.getElementById('badgeSeleccionadosOri');
+    const texto = document.getElementById('textoSeleccionadosOri');
+    const selectAll = document.getElementById('selectAllOri');
+
+    document.querySelectorAll('.ori-checkbox').forEach(cb => {
+        const row = cb.closest('tr');
+        if (row) {
+            row.classList.toggle('bg-sky-50/50', cb.checked);
+        }
+    });
+
+    if (total > 0) {
+        if (badge) badge.textContent = total;
+        if (texto) texto.textContent = `${total} origen${total > 1 ? 'es' : ''} seleccionado${total > 1 ? 's' : ''}`;
+        
+        if (barra) {
+            barra.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+            barra.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        }
+    } else {
+        if (barra) {
+            barra.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+            barra.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        }
+        if (selectAll) selectAll.checked = false;
+    }
+}
+
+function limpiarSeleccionOri() {
+    document.querySelectorAll('.ori-checkbox').forEach(cb => {
+        cb.checked = false;
+        const row = cb.closest('tr');
+        if (row) row.classList.remove('bg-sky-50/50');
+    });
+    const selectAll = document.getElementById('selectAllOri');
+    if (selectAll) selectAll.checked = false;
+    actualizarBarraOri();
+}
+
+function ejecutarToggleOri() {
+    const checked = document.querySelectorAll('.ori-checkbox:checked');
+    if (checked.length === 0) return;
+    const form = document.createElement('form');
+    form.method = 'POST';
+    
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrfmiddlewaretoken';
+    csrf.value = '{{ csrf_token }}';
+    form.appendChild(csrf);
+
+    const action = document.createElement('input');
+    action.type = 'hidden';
+    action.name = 'action';
+    action.value = 'toggle_origen';
+    form.appendChild(action);
+
+    checked.forEach(cb => {
+        const oriId = document.createElement('input');
+        oriId.type = 'hidden';
+        oriId.name = 'origen_ids';
+        oriId.value = cb.dataset.id;
+        form.appendChild(oriId);
+    });
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function ejecutarEliminarOri() {
+    const checked = document.querySelectorAll('.ori-checkbox:checked');
+    if (checked.length === 0) return;
+    const total = checked.length;
+    const nombre = total === 1 ? `"${checked[0].dataset.nombre || 'este origen'}"` : `los ${total} orígenes seleccionados`;
+    if (!confirm(`¿Estás seguro de eliminar ${nombre} del catálogo?`)) return;
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrfmiddlewaretoken';
+    csrf.value = '{{ csrf_token }}';
+    form.appendChild(csrf);
+
+    const action = document.createElement('input');
+    action.type = 'hidden';
+    action.name = 'action';
+    action.value = 'eliminar_origen';
+    form.appendChild(action);
+
+    checked.forEach(cb => {
+        const oriId = document.createElement('input');
+        oriId.type = 'hidden';
+        oriId.name = 'origen_ids';
+        oriId.value = cb.dataset.id;
+        form.appendChild(oriId);
+    });
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// --- ACCIONES TABLA EXPERIENCIAS ---
+function toggleSelectAllExp(masterCheckbox) {
+    const checkboxes = document.querySelectorAll('.exp-checkbox');
+    checkboxes.forEach(cb => {
+        cb.checked = masterCheckbox.checked;
+        const row = cb.closest('tr');
+        if (row) {
+            row.classList.toggle('bg-indigo-50/50', masterCheckbox.checked);
+        }
+    });
+    actualizarBarraExp();
+}
+
+function actualizarBarraExp() {
+    const checkboxes = document.querySelectorAll('.exp-checkbox:checked');
+    const total = checkboxes.length;
+    const barra = document.getElementById('barraSeleccionExp');
+    const badge = document.getElementById('badgeSeleccionadosExp');
+    const texto = document.getElementById('textoSeleccionadosExp');
+    const selectAll = document.getElementById('selectAllExp');
+
+    document.querySelectorAll('.exp-checkbox').forEach(cb => {
+        const row = cb.closest('tr');
+        if (row) {
+            row.classList.toggle('bg-indigo-50/50', cb.checked);
+        }
+    });
+
+    if (total > 0) {
+        if (badge) badge.textContent = total;
+        if (texto) texto.textContent = `${total} experiencia${total > 1 ? 's' : ''} seleccionada${total > 1 ? 's' : ''}`;
+        
+        if (barra) {
+            barra.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+            barra.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        }
+    } else {
+        if (barra) {
+            barra.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+            barra.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        }
+        if (selectAll) selectAll.checked = false;
+    }
+}
+
+function limpiarSeleccionExp() {
+    document.querySelectorAll('.exp-checkbox').forEach(cb => {
+        cb.checked = false;
+        const row = cb.closest('tr');
+        if (row) row.classList.remove('bg-indigo-50/50');
+    });
+    const selectAll = document.getElementById('selectAllExp');
+    if (selectAll) selectAll.checked = false;
+    actualizarBarraExp();
+}
+
+function ejecutarToggleExp() {
+    const checked = document.querySelectorAll('.exp-checkbox:checked');
+    if (checked.length === 0) return;
+    const form = document.createElement('form');
+    form.method = 'POST';
+    
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrfmiddlewaretoken';
+    csrf.value = '{{ csrf_token }}';
+    form.appendChild(csrf);
+
+    const action = document.createElement('input');
+    action.type = 'hidden';
+    action.name = 'action';
+    action.value = 'toggle_experiencia';
+    form.appendChild(action);
+
+    checked.forEach(cb => {
+        const expId = document.createElement('input');
+        expId.type = 'hidden';
+        expId.name = 'experiencia_ids';
+        expId.value = cb.dataset.id;
+        form.appendChild(expId);
+    });
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function ejecutarEliminarExp() {
+    const checked = document.querySelectorAll('.exp-checkbox:checked');
+    if (checked.length === 0) return;
+    const total = checked.length;
+    const nombre = total === 1 ? `"${checked[0].dataset.nombre || 'esta experiencia'}"` : `las ${total} experiencias seleccionadas`;
+    if (!confirm(`¿Estás seguro de eliminar ${nombre} del catálogo?`)) return;
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrfmiddlewaretoken';
+    csrf.value = '{{ csrf_token }}';
+    form.appendChild(csrf);
+
+    const action = document.createElement('input');
+    action.type = 'hidden';
+    action.name = 'action';
+    action.value = 'eliminar_experiencia';
+    form.appendChild(action);
+
+    checked.forEach(cb => {
+        const expId = document.createElement('input');
+        expId.type = 'hidden';
+        expId.name = 'experiencia_ids';
+        expId.value = cb.dataset.id;
+        form.appendChild(expId);
+    });
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function copiarLinkPortal(url) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+            alert('¡Enlace del formulario público copiado al portapapeles!');
+        }).catch(() => {
+            prompt('Copia este enlace:', url);
+        });
+    } else {
+        prompt('Copia este enlace:', url);
+    }
+}
+</script>
+{% endblock %}

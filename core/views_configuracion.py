@@ -21,14 +21,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from core.decorators import permiso_requerido
 from core.audit import obtener_contexto_auditoria
 from core.models import ActivityLog
-from dotacion.models import Colaborador
+from apps.administracion_finanzas.rrhh.models import Colaborador
 from django.contrib.auth.models import User, Group
 from django.db.models import Q, Value
 from django.db.models.functions import Replace, Upper
-from dotacion.rut import limpiar_rut
-from reclutamiento.models import Temporada, ConfiguracionGeneralReclutamiento
-from reclutamiento.forms import TemporadaForm, ConfiguracionRetencionForm
-from reclutamiento.servicios import (
+from apps.administracion_finanzas.rrhh.rut import limpiar_rut
+from apps.administracion_finanzas.personas.models import Temporada, ConfiguracionGeneralReclutamiento
+from apps.administracion_finanzas.personas.forms import TemporadaForm, ConfiguracionRetencionForm
+from apps.administracion_finanzas.personas.servicios import (
     obtener_kpis_temporada,
     comparar_kpis_temporadas,
     anonimizar_postulantes_no_contratados,
@@ -81,7 +81,7 @@ def configuracion_organizacion_view(request):
     Administración centralizada de Cargos Estándar, Gerencias, Áreas, Secciones,
     Turnos, Centros de Costo, Faenas, Tipos de Contrato y Parámetros Territoriales.
     """
-    from dotacion.views import configuracion_organizacional
+    from apps.administracion_finanzas.rrhh.views import configuracion_organizacional
     return configuracion_organizacional(request)
 
 
@@ -116,7 +116,7 @@ def configuracion_temporadas_view(request):
             if form_temp.is_valid():
                 nuevo_estado = form_temp.cleaned_data.get('estado')
                 if nuevo_estado == 'FINALIZADA' and instance:
-                    from dotacion.models import Colaborador
+                    from apps.administracion_finanzas.rrhh.models import Colaborador
                     pendientes = Colaborador.objects.filter(
                         temporada=instance,
                         estado=Colaborador.Estado.VIGENTE,
@@ -165,7 +165,7 @@ def configuracion_temporadas_view(request):
 
             # Guardia estricta de cierre: al cerrar la temporada NO pueden quedar colaboradores
             # de obra o faena en estado VIGENTE asociados a esta temporada.
-            from dotacion.models import Colaborador
+            from apps.administracion_finanzas.rrhh.models import Colaborador
             colaboradores_pendientes = Colaborador.objects.filter(
                 temporada=temp_obj,
                 estado=Colaborador.Estado.VIGENTE,
@@ -218,7 +218,7 @@ def configuracion_temporadas_view(request):
                 messages.error(request, "El nombre de la faena es obligatorio.")
                 return redirect(f"{request.path}?tab={tab_origen}&temporada_faena={temp_obj.id}")
 
-            from dotacion.models import Faena
+            from apps.administracion_finanzas.rrhh.models import Faena
             # Validar unicidad dentro de esta temporada
             qs_dup = Faena.objects.filter(temporada=temp_obj, nombre=nombre)
             if faena_id:
@@ -251,7 +251,7 @@ def configuracion_temporadas_view(request):
         elif action == 'toggle_faena':
             faena_id = request.POST.get('faena_id')
             tab_origen = request.POST.get('tab_origen', 'faenas')
-            from dotacion.models import Faena
+            from apps.administracion_finanzas.rrhh.models import Faena
             faena = get_object_or_404(Faena, id=faena_id)
             faena.activo = not faena.activo
             faena.save()
@@ -262,7 +262,7 @@ def configuracion_temporadas_view(request):
         elif action == 'eliminar_faena':
             faena_id = request.POST.get('faena_id')
             tab_origen = request.POST.get('tab_origen', 'faenas')
-            from dotacion.models import Faena
+            from apps.administracion_finanzas.rrhh.models import Faena
             faena = get_object_or_404(Faena, id=faena_id)
             temp_id = faena.temporada_id
             solicitudes_count = faena.solicitudes.count()
@@ -283,7 +283,7 @@ def configuracion_temporadas_view(request):
             tab_origen = request.POST.get('tab_origen', 'faenas')
             temp_origen = get_object_or_404(Temporada, id=origen_id)
             temp_destino = get_object_or_404(Temporada, id=destino_id)
-            from dotacion.models import Faena
+            from apps.administracion_finanzas.rrhh.models import Faena
             faenas_origen = temp_origen.faenas.filter(activo=True)
             copiadas = 0
             for fo in faenas_origen:
@@ -322,7 +322,7 @@ def configuracion_temporadas_view(request):
             datos_comparativa = obtener_kpis_temporada(int(comparar_id))
 
     # Faenas para la pestaña dedicada de Faenas Operativas
-    from dotacion.models import Faena
+    from apps.administracion_finanzas.rrhh.models import Faena
     from django.db.models import Count
     temp_faena_id = request.GET.get('temporada_faena', '').strip()
     temporada_faena_seleccionada = None
@@ -621,7 +621,7 @@ def configuracion_jerarquia_view(request):
     de usuarios, subordinados, roles delegados y métricas en tiempo real.
     """
     from core.services.jerarquia import obtener_perfil_seguridad
-    from dotacion.models import GerenciaArea, Seccion
+    from apps.administracion_finanzas.rrhh.models import GerenciaArea, Seccion
     from core.permissions import tiene_permiso, CATALOGO_PERMISOS
 
     perfil = obtener_perfil_seguridad(request.user)

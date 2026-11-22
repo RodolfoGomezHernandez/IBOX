@@ -12,7 +12,7 @@ def contexto_temporada(request) -> Dict[str, Any]:
     y el listado de campañas disponibles para el selector global del header.
     """
     try:
-        from reclutamiento.models import Temporada
+        from apps.administracion_finanzas.personas.models import Temporada
 
         temporadas = list(Temporada.objects.all().order_by('-fecha_inicio', 'nombre'))
         session_val = request.session.get('temporada_activa_id')

@@ -28,13 +28,13 @@ def _auto_provision_local_user_for_login(raw_identifier):
         return
 
     try:
-        from dotacion.access_accounts import (
+        from apps.administracion_finanzas.rrhh.access_accounts import (
             build_access_username_base,
             normalizar_identificador_login,
             sync_access_user_for_colaborador,
         )
-        from dotacion.models import Colaborador
-        from dotacion.rut import limpiar_rut, formatear_rut
+        from apps.administracion_finanzas.rrhh.models import Colaborador
+        from apps.administracion_finanzas.rrhh.rut import limpiar_rut, formatear_rut
         from django.db.models import Q
     except Exception:
         logger.exception('No se pudo importar la logica de sincronizacion de accesos.')
@@ -71,7 +71,7 @@ def _auto_provision_local_user_for_login(raw_identifier):
 from django.contrib import messages
 from core.middleware import MAX_INTENTOS_ANTES_BLOQUEO, VENTANA_INTENTOS_MINUTOS
 
-class AuroraLoginView(LoginView):
+class NimbusLoginView(LoginView):
     template_name = 'registration/login.html'
     redirect_authenticated_user = True
 
@@ -101,7 +101,7 @@ class AuroraLoginView(LoginView):
             from django.utils import timezone
             from datetime import timedelta
             from django.db.models import Q
-            from dotacion.rut import rut_variantes
+            from apps.administracion_finanzas.rrhh.rut import rut_variantes
 
             ventana = timezone.now() - timedelta(minutes=VENTANA_INTENTOS_MINUTOS)
             user = _find_local_user_for_identifier(username)
@@ -226,4 +226,13 @@ class AuroraPasswordResetCompleteView(PasswordResetCompleteView):
 def logout_view(request):
     auth_logout(request)
     return redirect(settings.LOGOUT_REDIRECT_URL)
+
+
+# Aliases oficiales Nimbus ERP
+AuroraLoginView = NimbusLoginView
+NimbusPasswordChangeView = AuroraPasswordChangeView
+NimbusPasswordResetView = AuroraPasswordResetView
+NimbusPasswordResetDoneView = AuroraPasswordResetDoneView
+NimbusPasswordResetConfirmView = AuroraPasswordResetConfirmView
+NimbusPasswordResetCompleteView = AuroraPasswordResetCompleteView
 
