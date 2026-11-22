@@ -391,12 +391,23 @@
             border-radius: 5px !important;
         }
 
-        /* Strict Submenu and Minimenu Rules */
+        /* Strict Submenu and Minimenu Rules con transición fluida */
         .nxl-navigation .nxl-submenu {
-            display: none !important;
+            display: block !important;
+            max-height: 0 !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            overflow: hidden !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            transition: max-height 0.3s cubic-bezier(0.2, 0, 0, 1), opacity 0.22s ease, visibility 0s 0.3s !important;
         }
         .nxl-navigation .nxl-hasmenu.nxl-trigger > .nxl-submenu {
-            display: block !important;
+            max-height: 500px !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            padding: 4px 0 8px !important;
+            transition: max-height 0.32s cubic-bezier(0.2, 0, 0, 1), opacity 0.25s ease, visibility 0s 0s !important;
         }
 
         .nxl-navigation .m-header .logo.logo-sm {
@@ -404,18 +415,28 @@
         }
         html.minimenu .nxl-navigation {
             width: 100px !important;
-            transition: width 0.28s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.28s ease !important;
+            transition: width 0.3s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s ease !important;
             overflow-x: hidden !important;
+        }
+        html.minimenu .nxl-navigation .m-header {
+            width: 100px !important;
+            transition: width 0.3s cubic-bezier(0.2, 0, 0, 1), padding 0.3s ease !important;
+        }
+        html.minimenu .nxl-navigation .navbar-content {
+            width: 100px !important;
+            transition: width 0.3s cubic-bezier(0.2, 0, 0, 1) !important;
         }
         html.minimenu .nxl-navigation .m-header .logo.logo-lg {
             display: none !important;
             opacity: 0 !important;
             visibility: hidden !important;
-            transition: opacity 0.1s ease;
+            transition: opacity 0.15s ease !important;
         }
         html.minimenu .nxl-navigation .m-header .logo.logo-sm {
             display: block !important;
             margin: auto;
+            opacity: 1 !important;
+            transition: opacity 0.15s ease !important;
         }
         
         /* When minimenu is NOT hovered: strictly collapse to 100px, center icons & hide all text/submenus */
@@ -450,18 +471,17 @@
             max-width: 0 !important;
             overflow: hidden !important;
             white-space: nowrap !important;
-            transition: opacity 0.08s ease 0s, visibility 0s 0.08s, max-width 0.08s ease 0s !important;
+            transition: opacity 0.15s ease 0s, visibility 0s 0.15s, max-width 0.2s ease 0s !important;
         }
 
-        /* Regla estricta para submenús en minimenu: no deben ocupar espacio ni quedar abiertos */
+        /* Regla estricta para submenús en minimenu: plegado fluido con altura cero al salir */
         html.minimenu .nxl-navigation:not(:hover) .nxl-submenu,
         html.minimenu .nxl-navigation:not(:hover) .nxl-submenu *,
         html.minimenu .nxl-navigation:not(:hover) .nxl-hasmenu > .nxl-submenu,
         html.minimenu .nxl-navigation:not(:hover) .nxl-hasmenu.nxl-trigger > .nxl-submenu {
-            display: none !important;
+            max-height: 0 !important;
             height: 0 !important;
             min-height: 0 !important;
-            max-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
             border: 0 !important;
@@ -469,6 +489,7 @@
             visibility: hidden !important;
             pointer-events: none !important;
             overflow: hidden !important;
+            transition: max-height 0.25s cubic-bezier(0.2, 0, 0, 1), opacity 0.15s ease, visibility 0s 0.25s !important;
         }
 
         html.minimenu .nxl-navigation:not(:hover) .navbar-content {
@@ -535,12 +556,13 @@
             z-index: 1050 !important;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
             overflow-x: hidden !important;
-            transition: width 0.28s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.28s ease !important;
+            transition: width 0.3s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s ease !important;
         }
         html.minimenu .nxl-navigation:hover .m-header {
             padding: 15px 30px !important;
             justify-content: flex-start !important;
             width: 280px !important;
+            transition: width 0.3s cubic-bezier(0.2, 0, 0, 1), padding 0.3s ease !important;
         }
         html.minimenu .nxl-navigation:hover .m-header a.b-brand {
             justify-content: flex-start !important;
@@ -550,13 +572,15 @@
             display: block !important;
             opacity: 1 !important;
             visibility: visible !important;
-            transition: opacity 0.2s ease 0.22s, visibility 0s 0.22s !important;
+            transition: opacity 0.2s ease 0.12s, visibility 0s 0.12s !important;
         }
         html.minimenu .nxl-navigation:hover .m-header .logo.logo-sm {
             display: none !important;
+            opacity: 0 !important;
         }
         html.minimenu .nxl-navigation:hover .navbar-content {
             width: 280px !important;
+            transition: width 0.3s cubic-bezier(0.2, 0, 0, 1) !important;
         }
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-item {
             display: block !important;
@@ -577,6 +601,7 @@
             margin: 0 15px 3px !important;
             border-radius: 5px !important;
             text-align: left !important;
+            transition: background-color 0.2s ease, color 0.2s ease !important;
         }
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-micon {
             display: inline-flex !important;
@@ -598,23 +623,24 @@
             white-space: nowrap !important;
             overflow: hidden !important;
             text-overflow: ellipsis !important;
-            transition: opacity 0.2s ease 0.22s, visibility 0s 0.22s, max-width 0.2s ease 0.22s !important;
+            transition: opacity 0.2s ease 0.12s, visibility 0s 0.12s, max-width 0.25s ease 0.12s !important;
         }
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-caption label,
         html.minimenu .nxl-navigation:hover .nxl-caption label {
             display: block !important;
             opacity: 1 !important;
             visibility: visible !important;
-            transition: opacity 0.2s ease 0.22s, visibility 0s 0.22s !important;
+            transition: opacity 0.2s ease 0.12s, visibility 0s 0.12s !important;
         }
         html.minimenu .nxl-navigation:hover .nxl-caption:before {
             content: none !important;
         }
         html.minimenu .nxl-navigation:hover .nxl-hasmenu.nxl-trigger > .nxl-submenu {
-            display: block !important;
+            max-height: 500px !important;
             opacity: 1 !important;
             visibility: visible !important;
-            transition: opacity 0.2s ease 0.25s, visibility 0s 0.25s !important;
+            padding: 4px 0 8px !important;
+            transition: max-height 0.3s cubic-bezier(0.2, 0, 0, 1), opacity 0.25s ease !important;
         }
 
         /* Responsividad Global y Adaptabilidad Móvil */
@@ -1122,6 +1148,41 @@
                     el.classList.remove('nxl-trigger');
                 });
             }
+
+            // 5. Comportamiento interactivo para barra lateral colapsada (minimenu)
+            const navElement = document.querySelector('.nxl-navigation');
+            if (navElement) {
+                // Al salir el cursor de la barra, cerrar suavemente los submenús si está colapsada por defecto
+                navElement.addEventListener('mouseleave', function () {
+                    if (document.documentElement.classList.contains('minimenu')) {
+                        document.querySelectorAll('.nxl-navigation .nxl-hasmenu.nxl-trigger').forEach(el => {
+                            el.classList.remove('nxl-trigger');
+                        });
+                    }
+                });
+            }
+
+            // Al hacer clic fuera de la barra lateral en modo minimenu, cerrar suavemente cualquier submenú abierto
+            document.addEventListener('click', function (e) {
+                if (document.documentElement.classList.contains('minimenu')) {
+                    if (!e.target.closest('.nxl-navigation') && !e.target.closest('.nxl-navigation-toggle')) {
+                        document.querySelectorAll('.nxl-navigation .nxl-hasmenu.nxl-trigger').forEach(el => {
+                            el.classList.remove('nxl-trigger');
+                        });
+                    }
+                }
+            });
+
+            // Al hacer clic en un enlace de submenú, cerrar para una transición fluida de navegación
+            document.querySelectorAll('.nxl-navigation .nxl-submenu a.nxl-link').forEach(link => {
+                link.addEventListener('click', function () {
+                    if (document.documentElement.classList.contains('minimenu')) {
+                        document.querySelectorAll('.nxl-navigation .nxl-hasmenu.nxl-trigger').forEach(el => {
+                            el.classList.remove('nxl-trigger');
+                        });
+                    }
+                });
+            });
         });
 
         // 2. Alternar pantalla completa
@@ -1193,13 +1254,15 @@
         function toggleSubmenu(el) {
             const parent = el.closest('.nxl-hasmenu');
             if (!parent) return;
-            // Si la barra está en modo colapsado (minimenu) y el usuario pulsa un menú, expandir la barra y desplegarlo
-            if (document.documentElement.classList.contains('minimenu')) {
-                toggleMiniMenu();
-                parent.classList.add('nxl-trigger');
-                return;
-            }
-            parent.classList.toggle('nxl-trigger');
+            const isCurrentlyOpen = parent.classList.contains('nxl-trigger');
+
+            // En modo minimenu o acordeón, cerrar otros submenús para mantener orden visual
+            document.querySelectorAll('.nxl-navigation .nxl-hasmenu.nxl-trigger').forEach(item => {
+                if (item !== parent) item.classList.remove('nxl-trigger');
+            });
+
+            // Alternar submenú actual SIN salir del modo minimenu permanente
+            parent.classList.toggle('nxl-trigger', !isCurrentlyOpen);
         }
 
         // 7. Funciones CSRF universales
