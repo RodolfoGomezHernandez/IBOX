@@ -161,8 +161,13 @@ def obtener_estructura_ubicaciones():
             for c in Comuna.objects.filter(activo=True).order_by('nombre')
         ],
         'sectores': [
-            {'id': s.id, 'nombre': s.nombre, 'comuna_id': s.comuna_id}
-            for s in Sector.objects.filter(activo=True).order_by('nombre')
+            {
+                'id': s.id,
+                'nombre': s.nombre,
+                'comuna_id': s.comuna_id,
+                'ciudad_id': s.comuna.ciudad_id if s.comuna else None,
+            }
+            for s in Sector.objects.filter(activo=True).select_related('comuna').order_by('nombre')
         ],
     }
 

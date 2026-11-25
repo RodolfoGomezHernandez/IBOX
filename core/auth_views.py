@@ -161,7 +161,6 @@ class NimbusLoginView(LoginView):
                 return self.render_to_response(self.get_context_data(form=form))
 
         response = super().form_valid(form)
-        self.request.session['show_pending_evaluations_modal'] = True
         return response
 
 

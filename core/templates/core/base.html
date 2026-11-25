@@ -474,7 +474,7 @@
             transition: opacity 0.15s ease 0s, visibility 0s 0.15s, max-width 0.2s ease 0s !important;
         }
 
-        /* Regla estricta para submenús en minimenu: plegado fluido con altura cero al salir */
+        /* Regla estricta para submenús en minimenu: plegado fluido con altura y ancho cero al salir */
         html.minimenu .nxl-navigation:not(:hover) .nxl-submenu,
         html.minimenu .nxl-navigation:not(:hover) .nxl-submenu *,
         html.minimenu .nxl-navigation:not(:hover) .nxl-hasmenu > .nxl-submenu,
@@ -482,6 +482,10 @@
             max-height: 0 !important;
             height: 0 !important;
             min-height: 0 !important;
+            width: 0 !important;
+            max-width: 0 !important;
+            min-width: 0 !important;
+            flex: 0 0 0 !important;
             margin: 0 !important;
             padding: 0 !important;
             border: 0 !important;
@@ -495,26 +499,44 @@
         html.minimenu .nxl-navigation:not(:hover) .navbar-content {
             width: 100px !important;
         }
-        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-caption {
-            text-align: center !important;
-            padding: 14px 0 6px !important;
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content > .nxl-navbar {
+            padding: 0 !important;
+            margin: 0 !important;
             width: 100% !important;
         }
-        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-caption:before {
-            padding-left: 0 !important;
-            justify-content: center !important;
-            text-align: center !important;
-            left: 0 !important;
-            right: 0 !important;
-            width: 100% !important;
+        /* Ocultar totalmente captions y sus puntos (...) en modo colapsado para un ritmo uniforme y limpio */
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-caption,
+        html.minimenu .nxl-navigation:not(:hover) .nxl-caption {
+            display: none !important;
+            height: 0 !important;
+            max-height: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+            overflow: hidden !important;
+            border: 0 !important;
+        }
+        html.minimenu .nxl-navigation:not(:hover) .navbar-content .nxl-caption:before,
+        html.minimenu .nxl-navigation:not(:hover) .nxl-caption:before,
+        html.minimenu .nxl-navigation:not(:hover) .nxl-caption * {
+            display: none !important;
+            content: none !important;
+            height: 0 !important;
+            width: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
         }
         /* Solo aplicar centrado y dimensiones a los items directos de primer nivel */
         html.minimenu .nxl-navigation:not(:hover) .navbar-content > .nxl-navbar > .nxl-item {
             display: flex !important;
+            flex-direction: column !important;
             justify-content: center !important;
             align-items: center !important;
             width: 100% !important;
-            margin: 4px 0 !important;
+            margin: 6px 0 !important;
+            padding: 0 !important;
         }
         html.minimenu .nxl-navigation:not(:hover) .navbar-content > .nxl-navbar > .nxl-item > .nxl-link {
             display: flex !important;
@@ -625,6 +647,16 @@
             text-overflow: ellipsis !important;
             transition: opacity 0.2s ease 0.12s, visibility 0s 0.12s, max-width 0.25s ease 0.12s !important;
         }
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-caption,
+        html.minimenu .nxl-navigation:hover .nxl-caption {
+            display: block !important;
+            height: auto !important;
+            max-height: 48px !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            pointer-events: auto !important;
+            overflow: visible !important;
+        }
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-caption label,
         html.minimenu .nxl-navigation:hover .nxl-caption label {
             display: block !important;
@@ -634,6 +666,7 @@
         }
         html.minimenu .nxl-navigation:hover .nxl-caption:before {
             content: none !important;
+            display: none !important;
         }
         html.minimenu .nxl-navigation:hover .nxl-hasmenu.nxl-trigger > .nxl-submenu {
             max-height: 500px !important;
@@ -815,9 +848,9 @@
                     </li>
                     {% endif %}
 
-                    <!-- SUB-APLICACIÓN: RRHH (DOTACIÓN Y COLABORADORES) -->
-                    {% if request.user|tiene_permiso:"dotacion.ver" or request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
-                    <li class="nxl-item nxl-hasmenu {% if 'rrhh' in request.path or 'dotacion' in request.path %}nxl-trigger active{% endif %}">
+                    <!-- SUB-APLICACIÓN: RRHH (DOTACIÓN, COLABORADORES Y ASISTENCIA) -->
+                    {% if request.user|tiene_permiso:"dotacion.ver" or request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user|tiene_permiso:"asistencia.ver" or request.user.is_superuser %}
+                    <li class="nxl-item nxl-hasmenu {% if 'rrhh' in request.path or 'dotacion' in request.path or 'asistencia' in request.path %}nxl-trigger active{% endif %}">
                         <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
                             <span class="nxl-micon"><i data-feather="users"></i></span>
                             <span class="nxl-mtext">RRHH</span>
@@ -832,6 +865,20 @@
                             {% if request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
                             <li class="nxl-item {% if request.resolver_match.url_name == 'dotacion_bloqueados' %}active{% endif %}">
                                 <a href="{% url 'dotacion_bloqueados' %}" class="nxl-link">Lista Bloqueados</a>
+                            </li>
+                            {% endif %}
+                            {% if request.user|tiene_permiso:"asistencia.ver" or request.user.is_superuser %}
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_index' %}active{% endif %}">
+                                <a href="{% url 'asistencia_index' %}" class="nxl-link">Asistencia · Marcaciones</a>
+                            </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_biometria_local' %}active{% endif %}">
+                                <a href="{% url 'asistencia_biometria_local' %}" class="nxl-link">Asistencia · Biometría</a>
+                            </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_incidencias' %}active{% endif %}">
+                                <a href="{% url 'asistencia_incidencias' %}" class="nxl-link">Asistencia · Incidencias</a>
+                            </li>
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_cierre_mensual' %}active{% endif %}">
+                                <a href="{% url 'asistencia_cierre_mensual' %}" class="nxl-link">Asistencia · Cierre Mensual</a>
                             </li>
                             {% endif %}
                         </ul>
@@ -1032,68 +1079,6 @@
 
     <!-- 3. CONTENEDOR PRINCIPAL DURALUX (NXL-CONTAINER) -->
     <main class="nxl-container">
-
-        <!-- SUBHEADER / ACTION BAR EXACTA (IMAGEN DEL USUARIO & APPLICATIONS/TASKS#) -->
-        <div class="content-area-header sticky-top bg-white border-bottom border-gray-200">
-            <!-- Left Header Controls -->
-            <div class="page-header-left d-flex align-items-center gap-2">
-                <span class="badge bg-soft-primary text-primary px-3 py-1.5 fs-12 fw-bold rounded-pill d-inline-flex align-items-center gap-1.5">
-                    <i data-feather="layers" style="width: 14px; height: 14px;"></i>
-                    Vista Operacional ERP
-                </span>
-                {% if TEMPORADA_ACTIVA_GLOBAL %}
-                <span class="badge bg-soft-success text-success px-3 py-1.5 fs-12 fw-bold rounded-pill d-none d-md-inline-flex align-items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-circle bg-success"></span>
-                    {{ TEMPORADA_ACTIVA_GLOBAL.nombre }}
-                </span>
-                {% endif %}
-            </div>
-
-            <!-- Right Header Controls: LOS 5 CONTROLES EXACTOS (IMAGEN DEL USUARIO) -->
-            <div class="page-header-right ms-auto">
-                <div class="hstack gap-2 d-flex align-items-center">
-                    <!-- 1. Botón circular de búsqueda -->
-                    <a href="javascript:void(0);" class="avatar-text avatar-md" data-bs-toggle="tooltip" data-bs-trigger="hover" title="Buscar en vista">
-                        <i data-feather="search" style="width: 16px; height: 16px;"></i>
-                    </a>
-
-                    <!-- 2. Botón circular anterior < -->
-                    <a href="javascript:void(0);" class="avatar-text avatar-md" data-bs-toggle="tooltip" data-bs-trigger="hover" title="Anterior">
-                        <i data-feather="chevron-left" style="width: 16px; height: 16px;"></i>
-                    </a>
-
-                    <!-- 3. Botón circular siguiente > -->
-                    <a href="javascript:void(0);" class="avatar-text avatar-md" data-bs-toggle="tooltip" data-bs-trigger="hover" title="Siguiente">
-                        <i data-feather="chevron-right" style="width: 16px; height: 16px;"></i>
-                    </a>
-
-                    <!-- 4. Píldora Dropdown NEWEST v -->
-                    <div class="dropdown">
-                        <button type="button" class="btn btn-light-brand btn-sm rounded-pill dropdown-toggle px-3 py-1.5 fw-bold text-uppercase fs-11 d-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span>NEWEST</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-gray-200">
-                            <li><a class="dropdown-item fs-12 active" href="#">Newest</a></li>
-                            <li><a class="dropdown-item fs-12" href="#">Oldest</a></li>
-                            <li><hr class="dropdown-divider my-1"></li>
-                            <li><a class="dropdown-item fs-12" href="#">Ascending</a></li>
-                            <li><a class="dropdown-item fs-12" href="#">Descending</a></li>
-                        </ul>
-                    </div>
-
-                    <!-- 5. Botón circular de opciones ⋮ -->
-                    <div class="dropdown">
-                        <a href="javascript:void(0);" class="avatar-text avatar-md" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
-                            <i data-feather="more-vertical" style="width: 16px; height: 16px;"></i>
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-gray-200">
-                            <li><a class="dropdown-item fs-12" href="javascript:window.location.reload();"><i data-feather="rotate-cw" class="me-2" style="width: 14px;"></i> Actualizar</a></li>
-                            <li><a class="dropdown-item fs-12" href="javascript:window.print();"><i data-feather="printer" class="me-2" style="width: 14px;"></i> Imprimir reporte</a></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
 
         <!-- CONTENIDO DE LA PÁGINA -->
         <div class="nxl-content p-4 p-md-5">

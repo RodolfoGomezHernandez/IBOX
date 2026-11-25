@@ -596,6 +596,12 @@ class CandidatoUpdateView(ContextoUbicacionesMixin, UpdateView):
                 tiene_foto = True
         context['tiene_foto_selfie'] = tiene_foto
         context['historial_laboral'] = obtener_historial_laboral_completo(self.object.rut, self.object)
+        from apps.administracion_finanzas.rrhh.models import PersonaBloqueada
+        from apps.administracion_finanzas.rrhh.rut import rut_variantes
+        context['persona_bloqueada'] = PersonaBloqueada.objects.filter(
+            rut__in=rut_variantes(self.object.rut),
+            activo=True
+        ).prefetch_related('adjuntos').first()
         from ..forms import EventoCandidatoForm
         context['form_evento'] = EventoCandidatoForm(initial={'fecha_evento': timezone.localtime().strftime('%Y-%m-%dT%H:%M')})
         return context

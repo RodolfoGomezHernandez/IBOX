@@ -44,10 +44,11 @@ def _obtener_turnos_cache():
 
 
 def _obtener_ruta_logo():
-    """Busca la ruta del logotipo oficial corporativo en staticfiles o BASE_DIR."""
-    ruta_encontrada = finders.find('core/img/nimbus_logo_full.svg')
-    if ruta_encontrada and os.path.exists(ruta_encontrada):
-        return ruta_encontrada
+    """Busca la ruta del logotipo oficial corporativo en staticfiles o BASE_DIR (formato PNG compatible con ReportLab)."""
+    for nombre in ('core/img/nimbus_logo.png', 'core/img/nimbus_logo_full.png'):
+        ruta_encontrada = finders.find(nombre)
+        if ruta_encontrada and os.path.exists(ruta_encontrada):
+            return ruta_encontrada
 
     base_dir = getattr(settings, 'BASE_DIR', None)
     if base_dir:
@@ -55,9 +56,10 @@ def _obtener_ruta_logo():
         bdir = pathlib.Path(base_dir)
         if bdir.name in ('nimbus_project', 'aurora_project'):
             bdir = bdir.parent
-        candidata = os.path.join(str(bdir), 'core', 'static', 'core', 'img', 'nimbus_logo_full.svg')
-        if os.path.exists(candidata):
-            return candidata
+        for nombre in ('nimbus_logo.png', 'nimbus_logo_full.png'):
+            candidata = os.path.join(str(bdir), 'core', 'static', 'core', 'img', nombre)
+            if os.path.exists(candidata):
+                return candidata
 
     return None
 

@@ -124,12 +124,6 @@ GDO_RESOURCE_DEFS = [
         'icon': 'fa-user-plus',
     },
     {
-        'label': 'Evaluaciones',
-        'description': 'Configurar campañas, formularios y ver métricas de resultados.',
-        'url_name': 'evaluation_form_list',
-        'icon': 'fa-clipboard-question',
-    },
-    {
         'label': 'Proyectos y Cronogramas',
         'description': 'Gestión ágil de proyectos, tableros Kanban, sprints Scrum y cartas Gantt.',
         'url_name': 'proyectos:tableros_list',

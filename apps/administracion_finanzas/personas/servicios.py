@@ -6,11 +6,15 @@ el filtrado de candidatos, la resolución de la configuración de citación y
 la revisión de antecedentes de una persona.
 """
 
+import logging
 import re
 
+from django.apps import apps
 from django.db.models import Q, Count, Value
 from django.db.models.functions import Coalesce, Replace, Upper
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 from apps.administracion_finanzas.rrhh.models import Colaborador, PersonaBloqueada
 from apps.administracion_finanzas.rrhh.rut import es_rut_valido, limpiar_rut, rut_variantes
@@ -883,31 +887,32 @@ def obtener_historial_laboral_completo(rut, candidato=None):
 
     # 6. Comunicaciones omnicanal históricas (Llamadas, SMS, Correos)
     try:
-        from comunicaciones.models import RegistroComunicacion
-        comms = RegistroComunicacion.objects.filter(
-            destinatario_rut__in=variantes
-        ).select_related('agente').order_by('-creado_en')
-        for com in comms:
-            tag_reg = f"[Reg #{com.id}]"
-            # Si ya está reflejada en EventoCandidato, evitar duplicar en el flujo
-            if any(tag_reg in str(getattr(ev, 'descripcion', '')) for ev in eventos_manuales_lista):
-                continue
-            tipo_desc = com.get_canal_display()
-            dur_txt = f" ({com.duracion_minutos_texto})" if com.canal == 'LLAMADA' and com.duracion_segundos > 0 else ""
-            agente_nom = com.agente.get_full_name() or com.agente.username if com.agente else "Sistema"
-            icono_com = 'fa-solid fa-phone' if com.canal == 'LLAMADA' else ('fa-solid fa-comment-sms' if com.canal == 'SMS' else 'fa-solid fa-envelope')
-            color_com = 'emerald' if com.estado in ['CONTESTADA', 'ENTREGADO', 'ENVIADO'] else ('amber' if com.estado == 'PENDIENTE' else 'rose')
-            eventos_flujo.append({
-                'id': f"com_{com.id}",
-                'fecha': _asegurar_dt_aware(com.creado_en),
-                'tipo': f"COMUNICACION_{com.canal}",
-                'titulo': f"{tipo_desc}{dur_txt} por {agente_nom}",
-                'descripcion': f"Estado: {com.get_estado_display()} | Destino: {com.destinatario_contacto}" + (f"\nNotas: {com.notas}" if com.notas else ""),
-                'icono': icono_com,
-                'color': color_com,
-                'badge': com.get_canal_display(),
-                'es_manual': False,
-            })
+        if apps.is_installed('comunicaciones'):
+            RegistroComunicacion = apps.get_model('comunicaciones', 'RegistroComunicacion')
+            comms = RegistroComunicacion.objects.filter(
+                destinatario_rut__in=variantes
+            ).select_related('agente').order_by('-creado_en')
+            for com in comms:
+                tag_reg = f"[Reg #{com.id}]"
+                # Si ya está reflejada en EventoCandidato, evitar duplicar en el flujo
+                if any(tag_reg in str(getattr(ev, 'descripcion', '')) for ev in eventos_manuales_lista):
+                    continue
+                tipo_desc = com.get_canal_display()
+                dur_txt = f" ({com.duracion_minutos_texto})" if com.canal == 'LLAMADA' and com.duracion_segundos > 0 else ""
+                agente_nom = com.agente.get_full_name() or com.agente.username if com.agente else "Sistema"
+                icono_com = 'fa-solid fa-phone' if com.canal == 'LLAMADA' else ('fa-solid fa-comment-sms' if com.canal == 'SMS' else 'fa-solid fa-envelope')
+                color_com = 'emerald' if com.estado in ['CONTESTADA', 'ENTREGADO', 'ENVIADO'] else ('amber' if com.estado == 'PENDIENTE' else 'rose')
+                eventos_flujo.append({
+                    'id': f"com_{com.id}",
+                    'fecha': _asegurar_dt_aware(com.creado_en),
+                    'tipo': f"COMUNICACION_{com.canal}",
+                    'titulo': f"{tipo_desc}{dur_txt} por {agente_nom}",
+                    'descripcion': f"Estado: {com.get_estado_display()} | Destino: {com.destinatario_contacto}" + (f"\nNotas: {com.notas}" if com.notas else ""),
+                    'icono': icono_com,
+                    'color': color_com,
+                    'badge': com.get_canal_display(),
+                    'es_manual': False,
+                })
     except Exception as e_comm:
         logger.warning(f"[reclutamiento] Error vinculando comunicaciones a historial: {e_comm}")
 

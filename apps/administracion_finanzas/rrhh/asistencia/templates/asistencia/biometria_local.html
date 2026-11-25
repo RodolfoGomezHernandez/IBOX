@@ -1,0 +1,181 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Biometría y Terminal Local | Nimbus ERP{% endblock %}
+{% block header_title %}Terminal Biométrico Local{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Biometría y Pruebas Locales de Marcaje</h4>
+        <p class="text-muted fs-13 mb-0">Enrolamiento biométrico local (hash SHA-256) y simulador de reloj control para pruebas.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'asistencia_index' %}" class="btn btn-light-brand">
+            <i data-feather="arrow-left" class="me-1" style="width: 15px;"></i> Volver a Marcaciones
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Simulador Terminal Local + Enrolamiento -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="fw-bold mb-0">
+                    <i data-feather="cpu" class="me-1 text-primary" style="width: 16px;"></i> Simulador de Terminal Biométrico
+                </h6>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="simular_marcaje">
+                    <div class="mb-3">
+                        <label class="form-label fs-12 fw-semibold">Código Reloj / Terminal</label>
+                        <input type="text" name="codigo_reloj" class="form-control" placeholder="Ej: BIO-1001" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fs-12 fw-semibold">Tipo de Marcaje</label>
+                            <select name="tipo" class="form-select">
+                                {% for val, label in tipos_marcaje %}
+                                <option value="{{ val }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fs-12 fw-semibold">Hora (opcional)</label>
+                            <input type="time" name="hora" value="{{ hora_actual }}" class="form-control">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i data-feather="check-circle" class="me-1" style="width: 15px;"></i> Simular Marcaje Biométrico
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="fw-bold mb-0">Enrolar Colaborador (Prueba Local)</h6>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="enrolar">
+                    <div class="mb-3">
+                        <label class="form-label fs-12 fw-semibold">Colaborador</label>
+                        {{ form_enrolamiento.colaborador }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fs-12 fw-semibold">Código Reloj / Terminal</label>
+                        {{ form_enrolamiento.codigo_reloj }}
+                    </div>
+                    <div class="d-flex gap-4 mb-3">
+                        <div class="form-check">
+                            {{ form_enrolamiento.enrolado_huella }}
+                            <label class="form-check-label fs-13">Huella</label>
+                        </div>
+                        <div class="form-check">
+                            {{ form_enrolamiento.enrolado_facial }}
+                            <label class="form-check-label fs-13">Facial</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fs-12 fw-semibold">Estado</label>
+                        {{ form_enrolamiento.estado }}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i data-feather="user-check" class="me-1" style="width: 15px;"></i> Guardar Enrolamiento
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Perfiles Enrolados y Últimos Marcajes Biométricos -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="fw-bold mb-0">Perfiles Biométricos Enrolados</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="fs-12">Colaborador</th>
+                                <th class="fs-12">Código</th>
+                                <th class="fs-12">Métodos</th>
+                                <th class="fs-12">Hash</th>
+                                <th class="fs-12">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in perfiles %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold fs-13">{{ p.colaborador.nombre_completo }}</div>
+                                    <div class="text-muted fs-11">{{ p.colaborador.rut_formateado }}</div>
+                                </td>
+                                <td><span class="badge bg-soft-primary text-primary">{{ p.codigo_reloj }}</span></td>
+                                <td class="fs-12">
+                                    {% if p.enrolado_huella %}Huella{% endif %}
+                                    {% if p.enrolado_huella and p.enrolado_facial %} · {% endif %}
+                                    {% if p.enrolado_facial %}Facial{% endif %}
+                                </td>
+                                <td><code class="fs-11 text-muted">{{ p.template_hash|slice:":10" }}…</code></td>
+                                <td>
+                                    <span class="badge {% if p.estado == 'ACTIVO' %}bg-soft-success text-success{% else %}bg-soft-danger text-danger{% endif %}">
+                                        {{ p.get_estado_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted fs-13">
+                                    Aún no hay colaboradores enrolados en el terminal local.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="fw-bold mb-0">Últimos Marcajes Biométricos</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="fs-12">Fecha/Hora</th>
+                                <th class="fs-12">Colaborador</th>
+                                <th class="fs-12">Tipo</th>
+                                <th class="fs-12">Atraso</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in ultimos_biometricos %}
+                            <tr>
+                                <td class="fs-12">{{ m.fecha|date:"d/m/Y" }} {{ m.hora|time:"H:i" }}</td>
+                                <td class="fs-13 fw-semibold">{{ m.colaborador.nombre_completo }}</td>
+                                <td class="fs-12">{{ m.get_tipo_display }}</td>
+                                <td class="fs-12">{% if m.minutos_atraso %}+{{ m.minutos_atraso }}m{% else %}OK{% endif %}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-3 text-muted fs-12">Sin marcajes biométricos recientes.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

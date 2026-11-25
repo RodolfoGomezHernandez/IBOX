@@ -4,6 +4,7 @@ import uuid
 from datetime import date
 from functools import lru_cache
 
+from django.apps import apps
 from django.contrib.auth.models import User
 from django.db import models
 
@@ -118,9 +119,9 @@ class Turno(models.Model):
         self.nombre_turno = (self.nombre_turno or '').strip().upper()
         self.nombre_normalizado = normalizar_texto_match(self.nombre_turno)
         super().save(*args, **kwargs)
-        if apps.is_installed('asistencia'):
+        if apps.is_installed('apps.administracion_finanzas.rrhh.asistencia'):
             try:
-                from asistencia.models import ReglaAsistencia
+                from apps.administracion_finanzas.rrhh.asistencia.models import ReglaAsistencia
                 ReglaAsistencia.objects.update_or_create(
                     nombre_turno=self.nombre_turno,
                     defaults={
@@ -135,9 +136,9 @@ class Turno(models.Model):
         resolver_turno_estandar.cache_clear()
 
     def delete(self, *args, **kwargs):
-        if apps.is_installed('asistencia'):
+        if apps.is_installed('apps.administracion_finanzas.rrhh.asistencia'):
             try:
-                from asistencia.models import ReglaAsistencia
+                from apps.administracion_finanzas.rrhh.asistencia.models import ReglaAsistencia
                 ReglaAsistencia.objects.filter(nombre_turno=self.nombre_turno).delete()
             except Exception:
                 pass
@@ -571,7 +572,7 @@ class SemillaCatalogo(models.Model):
         verbose_name_plural = 'Semillas de Catálogos'
 
 
-CLAVES_SEMILLA_BASE = ('gerencias', 'turnos', 'contratos', 'regiones', 'ciudades', 'sectores', 'tallas', 'faenas')
+CLAVES_SEMILLA_BASE = ('gerencias', 'turnos', 'contratos', 'regiones', 'ciudades', 'sectores', 'tallas', 'faenas', 'centros_costo')
 
 
 def _debe_sembrar(clave, modelo, pendientes):
@@ -724,6 +725,51 @@ def resolver_region_estandar(valor):
     reg = Region.objects.filter(models.Q(nombre_normalizado=norm) | models.Q(codigo__iexact=norm), activo=True).first()
     if reg:
         return reg
+
+    mapeo_aliases = {
+        'REGION DE OHIGGINS': 'VI',
+        'REGION DE O HIGGINS': 'VI',
+        'OHIGGINS': 'VI',
+        'O HIGGINS': 'VI',
+        'LIBERTADOR BERNARDO OHIGGINS': 'VI',
+        'REGION DEL LIBERTADOR GENERAL BERNARDO OHIGGINS': 'VI',
+        'REGION DE AYSEN': 'XI',
+        'AYSEN': 'XI',
+        'REGION DE MAGALLANES': 'XII',
+        'MAGALLANES': 'XII',
+        'REGION METROPOLITANA': 'RM',
+        'METROPOLITANA': 'RM',
+        'SANTIAGO': 'RM',
+        'REGION DE ÑUBLE': 'XVI',
+        'REGION DE NUBLE': 'XVI',
+        'NUBLE': 'XVI',
+        'REGION DEL BIOBIO': 'VIII',
+        'BIOBIO': 'VIII',
+        'REGION DE LA ARAUCANIA': 'IX',
+        'ARAUCANIA': 'IX',
+        'REGION DE LOS RIOS': 'XIV',
+        'LOS RIOS': 'XIV',
+        'REGION DE LOS LAGOS': 'X',
+        'LOS LAGOS': 'X',
+        'REGION DE COQUIMBO': 'IV',
+        'COQUIMBO': 'IV',
+        'REGION DE VALPARAISO': 'V',
+        'VALPARAISO': 'V',
+        'REGION DE ATACAMA': 'III',
+        'ATACAMA': 'III',
+        'REGION DE ANTOFAGASTA': 'II',
+        'ANTOFAGASTA': 'II',
+        'REGION DE TARAPACA': 'I',
+        'TARAPACA': 'I',
+        'REGION DE ARICA Y PARINACOTA': 'XV',
+        'ARICA': 'XV',
+    }
+    cod = mapeo_aliases.get(norm)
+    if cod:
+        reg = Region.objects.filter(codigo=cod, activo=True).first()
+        if reg:
+            return reg
+
     # Búsqueda parcial de coincidencias comunes
     for r in Region.objects.filter(activo=True):
         if r.codigo and r.codigo.upper() == norm:
@@ -834,8 +880,6 @@ def asegurar_configuraciones_base():
     pendientes = set(CLAVES_SEMILLA_BASE) - set(
         SemillaCatalogo.objects.filter(clave__in=CLAVES_SEMILLA_BASE).values_list('clave', flat=True)
     )
-    if not pendientes:
-        return
 
     # 1. Gerencias oficiales
     if _debe_sembrar('gerencias', GerenciaArea, pendientes):
@@ -846,23 +890,49 @@ def asegurar_configuraciones_base():
             )
 
     # 2. Turnos sincronizados desde ReglaAsistencia o estándar
-    if _debe_sembrar('turnos', Turno, pendientes) and apps.is_installed('asistencia'):
-        try:
-            from asistencia.models import ReglaAsistencia
-            for regla in ReglaAsistencia.objects.all():
+    if _debe_sembrar('turnos', Turno, pendientes) or not Turno.objects.exists():
+        sembrado_asistencia = False
+        if apps.is_installed('apps.administracion_finanzas.rrhh.asistencia'):
+            try:
+                from apps.administracion_finanzas.rrhh.asistencia.models import ReglaAsistencia
+                if ReglaAsistencia.objects.exists():
+                    for regla in ReglaAsistencia.objects.all():
+                        Turno.objects.get_or_create(
+                            nombre_normalizado=normalizar_texto_match(regla.nombre_turno),
+                            defaults={
+                                'nombre_turno': regla.nombre_turno,
+                                'entrada_teorica': regla.entrada_teorica,
+                                'salida_teorica': regla.salida_teorica,
+                                'minutos_colacion': regla.minutos_colacion,
+                                'holgura_atraso': regla.holgura_atraso,
+                                'activo': True,
+                            }
+                        )
+                    sembrado_asistencia = True
+            except Exception:
+                pass
+        if not sembrado_asistencia and not Turno.objects.exists():
+            from datetime import time
+            turnos_base = [
+                ('TURNO MAÑANA', time(7, 0), time(15, 30), 45, 5),
+                ('TURNO TARDE', time(15, 0), time(23, 30), 45, 5),
+                ('TURNO NOCHE', time(23, 0), time(7, 30), 45, 5),
+                ('TURNO ADMINISTRATIVO', time(8, 30), time(18, 0), 60, 10),
+                ('TURNO CENTRAL', time(8, 0), time(17, 30), 60, 10),
+                ('TURNO 4X4 ROTATIVO', time(8, 0), time(20, 0), 60, 10),
+            ]
+            for nom_t, ent_t, sal_t, min_col, holg in turnos_base:
                 Turno.objects.get_or_create(
-                    nombre_normalizado=normalizar_texto_match(regla.nombre_turno),
+                    nombre_normalizado=normalizar_texto_match(nom_t),
                     defaults={
-                        'nombre_turno': regla.nombre_turno,
-                        'entrada_teorica': regla.entrada_teorica,
-                        'salida_teorica': regla.salida_teorica,
-                        'minutos_colacion': regla.minutos_colacion,
-                        'holgura_atraso': regla.holgura_atraso,
+                        'nombre_turno': nom_t,
+                        'entrada_teorica': ent_t,
+                        'salida_teorica': sal_t,
+                        'minutos_colacion': min_col,
+                        'holgura_atraso': holg,
                         'activo': True,
                     }
                 )
-        except Exception:
-            pass
 
     # 3. Tipos de Contrato estándar
     if _debe_sembrar('contratos', TipoContrato, pendientes):
@@ -912,7 +982,12 @@ def asegurar_configuraciones_base():
             if cod_reg:
                 regiones_map[cod_reg.upper()] = reg_obj
 
-    # Mapeos abreviados convenientes
+    # Mapeos abreviados convenientes y mapa completo de regiones activas
+    for r in Region.objects.filter(activo=True):
+        regiones_map[r.nombre_normalizado] = r
+        if r.codigo:
+            regiones_map[r.codigo.upper()] = r
+
     mapeo_regiones_aliases = {
         'REGION METROPOLITANA': 'REGION METROPOLITANA DE SANTIAGO',
         'REGION DE OHIGGINS': 'REGION DEL LIBERTADOR GENERAL BERNARDO OHIGGINS',
@@ -924,47 +999,47 @@ def asegurar_configuraciones_base():
 
     # 5. Ciudades y Comunas principales de Chile vinculadas a Región
     comunas_map = {}
-    if _debe_sembrar('ciudades', Ciudad, pendientes):
-        ciudades_data = {
-            'SANTIAGO': ('REGION METROPOLITANA', [
-                'SANTIAGO', 'PUDAHUEL', 'MAIPU', 'PUENTE ALTO', 'SAN BERNARDO', 'LAS CONDES',
-                'PROVIDENCIA', 'QUILICURA', 'LAMPA', 'COLINA', 'ESTACION CENTRAL', 'RENCA',
-                'CERRILLOS', 'QUINTA NORMAL', 'CONCHALI', 'HUECHURABA', 'RECOLETA', 'INDEPENDENCIA',
-                'ÑUÑOA', 'MACUL', 'PEÑALOLEN', 'LA FLORIDA', 'LA CISTERNA', 'SAN MIGUEL',
-                'LA GRANJA', 'EL BOSQUE', 'PEDRO AGUIRRE CERDA', 'LO ESPEJO', 'LO PRADO', 'CERRO NAVIA',
-                'MELIPILLA', 'TALAGANTE', 'BUIN', 'PAINE', 'PEÑAFLOR', 'ISLA DE MAIPO', 'PADRE HURTADO',
-            ]),
-            'PUERTO MONTT': ('REGION DE LOS LAGOS', [
-                'PUERTO MONTT', 'PUERTO VARAS', 'LLANQUIHUE', 'FRUTILLAR', 'CALBUCO', 'FRESIA', 'LOS MUERMOS', 'MAULLIN', 'COCHAMO'
-            ]),
-            'OSORNO': ('REGION DE LOS LAGOS', [
-                'OSORNO', 'PUYEHUE', 'PURRANQUE', 'RIO NEGRO', 'SAN JUAN DE LA COSTA', 'SAN PABLO'
-            ]),
-            'CASTRO': ('REGION DE LOS LAGOS', [
-                'CASTRO', 'ANCUD', 'CHONCHI', 'CURACO DE VELEZ', 'DALCAHUE', 'PUQUELDON', 'QUEILEN', 'QUELLON', 'QUEMCHI', 'QUINCHAO'
-            ]),
-            'VALDIVIA': ('REGION DE LOS RIOS', [
-                'VALDIVIA', 'CORRAL', 'LANCO', 'LOS LAGOS', 'MAFIL', 'MARIQUINA', 'PAILLACO', 'PANGUIPULLI', 'LA UNION', 'RIO BUENO'
-            ]),
-            'CONCEPCION': ('REGION DEL BIOBIO', [
-                'CONCEPCION', 'CORONEL', 'CHIGUAYANTE', 'FLORIDA', 'HUALQUI', 'LOTA', 'PENCO', 'SAN PEDRO DE LA PAZ', 'SANTA JUANA', 'TALCAHUANO', 'TOME', 'HUALPEN'
-            ]),
-            'TEMUCO': ('REGION DE LA ARAUCANIA', [
-                'TEMUCO', 'CARAHUE', 'CUNCO', 'CURARREHUE', 'FREIRE', 'GALVARINO', 'GORBEA', 'LAUTARO', 'LONCOCHE', 'MELIPEUCO', 'NUEVA IMPERIAL', 'PADRE LAS CASAS', 'PERQUENCO', 'PITRUFQUEN', 'PUCON', 'SAAVEDRA', 'TEODORO SCHMIDT', 'TOLTEN', 'VILCUN', 'VILLARRICA', 'CHOLCHOL'
-            ]),
-            'VALPARAISO': ('REGION DE VALPARAISO', [
-                'VALPARAISO', 'VIÑA DEL MAR', 'CONCON', 'QUILPUE', 'VILLA ALEMANA', 'CASABLANCA', 'QUINTERO', 'PUCHUNCAVI', 'SAN ANTONIO', 'QUILLOTA'
-            ]),
-            'RANCAGUA': ('REGION DE OHIGGINS', ['RANCAGUA', 'MACHALI', 'GRANEROS', 'SAN VICENTE', 'RENGO', 'SAN FERNANDO']),
-            'TALCA': ('REGION DEL MAULE', ['TALCA', 'CURICO', 'LINARES', 'CONSTITUCION', 'MOLINA', 'SAN JAVIER']),
-            'CHILLAN': ('REGION DE ÑUBLE', ['CHILLAN', 'CHILLAN VIEJO', 'SAN CARLOS', 'BULNES', 'YUNGAY']),
-            'LA SERENA': ('REGION DE COQUIMBO', ['LA SERENA', 'COQUIMBO', 'OVALLE', 'VICUÑA', 'ILLAPEL']),
-            'ANTOFAGASTA': ('REGION DE ANTOFAGASTA', ['ANTOFAGASTA', 'CALAMA', 'TOCOPILLA', 'MEJILLONES', 'TALTAL']),
-            'IQUIQUE': ('REGION DE TARAPACA', ['IQUIQUE', 'ALTO HOSPICIO', 'POZO ALMONTE']),
-            'COYHAIQUE': ('REGION DE AYSEN', ['COYHAIQUE', 'AYSEN', 'CHILE CHICO', 'CISNES']),
-            'PUNTA ARENAS': ('REGION DE MAGALLANES', ['PUNTA ARENAS', 'PUERTO NATALES', 'PORVENIR']),
-        }
+    ciudades_data = {
+        'SANTIAGO': ('REGION METROPOLITANA DE SANTIAGO', [
+            'SANTIAGO', 'PUDAHUEL', 'MAIPU', 'PUENTE ALTO', 'SAN BERNARDO', 'LAS CONDES',
+            'PROVIDENCIA', 'QUILICURA', 'LAMPA', 'COLINA', 'ESTACION CENTRAL', 'RENCA',
+            'CERRILLOS', 'QUINTA NORMAL', 'CONCHALI', 'HUECHURABA', 'RECOLETA', 'INDEPENDENCIA',
+            'ÑUÑOA', 'MACUL', 'PEÑALOLEN', 'LA FLORIDA', 'LA CISTERNA', 'SAN MIGUEL',
+            'LA GRANJA', 'EL BOSQUE', 'PEDRO AGUIRRE CERDA', 'LO ESPEJO', 'LO PRADO', 'CERRO NAVIA',
+            'MELIPILLA', 'TALAGANTE', 'BUIN', 'PAINE', 'PEÑAFLOR', 'ISLA DE MAIPO', 'PADRE HURTADO',
+        ]),
+        'PUERTO MONTT': ('REGION DE LOS LAGOS', [
+            'PUERTO MONTT', 'PUERTO VARAS', 'LLANQUIHUE', 'FRUTILLAR', 'CALBUCO', 'FRESIA', 'LOS MUERMOS', 'MAULLIN', 'COCHAMO'
+        ]),
+        'OSORNO': ('REGION DE LOS LAGOS', [
+            'OSORNO', 'PUYEHUE', 'PURRANQUE', 'RIO NEGRO', 'SAN JUAN DE LA COSTA', 'SAN PABLO'
+        ]),
+        'CASTRO': ('REGION DE LOS LAGOS', [
+            'CASTRO', 'ANCUD', 'CHONCHI', 'CURACO DE VELEZ', 'DALCAHUE', 'PUQUELDON', 'QUEILEN', 'QUELLON', 'QUEMCHI', 'QUINCHAO'
+        ]),
+        'VALDIVIA': ('REGION DE LOS RIOS', [
+            'VALDIVIA', 'CORRAL', 'LANCO', 'LOS LAGOS', 'MAFIL', 'MARIQUINA', 'PAILLACO', 'PANGUIPULLI', 'LA UNION', 'RIO BUENO'
+        ]),
+        'CONCEPCION': ('REGION DEL BIOBIO', [
+            'CONCEPCION', 'CORONEL', 'CHIGUAYANTE', 'FLORIDA', 'HUALQUI', 'LOTA', 'PENCO', 'SAN PEDRO DE LA PAZ', 'SANTA JUANA', 'TALCAHUANO', 'TOME', 'HUALPEN'
+        ]),
+        'TEMUCO': ('REGION DE LA ARAUCANIA', [
+            'TEMUCO', 'CARAHUE', 'CUNCO', 'CURARREHUE', 'FREIRE', 'GALVARINO', 'GORBEA', 'LAUTARO', 'LONCOCHE', 'MELIPEUCO', 'NUEVA IMPERIAL', 'PADRE LAS CASAS', 'PERQUENCO', 'PITRUFQUEN', 'PUCON', 'SAAVEDRA', 'TEODORO SCHMIDT', 'TOLTEN', 'VILCUN', 'VILLARRICA', 'CHOLCHOL'
+        ]),
+        'VALPARAISO': ('REGION DE VALPARAISO', [
+            'VALPARAISO', 'VIÑA DEL MAR', 'CONCON', 'QUILPUE', 'VILLA ALEMANA', 'CASABLANCA', 'QUINTERO', 'PUCHUNCAVI', 'SAN ANTONIO', 'QUILLOTA'
+        ]),
+        'RANCAGUA': ('REGION DEL LIBERTADOR GENERAL BERNARDO OHIGGINS', ['RANCAGUA', 'MACHALI', 'GRANEROS', 'SAN VICENTE', 'RENGO', 'SAN FERNANDO']),
+        'TALCA': ('REGION DEL MAULE', ['TALCA', 'CURICO', 'LINARES', 'CONSTITUCION', 'MOLINA', 'SAN JAVIER']),
+        'CHILLAN': ('REGION DE ÑUBLE', ['CHILLAN', 'CHILLAN VIEJO', 'SAN CARLOS', 'BULNES', 'YUNGAY']),
+        'LA SERENA': ('REGION DE COQUIMBO', ['LA SERENA', 'COQUIMBO', 'OVALLE', 'VICUÑA', 'ILLAPEL']),
+        'ANTOFAGASTA': ('REGION DE ANTOFAGASTA', ['ANTOFAGASTA', 'CALAMA', 'TOCOPILLA', 'MEJILLONES', 'TALTAL']),
+        'IQUIQUE': ('REGION DE TARAPACA', ['IQUIQUE', 'ALTO HOSPICIO', 'POZO ALMONTE']),
+        'COYHAIQUE': ('REGION DE AYSEN DEL GENERAL CARLOS IBAÑEZ DEL CAMPO', ['COYHAIQUE', 'AYSEN', 'CHILE CHICO', 'CISNES']),
+        'PUNTA ARENAS': ('REGION DE MAGALLANES Y DE LA ANTARTICA CHILENA', ['PUNTA ARENAS', 'PUERTO NATALES', 'PORVENIR']),
+    }
 
+    if _debe_sembrar('ciudades', Ciudad, pendientes):
         for nombre_ciudad, (region_nombre, comunas_lista) in ciudades_data.items():
             reg_obj = regiones_map.get(normalizar_texto_match(region_nombre)) or resolver_region_estandar(region_nombre)
             ciudad_obj, _ = Ciudad.objects.get_or_create(
@@ -985,9 +1060,106 @@ def asegurar_configuraciones_base():
                     comuna_obj.save(update_fields=['ciudad'])
                 comunas_map[normalizar_texto_match(nombre_comuna)] = comuna_obj
 
-    # 6. Sectores representativos para zonas operacionales clave
-    if _debe_sembrar('sectores', Sector, pendientes):
+    # Asegura que cualquier ciudad existente tenga su región correctamente enlazada
+    for ciu in Ciudad.objects.filter(region__isnull=True):
+        reg_c = resolver_region_estandar(ciu.nombre)
+        if not reg_c and ciu.nombre_normalizado == 'RANCAGUA':
+            reg_c = resolver_region_estandar('VI')
+        if reg_c:
+            ciu.region = reg_c
+            ciu.save(update_fields=['region'])
+
+    # 6. Sectores representativos para zonas operacionales clave de todas las ciudades vigentes
+    if _debe_sembrar('sectores', Sector, pendientes) or Sector.objects.count() < 120:
         sectores_data = {
+            # Región de Tarapacá (I) - Iquique
+            'IQUIQUE': ['CENTRO', 'PLAYA BRAVA', 'CAVANCHA', 'EL MORRO', 'ZOFRI', 'BAJO MOLLE', 'HUANTALAJAYA'],
+            'ALTO HOSPICIO': ['CENTRO', 'LA TORTUGA', 'SANTA ROSA', 'EL BORO', 'LA NEGRA'],
+            'POZO ALMONTE': ['CENTRO', 'LA TIRANA', 'MAMIÑA'],
+
+            # Región de Antofagasta (II) - Antofagasta
+            'ANTOFAGASTA': ['CENTRO', 'COVADONGA', 'LA FLORIDA', 'PLAYA BLANCA', 'HUASCAR', 'SALAR DEL CARMEN', 'JARDINES DEL SUR', 'NUEVA ANTOFAGASTA'],
+            'CALAMA': ['CENTRO', 'TOPATER', 'TIERRA DE TU PERMANENCIA', 'VILLA CASPANA', 'CHIU CHIU'],
+            'MEJILLONES': ['CENTRO', 'ZONA INDUSTRIAL / PUERTO', 'FERNANDO DE ARAGON'],
+            'TOCOPILLA': ['CENTRO', 'LA PORTADA', 'SECTOR SUR'],
+            'TALTAL': ['CENTRO', 'CALETA CIRO'],
+
+            # Región de Coquimbo (IV) - La Serena
+            'LA SERENA': ['CENTRO', 'CUATRO ESQUINAS', 'LA FLORIDA', 'SAN JOAQUIN', 'EL MILAGRO', 'LA PAMPA', 'COLINA EL PINO', 'CALETA SAN PEDRO'],
+            'COQUIMBO': ['CENTRO', 'TIERRAS BLANCAS', 'LA CANTERA', 'PEÑUELAS', 'GUAYACAN', 'SINDEMPART', 'BAQUEDANO'],
+            'OVALLE': ['CENTRO', 'VILLALON', 'SECTOR CARMEN'],
+            'VICUÑA': ['CENTRO', 'VILLASECA'],
+            'ILLAPEL': ['CENTRO', 'CUZ CUZ'],
+
+            # Región de Valparaíso (V) - Valparaíso
+            'VALPARAISO': ['PLAN / PUERTO', 'PLAYA ANCHA', 'CERRO ALEGRE', 'CERRO CONCEPCION', 'PLACILLA', 'CURAUMA', 'CERRO BELLAVISTA', 'CERRO BARON', 'RODELILLO'],
+            'VIÑA DEL MAR': ['CENTRO', 'REÑACA', 'JARDIN DEL MAR', 'PLANTA MIRAFLORES', 'ACHUPALLAS', 'GOMEZ CARREÑO', 'POBLACION VERGARA', 'CHORRILLOS', 'FORESTAL'],
+            'CONCON': ['CENTRO', 'BOSQUES DE MONTEMAR', 'LA ISLA'],
+            'QUILPUE': ['CENTRO', 'EL BELLOTO 2000', 'LOS PINOS', 'PASO HONDO'],
+            'VILLA ALEMANA': ['CENTRO', 'PEÑABLANCA', 'TRONCOS VIEJOS'],
+            'CASABLANCA': ['CENTRO', 'LAS DICHAS', 'TAPIHUE'],
+            'SAN ANTONIO': ['CENTRO / PUERTO', 'BARRANCAS', 'LLOLLEO', 'BELLAVISTA'],
+            'QUILLOTA': ['CENTRO', 'SAN PEDRO'],
+
+            # Región Metropolitana (RM) - Santiago
+            'SANTIAGO': ['CENTRO', 'BARRIO BRASIL', 'BARRIO YUNGAY', 'PATRONATO', 'BARRIO BELLA VISTA'],
+            'PUDAHUEL': ['PUDAHUEL NORTE', 'PUDAHUEL SUR', 'ENEA', 'NOVECIADO', 'CIUDAD DE LOS VALLES'],
+            'MAIPU': ['CENTRO', 'CIUDAD SATELITE', 'EL ABRAZO', 'LOS PAJARITOS', 'RINCONADA'],
+            'PROVIDENCIA': ['CENTRO', 'PEDRO DE VALDIVIA NORTE', 'LOS LEONES', 'BARRIO ITALIA', 'MANUEL MONTT'],
+            'LAS CONDES': ['CENTRO', 'EL GOLF', 'ALCANTARA', 'SAN CARLOS DE APOQUINDO', 'LOS DOMINICOS', 'MANQUEHUE'],
+            'PUENTE ALTO': ['CENTRO', 'BAJOS DE MENA', 'LAS VIZCACHAS', 'PLAZA DE PUENTE ALTO', 'CIUDAD DEL SOL'],
+            'SAN BERNARDO': ['CENTRO', 'NOS', 'LOS MORROS', 'PORTAL DE SAN BERNARDO'],
+            'QUILICURA': ['CENTRO', 'VALLE GRANDE', 'PARQUE INDUSTRIAL', 'LO MARCOLETA'],
+            'ÑUÑOA': ['PLAZA ÑUÑOA', 'BARRIO SUAREZ MUJICA', 'VILLA FREI', 'ESTADIO NACIONAL'],
+
+            # Región del Libertador Bernardo O'Higgins (VI) - Rancagua
+            'RANCAGUA': ['CENTRO', 'MANZANAL', 'BAQUEDANO', 'PARQUE KENNEDY', 'LA CRUZ', 'VILLA TRIANA', 'ISABEL RIQUELME'],
+            'MACHALI': ['CENTRO', 'EL POLO', 'NOGALES', 'COYA'],
+            'GRANEROS': ['CENTRO', 'LA COMPAÑIA'],
+            'SAN VICENTE': ['CENTRO', 'TAGUA TAGUA'],
+            'RENGO': ['CENTRO', 'ESMERALDA', 'ROSARIO'],
+            'SAN FERNANDO': ['CENTRO', 'ANGEL GABRIEL', 'TALCAREHUE'],
+
+            # Región del Maule (VII) - Talca
+            'TALCA': ['CENTRO', 'LAS RASTRAS', 'LA FLORIDA', 'SAN MIGUEL', 'CRECES', 'PARQUE INDUSTRIAL', 'PANGUILLEMO'],
+            'CURICO': ['CENTRO', 'ZAPALLAR', 'SANTA FE', 'LOS NICHOS', 'SARMIENTO'],
+            'LINARES': ['CENTRO', 'VILLA SAN AMBROSIO', 'SECTOR ORIENTE'],
+            'CONSTITUCION': ['CENTRO', 'PUTU', 'CERRO ALTO'],
+            'MOLINA': ['CENTRO', 'LONTUE'],
+            'SAN JAVIER': ['CENTRO', 'BOBADILLA'],
+
+            # Región de Ñuble (XVI) - Chillán
+            'CHILLAN': ['CENTRO', 'LOS VOLCANES', 'VICENTE PEREZ ROSALES', 'QUILAMAPU', 'PARQUE LANTANAS', 'ULTIMA HORA'],
+            'CHILLAN VIEJO': ['CENTRO', 'RUCAPEQUEN', 'VILLA DON GABRIEL'],
+            'SAN CARLOS': ['CENTRO', 'CACHAPOAL', 'VILLA ILUSION'],
+            'BULNES': ['CENTRO', 'SANTA CLARA'],
+            'YUNGAY': ['CENTRO', 'CAMPANARIO'],
+
+            # Región del Biobío (VIII) - Concepción
+            'CONCEPCION': ['CENTRO', 'BARRIO UNIVERSITARIO', 'LORENZO ARENAS', 'PEDRO DE VALDIVIA', 'COLLEO'],
+            'TALCAHUANO': ['CENTRO / PUERTO', 'MEDIO CAMINO', 'SAN VICENTE', 'LAS SALINAS', 'BRISAS DEL SOL'],
+            'SAN PEDRO DE LA PAZ': ['HUERTOS FAMILIARES', 'VILLA SAN PEDRO', 'MICHIMALONCO', 'LOMAS COLORADAS', 'ANDALUE'],
+            'CHIGUAYANTE': ['CENTRO', 'LONCO', 'VILLUCO', 'CHIGUAYANTE SUR'],
+            'CORONEL': ['CENTRO', 'LAGUNILLAS', 'CAMILO OLAVARRIA', 'ISLA SANTA MARIA'],
+            'HUALPEN': ['CENTRO', 'LAN 94', 'PARQUE CENTRAL', 'CALETA LENGA'],
+
+            # Región de La Araucanía (IX) - Temuco
+            'TEMUCO': ['CENTRO', 'AMANECER', 'LABRANZA', 'PUEBLO NUEVO', 'PEDRO DE VALDIVIA', 'PORTAL DE SAN FRANCISCO', 'AVENIDA ALEMANIA', 'FUNDO EL CARMEN', 'SANTA ROSA'],
+            'PADRE LAS CASAS': ['CENTRO', 'PULMAHUE', 'SAN RAMON', 'METRENCO'],
+            'VILLARRICA': ['CENTRO', 'SECTOR SEGUNDA FAJA', 'ÑANCUL', 'LICAN RAY'],
+            'PUCON': ['CENTRO', 'CABURGUA', 'LOS ARRAYANES'],
+            'LAUTARO': ['CENTRO', 'VILLA ESMERALDA'],
+
+            # Región de Los Ríos (XIV) - Valdivia
+            'VALDIVIA': ['CENTRO', 'ISLA TEJA', 'LAS ANIMAS', 'NIEBLA', 'CORVI', 'COLICO'],
+            'LA UNION': ['CENTRO', 'SAN SEBASTIAN', 'PUERTO NUEVO'],
+            'RIO BUENO': ['CENTRO', 'CRUCERO'],
+            'PANGUIPULLI': ['CENTRO', 'COÑARIPE', 'NELTUME'],
+
+            # Región de Los Lagos (X) - Osorno, Puerto Montt, Castro
+            'OSORNO': ['CENTRO', 'RAHUE ALTO', 'RAHUE BAJO', 'FRANCKE', 'OVEJERIA', 'KOLBE', 'PILAUCO'],
+            'PURRANQUE': ['CENTRO', 'CORTE ALTO'],
+            'PUYEHUE': ['ENTRE LAGOS', 'TERMAS DE PUYEHUE'],
             'PUERTO MONTT': [
                 'ALERCE', 'ALERCE HISTORICO', 'ALERCE NORTE', 'ALERCE SUR', 'MIRASOL',
                 'CARDONAL', 'CHAMIZA', 'VALLE VOLCANES', 'PELLUCO', 'CHINQUIHUE',
@@ -998,15 +1170,20 @@ def asegurar_configuraciones_base():
             'CALBUCO': ['CENTRO', 'SAN RAFAEL', 'ISLA PULUQUI', 'PARGUA', 'CHACAO', 'ISLA HUAR'],
             'LLANQUIHUE': ['CENTRO', 'LONCOTORO', 'LOS PELLINES', 'COLEGUIAL'],
             'FRUTILLAR': ['FRUTILLAR ALTO', 'FRUTILLAR BAJO', 'CASMA', 'PEDERNALES'],
-            'OSORNO': ['CENTRO', 'RAHUE ALTO', 'RAHUE BAJO', 'FRANCKE', 'OVEJERIA', 'KOLBE', 'PILAUCO'],
             'CASTRO': ['CENTRO', 'GAMBOA', 'NERCON', 'RILAN', 'LLAU LLAO', 'TEN TEN'],
             'ANCUD': ['CENTRO', 'FATIMA', 'LECHAGUA', 'CHACAO', 'PUDETO'],
             'QUELLON': ['CENTRO', 'SAN ANTONIO', 'YALDAD', 'COMPU'],
-            'VALDIVIA': ['CENTRO', 'ISLA TEJA', 'LAS ANIMAS', 'NIEBLA', 'CORVI', 'COLICO'],
-            'CONCEPCION': ['CENTRO', 'BARRIO UNIVERSITARIO', 'LORENZO ARENAS', 'PEDRO DE VALDIVIA', 'COLLEO'],
-            'SANTIAGO': ['CENTRO', 'BARRIO BRASIL', 'BARRIO YUNGAY', 'PATRONATO', 'BARRIO BELLA VISTA'],
-            'PUDAHUEL': ['PUDAHUEL NORTE', 'PUDAHUEL SUR', 'ENEA', 'NOVECIADO', 'CIUDAD DE LOS VALLES'],
-            'MAIPU': ['CENTRO', 'CIUDAD SATELITE', 'EL ABRAZO', 'LOS PAJARITOS', 'RINCONADA'],
+
+            # Región de Aysén (XI) - Coyhaique
+            'COYHAIQUE': ['CENTRO', 'EL CLARO', 'VICTORIA', 'SECTOR TEJAS VERDES', 'BALMACEDA', 'VALLE SIMPSON', 'SECTOR ALTO'],
+            'AYSEN': ['PUERTO CHACABUCO', 'PUERTO AYSEN CENTRO', 'RIBERA SUR', 'ISLAS HUICHAS'],
+            'CHILE CHICO': ['CENTRO', 'PUERTO GUADAL'],
+            'CISNES': ['PUERTO CISNES CENTRO', 'PUYUHUAPI'],
+
+            # Región de Magallanes (XII) - Punta Arenas
+            'PUNTA ARENAS': ['CENTRO', 'PLAYA NORTE', 'BARRIO PRAT', 'BARRANCO AMARILLO', 'AGUA FRESCA', 'PUERTO DEL SUR', 'VILLA LAS NIEVES', 'RIO SECO'],
+            'PUERTO NATALES': ['CENTRO', 'DUMESTRE', 'PUERTO BORIES', 'HUERTO FAMILIAR'],
+            'PORVENIR': ['CENTRO', 'BAHIA CHILOTA'],
         }
 
         for comuna_ref, lista_sectores in sectores_data.items():
@@ -1055,6 +1232,32 @@ def asegurar_configuraciones_base():
                 nombre_normalizado=normalizar_texto_match(nom_f),
                 defaults={'nombre': nom_f, 'codigo': cod_f, 'descripcion': desc_f, 'orden': ord_f, 'activo': True}
             )
+
+    # 9. Centros de Costo estándar
+    if _debe_sembrar('centros_costo', CentroCosto, pendientes) or not CentroCosto.objects.exists():
+        centros_base = [
+            ('CC-101', 'OPERACIONES PLANTA PROCESOS', 'Gerencia Operaciones'),
+            ('CC-102', 'PACKING Y EMBALAJE', 'Gerencia Operaciones'),
+            ('CC-103', 'MANTENIMIENTO Y TALLERES', 'Gerencia Operaciones'),
+            ('CC-201', 'ADMINISTRACIÓN CENTRAL', 'Gerencia Administracion y Finanzas'),
+            ('CC-202', 'CONTABILIDAD Y FINANZAS', 'Gerencia Administracion y Finanzas'),
+            ('CC-301', 'VENTAS NACIONALES', 'Gerencia Comercial'),
+            ('CC-302', 'EXPORTACIONES Y COMEX', 'Gerencia Comercial'),
+            ('CC-401', 'GESTIÓN DE PERSONAS Y RRHH', 'GERENCIA DE PERSONAS Y DESARROLLO'),
+            ('CC-501', 'DIRECCIÓN Y GERENCIA GENERAL', 'GERENCIA GENERAL'),
+        ]
+        for cod_cc, nom_cc, nom_ger in centros_base:
+            cc_obj, _ = CentroCosto.objects.get_or_create(
+                codigo=cod_cc,
+                defaults={
+                    'nombre': nom_cc,
+                    'nombre_normalizado': normalizar_texto_match(nom_cc),
+                    'activo': True,
+                }
+            )
+            ger_obj = resolver_gerencia_area(nom_ger)
+            if ger_obj:
+                cc_obj.gerencias.add(ger_obj)
 
 
 @lru_cache(maxsize=1024)

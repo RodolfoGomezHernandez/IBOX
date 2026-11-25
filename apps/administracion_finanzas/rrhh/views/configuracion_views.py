@@ -648,10 +648,22 @@ def api_despliegue_ubicaciones(request):
 
     if tipo == 'sectores':
         comuna_id = request.GET.get('comuna_id')
-        qs = Sector.objects.filter(activo=True).order_by('nombre')
+        ciudad_id = request.GET.get('ciudad_id')
+        qs = Sector.objects.filter(activo=True).select_related('comuna').order_by('nombre')
         if comuna_id:
             qs = qs.filter(comuna_id=comuna_id)
-        data = [{'id': s.id, 'nombre': s.nombre, 'codigo': s.codigo or '', 'comuna_id': s.comuna_id} for s in qs]
+        elif ciudad_id:
+            qs = qs.filter(comuna__ciudad_id=ciudad_id)
+        data = [
+            {
+                'id': s.id,
+                'nombre': s.nombre,
+                'codigo': s.codigo or '',
+                'comuna_id': s.comuna_id,
+                'ciudad_id': s.comuna.ciudad_id if s.comuna else None,
+            }
+            for s in qs
+        ]
         return JsonResponse({'status': 'ok', 'sectores': data})
 
     regiones = list(Region.objects.filter(activo=True).order_by('orden', 'nombre'))

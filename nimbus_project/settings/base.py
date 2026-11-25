@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'apps.administracion_finanzas.apps.AdministracionFinanzasConfig',
     'apps.administracion_finanzas.rrhh.apps.RRHHConfig',
     'apps.administracion_finanzas.personas.apps.PersonasConfig',
+    'apps.administracion_finanzas.rrhh.asistencia.apps.AsistenciaConfig',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',

@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from django.views.generic.base import RedirectView
 from . import views
 
@@ -47,5 +47,6 @@ urlpatterns = [
     path('configuracion/<str:tipo>/accion-masiva/',     views.accion_masiva_configuracion, name='dotacion_configuracion_accion_masiva'),
     path('configuracion/<str:tipo>/<int:pk>/toggle/',   views.toggle_activo_configuracion, name='dotacion_configuracion_toggle'),
     path('configuracion/<str:tipo>/<int:pk>/eliminar/', views.eliminar_item_configuracion, name='dotacion_configuracion_eliminar'),
+    path('asistencia/',                                 include('apps.administracion_finanzas.rrhh.asistencia.urls')),
 ]
 

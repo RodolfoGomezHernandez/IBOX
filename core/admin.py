@@ -3,16 +3,6 @@ from django.contrib import admin
 from .intranet_content import CONTENT_EDITOR_GROUPS
 from .models import (
     CargaInformacion,
-    EvaluationCampaign,
-    EvaluationCampaignAssignmentConfig,
-    EvaluationDimension,
-    EvaluationForm,
-    EvaluationQuestion,
-    EvaluationQuestionOption,
-    EvaluationSection,
-    EvaluationSectionItem,
-    EvaluationSubDimension,
-    EvaluationTaskSubmission,
     IntranetAnnouncement,
     IntranetAnnouncementPhoto,
     IntranetConfig,
@@ -83,108 +73,6 @@ class IntranetMinuteAdmin(IntranetEditorAdmin):
     search_fields = ('title', 'summary', 'body')
     ordering = ('-meeting_date', '-updated_at')
 
-
-class EvaluationSectionInline(admin.TabularInline):
-    model = EvaluationSection
-    extra = 0
-    fields = ('title', 'weight_percentage', 'sort_order')
-
-
-class EvaluationDimensionInline(admin.TabularInline):
-    model = EvaluationDimension
-    extra = 0
-    fields = ('name', 'weight_percentage')
-
-
-@admin.register(EvaluationCampaign)
-class EvaluationCampaignAdmin(IntranetEditorAdmin):
-    list_display = ('title', 'is_active', 'start_date', 'end_date', 'forms_count', 'updated_at')
-    list_filter = ('is_active', 'start_date', 'end_date', 'updated_at')
-    search_fields = ('title', 'description', 'evaluation_forms__title')
-    readonly_fields = ('created_at', 'updated_at')
-    inlines = [EvaluationDimensionInline]
-
-    @admin.display(description='Formularios')
-    def forms_count(self, obj):
-        return obj.evaluation_forms.count()
-
-
-class EvaluationSubDimensionInline(admin.TabularInline):
-    model = EvaluationSubDimension
-    extra = 0
-    fields = ('name', 'weight_percentage')
-
-
-@admin.register(EvaluationDimension)
-class EvaluationDimensionAdmin(IntranetEditorAdmin):
-    list_display = ('name', 'campaign', 'weight_percentage')
-    list_filter = ('campaign',)
-    search_fields = ('name', 'description', 'campaign__title')
-    inlines = [EvaluationSubDimensionInline]
-
-
-@admin.register(EvaluationSubDimension)
-class EvaluationSubDimensionAdmin(IntranetEditorAdmin):
-    list_display = ('name', 'dimension', 'weight_percentage')
-    list_filter = ('dimension__campaign',)
-    search_fields = ('name', 'description', 'dimension__name', 'dimension__campaign__title')
-
-
-@admin.register(EvaluationCampaignAssignmentConfig)
-class EvaluationCampaignAssignmentConfigAdmin(IntranetEditorAdmin):
-    list_display = ('campaign', 'restrict_visibility', 'updated_at')
-    list_filter = ('restrict_visibility', 'updated_at')
-    search_fields = ('campaign__title',)
-    readonly_fields = ('created_at', 'updated_at')
-
-
-@admin.register(EvaluationForm)
-class EvaluationFormAdmin(IntranetEditorAdmin):
-    list_display = ('title', 'campaign', 'use_weighting', 'is_published', 'created_by', 'updated_at')
-    list_filter = ('campaign', 'is_published', 'updated_at')
-    search_fields = ('title', 'description', 'intro_message', 'campaign__title')
-    inlines = [EvaluationSectionInline]
-
-
-@admin.register(EvaluationSectionItem)
-class EvaluationSectionItemAdmin(IntranetEditorAdmin):
-    list_display = ('title', 'section', 'weight_percentage', 'sort_order')
-    list_filter = ('section__evaluation_form',)
-    search_fields = ('title', 'description', 'section__title', 'section__evaluation_form__title')
-    ordering = ('section', 'sort_order', 'id')
-
-
-class EvaluationQuestionOptionInline(admin.TabularInline):
-    model = EvaluationQuestionOption
-    extra = 0
-    fields = ('kind', 'label', 'sort_order')
-
-
-@admin.register(EvaluationQuestion)
-class EvaluationQuestionAdmin(IntranetEditorAdmin):
-    list_display = ('evaluation_form', 'section', 'item', 'question_type', 'weight_percentage', 'is_required', 'sort_order')
-    list_filter = ('question_type', 'is_required')
-    search_fields = ('prompt', 'description', 'evaluation_form__title')
-    ordering = ('evaluation_form', 'section', 'sort_order', 'id')
-    inlines = [EvaluationQuestionOptionInline]
-
-
-
-
-
-@admin.register(EvaluationTaskSubmission)
-class EvaluationTaskSubmissionAdmin(admin.ModelAdmin):
-    list_display = ('evaluation_form', 'evaluator_user', 'evaluated_colaborador', 'completed_at')
-    list_filter = ('evaluation_form', 'completed_at')
-    search_fields = (
-        'evaluator_user__username', 
-        'evaluator_user__first_name', 
-        'evaluator_user__last_name',
-        'evaluated_colaborador__rut', 
-        'evaluated_colaborador__nombres', 
-        'evaluated_colaborador__apellidos'
-    )
-    readonly_fields = ('completed_at',)
 
 from .models import LoginLog, ActivityLog, PageVisitLog, IPBloqueada
 

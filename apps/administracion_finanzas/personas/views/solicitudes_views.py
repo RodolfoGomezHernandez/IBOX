@@ -87,7 +87,15 @@ logger = logging.getLogger(__name__)
 MENSAJE_ERROR_GENERICO = 'Ocurrió un problema al procesar la solicitud. Intenta nuevamente.'
 
 from .common import error_interno, obtener_estructura_organizacional_completa, obtener_estructura_ubicaciones, _url_retorno_segura
-from .candidatos_views import asignar_avatares
+from .candidatos_views import (
+    asignar_avatares,
+    es_ficha_descartada,
+    leer_resolucion_conflictos,
+    motivo_reincorporacion_valido,
+    registrar_reincorporacion_descartado,
+    respuesta_motivo_reincorporacion_faltante,
+    solicitud_activa_en_conflicto,
+)
 
 @login_required
 @group_required('Reclutamiento')

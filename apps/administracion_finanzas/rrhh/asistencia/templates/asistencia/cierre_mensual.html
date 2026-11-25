@@ -1,0 +1,110 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Cierre Mensual de Asistencia | Nimbus ERP{% endblock %}
+{% block header_title %}Cierre Mensual de Asistencia{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Consolidado y Cierre Mensual ({{ mes|stringformat:"02d" }}/{{ anio }})</h4>
+        <p class="text-muted fs-13 mb-0">Calcula días trabajados, licencias, vacaciones, atrasos y horas extra para Remuneraciones.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'asistencia_cierre_exportar_csv' %}?anio={{ anio }}&mes={{ mes }}" class="btn btn-light-brand">
+            <i data-feather="download" class="me-1" style="width: 15px;"></i> Exportar CSV
+        </a>
+        <a href="{% url 'asistencia_index' %}" class="btn btn-light-brand">
+            <i data-feather="arrow-left" class="me-1" style="width: 15px;"></i> Marcaciones
+        </a>
+    </div>
+</div>
+
+<!-- Selector de Período y Acciones de Cierre -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+            <select name="mes" class="form-select form-select-sm" style="width: auto;">
+                {% for m_num, m_nom in meses_choices %}
+                <option value="{{ m_num }}" {% if m_num == mes %}selected{% endif %}>{{ m_nom }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" name="anio" value="{{ anio }}" min="2024" max="2035" class="form-control form-control-sm" style="width: 90px;">
+            <button type="submit" class="btn btn-light-brand btn-sm">
+                <i data-feather="search" style="width: 14px;"></i> Consultar
+            </button>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2">
+            {% if not mes_cerrado %}
+            <form method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="anio" value="{{ anio }}">
+                <input type="hidden" name="mes" value="{{ mes }}">
+                <button type="submit" name="accion" value="precalcular" class="btn btn-light-brand">
+                    <i data-feather="refresh-cw" class="me-1" style="width: 15px;"></i> Generar Pre-Cálculo
+                </button>
+                <button type="submit" name="accion" value="cerrar_definitivo" class="btn btn-success">
+                    <i data-feather="lock" class="me-1" style="width: 15px;"></i> Cerrar Período Definitivo
+                </button>
+            </form>
+            {% else %}
+            <span class="badge bg-soft-success text-success px-3 py-2 fs-12">
+                <i data-feather="lock" class="me-1" style="width: 14px;"></i> Período Cerrado
+            </span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="fs-12">Colaborador</th>
+                        <th class="fs-12">Centro Costo</th>
+                        <th class="fs-12 text-center">Días Trab.</th>
+                        <th class="fs-12 text-center">Licencia</th>
+                        <th class="fs-12 text-center">Vacaciones</th>
+                        <th class="fs-12 text-center">Sin Goce</th>
+                        <th class="fs-12 text-center">Atrasos</th>
+                        <th class="fs-12 text-center">HH Extra</th>
+                        <th class="fs-12 text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in cierres %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold fs-13">{{ c.colaborador.nombre_completo }}</div>
+                            <div class="text-muted fs-11">{{ c.colaborador.rut_formateado }}</div>
+                        </td>
+                        <td class="fs-12 text-muted">{{ c.colaborador.centro_costo|default:"—" }}</td>
+                        <td class="text-center fw-bold fs-13">{{ c.dias_trabajados }}</td>
+                        <td class="text-center fs-12">{{ c.dias_licencia }}</td>
+                        <td class="text-center fs-12">{{ c.dias_vacaciones }}</td>
+                        <td class="text-center fs-12">{{ c.dias_ausencia_sin_goce }}</td>
+                        <td class="text-center fs-12">{{ c.minutos_atraso_total }} min</td>
+                        <td class="text-center fs-12 fw-semibold">{{ c.horas_extra_aprobadas }} h</td>
+                        <td class="text-center">
+                            {% if c.cerrado %}
+                            <span class="badge bg-soft-success text-success">Cerrado</span>
+                            {% else %}
+                            <span class="badge bg-soft-warning text-warning">Borrador</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-muted fs-13">
+                            No hay datos calculados para {{ mes|stringformat:"02d" }}/{{ anio }}. Haz clic en <strong>Generar Pre-Cálculo</strong>.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

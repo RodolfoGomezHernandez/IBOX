@@ -1276,25 +1276,26 @@ function pintarBarraSeleccion() {
             const primerRut = ruts[0];
             if (btnVer) {
                 btnVer.href = `/dotacion/mantenedor/${encodeURIComponent(primerRut)}/ver/`;
-                btnVer.classList.remove('hidden');
+                btnVer.style.setProperty('display', 'inline-flex', 'important');
             }
             if (btnEditar) {
                 btnEditar.href = `/dotacion/mantenedor/${encodeURIComponent(primerRut)}/editar/`;
-                btnEditar.classList.remove('hidden');
+                btnEditar.style.setProperty('display', 'inline-flex', 'important');
             }
         } else {
-            if (btnVer) btnVer.classList.add('hidden');
-            if (btnEditar) btnEditar.classList.add('hidden');
+            if (btnVer) btnVer.style.setProperty('display', 'none', 'important');
+            if (btnEditar) btnEditar.style.setProperty('display', 'none', 'important');
         }
         if (barra) {
             barra.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
             barra.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+            if (window.feather) feather.replace();
         }
         const btnPdfTexto = document.getElementById('btnFichaPdfTexto');
         if (btnPdfTexto) btnPdfTexto.textContent = total > 1 ? `Fichas PDF (${total})` : 'Ficha PDF';
     } else {
-        if (btnVer) btnVer.classList.add('hidden');
-        if (btnEditar) btnEditar.classList.add('hidden');
+        if (btnVer) btnVer.style.setProperty('display', 'none', 'important');
+        if (btnEditar) btnEditar.style.setProperty('display', 'none', 'important');
         if (barra) {
             barra.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
             barra.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
@@ -2096,100 +2097,96 @@ window.addEventListener('pageshow', (event) => {
 </script>
 
 <!-- Barra Flotante de Selección Masiva (Multiselector) -->
-<div id="barraSeleccionMasiva" class="fixed bottom-6 inset-x-0 mx-auto max-w-4xl z-40 bg-slate-900/95 backdrop-blur text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700/80 flex flex-wrap items-center justify-between gap-3 transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none">
-    <div class="flex items-center gap-3">
-        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-black font-mono shadow-md" id="badgeSeleccionados">0</span>
+<div id="barraSeleccionMasiva" class="fixed bottom-6 left-4 md:left-[116px] right-4 md:right-6 max-w-[1400px] mx-auto z-40 bg-slate-900/95 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700/80 flex flex-wrap items-center justify-between gap-3 transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none">
+    <div class="d-flex align-items-center gap-2.5 flex-shrink-0">
+        <span id="badgeSeleccionados" class="d-inline-flex align-items-center justify-content-center bg-primary text-white fw-bold rounded-2 fs-12 font-monospace shadow-sm" style="width: 30px; height: 30px; min-width: 30px;">0</span>
         <div>
-            <p class="text-xs font-bold text-slate-200"><span id="textoSeleccionados">0 colaboradores seleccionados</span></p>
-            <p class="text-[10px] text-slate-400" id="textoSeleccionFuera">Acciones sobre los registros marcados</p>
+            <div class="fw-bold fs-12 text-white lh-sm"><span id="textoSeleccionados">0 colaboradores seleccionados</span></div>
+            <div class="text-white-50 fs-10 lh-sm" id="textoSeleccionFuera">Acciones sobre los registros marcados</div>
         </div>
+        <button type="button" onclick="abrirModalSeleccion()" class="btn btn-sm btn-light-brand py-1 px-2.5 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1 ms-1" title="Ver lista y pegar RUTs">
+            <i data-feather="check-square" style="width: 12px; height: 12px;"></i> Ver lista
+        </button>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-        <!-- Ver y ajustar la selección (incluye los que no están en la búsqueda actual) -->
-        <button type="button" onclick="abrirModalSeleccion()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white text-[#001E3D] hover:bg-slate-100 font-bold text-xs shadow transition">
-            Ver selección
-        </button>
-        <!-- Ver Ficha (Solo Lectura) -->
-        <a id="btnVerFicha" href="#" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow transition" title="Ver Ficha (Solo lectura)">
-            <i class="fa-solid fa-eye"></i> Ver Ficha
+    <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+        <!-- Ver Ficha (Solo Lectura - 1 seleccionado) -->
+        <a id="btnVerFicha" href="#" style="display: none !important;" class="btn btn-sm btn-light-brand py-1 px-2.5 fs-11 fw-semibold text-nowrap align-items-center gap-1" title="Ver Ficha (Solo lectura)">
+            <i data-feather="eye" style="width: 13px; height: 13px;"></i> Ver Ficha
         </a>
 
-        <!-- Editar Ficha (Individual) -->
+        <!-- Editar Ficha (Individual - 1 seleccionado) -->
         {% if request.user|tiene_permiso:"dotacion.editar" %}
-        <a id="btnEditarFicha" href="#" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow transition">
-            <i class="fa-solid fa-pen"></i> Editar Ficha
+        <a id="btnEditarFicha" href="#" style="display: none !important;" class="btn btn-sm btn-light-brand py-1 px-2.5 fs-11 fw-semibold text-nowrap align-items-center gap-1" title="Editar Ficha">
+            <i data-feather="edit-2" style="width: 13px; height: 13px;"></i> Editar Ficha
         </a>
         {% endif %}
 
-        <!-- Ficha(s) para Contratación en PDF -->
-        <button type="button" id="btnDescargarFichasPdf" onclick="descargarFichaPdfSeleccionados()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow transition" title="Descargar Ficha para Contratación en PDF">
-            <i class="fa-solid fa-file-pdf"></i> <span id="btnFichaPdfTexto">Ficha PDF</span>
-        </button>
-        <!-- Fotos de los seleccionados en ZIP -->
-        <button type="button" id="btnDescargarFotos" onclick="descargarFotosSeleccionados()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0284c7] hover:bg-sky-700 text-white font-bold text-xs shadow transition disabled:opacity-60 disabled:cursor-wait" title="Descargar las fotografías de los seleccionados en un ZIP">
-            <span id="btnDescargarFotosTexto">Descargar fotos</span>
-        </button>
-        <!-- Modificación Masiva / Anexo -->
+        <!-- Grupo Descargas / Documentos -->
+        <div class="btn-group">
+            <button type="button" id="btnDescargarFichasPdf" onclick="descargarFichaPdfSeleccionados()" class="btn btn-sm btn-light-brand py-1 px-2.5 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1" title="Descargar Ficha para Contratación en PDF">
+                <i data-feather="file-text" style="width: 13px; height: 13px;" class="text-danger"></i> <span id="btnFichaPdfTexto">Ficha PDF</span>
+            </button>
+            <button type="button" id="btnDescargarFotos" onclick="descargarFotosSeleccionados()" class="btn btn-sm btn-light-brand py-1 px-2.5 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1 disabled:opacity-60 disabled:cursor-wait" title="Descargar las fotografías de los seleccionados en un ZIP">
+                <i data-feather="camera" style="width: 13px; height: 13px;" class="text-info"></i> <span id="btnDescargarFotosTexto">Fotos ZIP</span>
+            </button>
+        </div>
+
+        <div class="vr bg-secondary opacity-50 d-none d-lg-block my-1" style="width: 1px; height: 22px;"></div>
+
+        <!-- Grupo Operaciones Principales -->
         {% if request.user|tiene_permiso:"dotacion.editar" %}
-        <button type="button" onclick="abrirModalModificacionMasiva()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow transition" title="Modificar faena, turno, cargo, etc. masivamente y generar anexos">
-            <i class="fa-solid fa-arrows-split-up-and-left"></i> Modificación Masiva
+        <button type="button" onclick="abrirModalModificacionMasiva()" class="btn btn-sm btn-primary py-1 px-3 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1" title="Modificar faena, turno, cargo, etc. masivamente y generar anexos">
+            <i data-feather="shuffle" style="width: 13px; height: 13px;"></i> Modificación Masiva
+        </button>
+        <button type="button" onclick="ejecutarAccionMasiva('reactivar')" class="btn btn-sm btn-success py-1 px-2.5 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1" title="Reactivar a vigente">
+            <i data-feather="user-check" style="width: 13px; height: 13px;"></i> Reactivar
         </button>
         {% endif %}
 
-        <!-- Finiquitar -->
+        <div class="vr bg-secondary opacity-50 d-none d-lg-block my-1" style="width: 1px; height: 22px;"></div>
+
+        <!-- Grupo Salidas y Estatus -->
         {% if request.user|tiene_permiso:"dotacion.finiquitar" %}
-        <button type="button" onclick="abrirModalFiniquitoMasivo()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow transition">
-            <i class="fa-solid fa-user-xmark"></i> Finiquitar
+        <button type="button" onclick="abrirModalFiniquitoMasivo()" class="btn btn-sm btn-light-brand py-1 px-2.5 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1 text-warning" title="Registrar finiquito de colaboradores">
+            <i data-feather="user-minus" style="width: 13px; height: 13px;"></i> Finiquitar
+        </button>
+        <button type="button" onclick="abrirModalAnulacionMasiva()" class="btn btn-sm btn-light-brand py-1 px-2 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1 text-muted" title="Para personas que nunca se presentaron: elimina la ficha y las devuelve a postulantes">
+            <i data-feather="user-x" style="width: 13px; height: 13px;"></i> Anular
         </button>
         {% endif %}
 
-        <!-- Anular contratacion -->
-        {% if request.user|tiene_permiso:"dotacion.finiquitar" %}
-        <button type="button" onclick="abrirModalAnulacionMasiva()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs shadow transition" title="Para personas que nunca se presentaron: elimina la ficha y las devuelve a postulantes, sin registrar finiquito">
-            Anular contratación
+        {% if request.user|tiene_permiso:"dotacion.bloquear" %}
+        <button type="button" onclick="abrirModalBloqueoMasivo()" class="btn btn-sm btn-light-brand py-1 px-2.5 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1 text-danger" title="Bloquear postulantes o colaboradores">
+            <i data-feather="slash" style="width: 13px; height: 13px;"></i> Bloquear
         </button>
         {% endif %}
 
-        <!-- Reactivar Masivo -->
-        {% if request.user|tiene_permiso:"dotacion.editar" %}
-        <button type="button" onclick="ejecutarAccionMasiva('reactivar')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition">
-            <i class="fa-solid fa-user-check"></i> Reactivar a Vigente
-        </button>
-        {% endif %}
+        <div class="vr bg-secondary opacity-50 d-none d-lg-block my-1" style="width: 1px; height: 22px;"></div>
 
-        <!-- Intranet Masivo -->
+        <!-- Grupo Intranet & Destructivo -->
         {% if request.user|tiene_permiso:"dotacion.configurar" %}
         <div class="relative" id="dropdownIntranetMasivo">
-            <button type="button" onclick="document.getElementById('panelIntranetMasivo').classList.toggle('hidden')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition">
-                <i class="fa-solid fa-shield"></i> Intranet <i class="fa-solid fa-chevron-down text-[10px] opacity-70"></i>
+            <button type="button" onclick="document.getElementById('panelIntranetMasivo').classList.toggle('hidden')" class="btn btn-sm btn-light-brand py-1 px-2.5 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1" title="Acceso a Intranet">
+                <i data-feather="shield" style="width: 13px; height: 13px;"></i> Intranet <i data-feather="chevron-up" style="width: 11px; height: 11px;"></i>
             </button>
-            <div id="panelIntranetMasivo" class="hidden absolute bottom-full mb-2 right-0 w-44 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
-                <button type="button" onclick="ejecutarAccionMasiva('intranet_activar'); document.getElementById('panelIntranetMasivo').classList.add('hidden');" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 font-semibold text-blue-700 flex items-center gap-2">
-                    <i class="fa-solid fa-user-check text-blue-500"></i> Habilitar acceso
+            <div id="panelIntranetMasivo" class="hidden absolute bottom-full mb-2 right-0 w-48 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
+                <button type="button" onclick="ejecutarAccionMasiva('intranet_activar'); document.getElementById('panelIntranetMasivo').classList.add('hidden');" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 font-semibold text-primary d-flex align-items-center gap-2">
+                    <i data-feather="user-check" style="width: 13px; height: 13px;"></i> Habilitar acceso
                 </button>
-                <button type="button" onclick="ejecutarAccionMasiva('intranet_desactivar'); document.getElementById('panelIntranetMasivo').classList.add('hidden');" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 font-semibold text-slate-600 flex items-center gap-2">
-                    <i class="fa-solid fa-user-slash text-slate-400"></i> Deshabilitar acceso
+                <button type="button" onclick="ejecutarAccionMasiva('intranet_desactivar'); document.getElementById('panelIntranetMasivo').classList.add('hidden');" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 font-semibold text-muted d-flex align-items-center gap-2">
+                    <i data-feather="user-x" style="width: 13px; height: 13px;"></i> Deshabilitar acceso
                 </button>
             </div>
         </div>
         {% endif %}
 
-        <!-- Bloquear Masivo -->
-        {% if request.user|tiene_permiso:"dotacion.bloquear" %}
-        <button type="button" onclick="abrirModalBloqueoMasivo()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow transition">
-            <i class="fa-solid fa-ban"></i> Bloquear
-        </button>
-        {% endif %}
-
-        <!-- Eliminar Masivo -->
-        <button type="button" onclick="confirmarEliminarMasivo()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-xs shadow transition">
-            <i class="fa-solid fa-trash"></i> Eliminar
+        <button type="button" onclick="confirmarEliminarMasivo()" class="btn btn-sm btn-danger py-1 px-2.5 fs-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1" title="Eliminar registros seleccionados">
+            <i data-feather="trash-2" style="width: 13px; height: 13px;"></i> Eliminar
         </button>
 
-        <!-- Limpiar -->
-        <button type="button" onclick="limpiarSeleccion()" class="ml-1 text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition" title="Limpiar selección">
-            <i class="fa-solid fa-xmark"></i>
+        <button type="button" onclick="limpiarSeleccion()" class="btn btn-sm btn-icon btn-light-brand ms-1 text-slate-400 hover-text-white" title="Limpiar selección">
+            <i data-feather="x" style="width: 14px; height: 14px;"></i>
         </button>
     </div>
 </div>
