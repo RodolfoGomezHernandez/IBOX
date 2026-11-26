@@ -891,18 +891,10 @@
                         </a>
                         <ul class="nxl-submenu">
                             {% if request.user|tiene_permiso:"dotacion.ver" or request.user.is_superuser %}
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'dotacion_index' or request.resolver_match.url_name == 'dotacion_mantenedor' %}active{% endif %}">
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'dotacion_index' or request.resolver_match.url_name == 'dotacion_mantenedor' or request.resolver_match.url_name == 'dotacion_bloqueados' %}active{% endif %}">
                                 <a href="{% url 'dotacion_index' %}" class="nxl-link d-flex align-items-center gap-2">
                                     <i data-feather="user-check" style="width: 14px; height: 14px;"></i>
                                     <span>Directorio Colaboradores</span>
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'dotacion_bloqueados' %}active{% endif %}">
-                                <a href="{% url 'dotacion_bloqueados' %}" class="nxl-link d-flex align-items-center gap-2">
-                                    <i data-feather="slash" style="width: 14px; height: 14px;"></i>
-                                    <span>Lista Bloqueados</span>
                                 </a>
                             </li>
                             {% endif %}

@@ -31,8 +31,8 @@ CATALOGO_PERMISOS = [
         'icono_modulo': 'fa-solid fa-users',
         'categoria': 'VER',
         'codename': 'dotacion.ver_bloqueados',
-        'nombre': 'Ver Lista de Bloqueados',
-        'descripcion': 'Permite consultar el registro confidencial de colaboradores bloqueados (no recontratables).',
+        'nombre': 'Ver Lista de Prescindibles',
+        'descripcion': 'Permite consultar el registro confidencial de personas prescindibles (no recontratables).',
         'grupos_default': ['RRHH_Dotacion', 'Ver_Lista_Bloqueados', 'Administrador', 'GDO'],
     },
     {

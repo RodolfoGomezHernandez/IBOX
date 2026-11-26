@@ -14,6 +14,7 @@ from django.db.models import Case, Count, IntegerField, Max, Min, Q, When
 from django.db.models.functions import TruncWeek
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
@@ -100,6 +101,9 @@ from .bloqueados_views import (
     _activar_persona_bloqueada,
     _desactivar_persona_bloqueada,
     _sincronizar_colaborador_con_lista_bloqueados,
+    usuario_puede_ver_prescindibles,
+    procesar_alta_prescindible,
+    obtener_contexto_prescindibles,
 )
 
 @login_required
@@ -111,6 +115,13 @@ def index(request):
 
     if request.method == 'POST':
         accion = request.POST.get('accion', 'fichas')
+
+        if accion == 'prescindible':
+            if not usuario_puede_ver_prescindibles(request.user):
+                messages.error(request, 'No tienes permisos para registrar prescindibles.')
+                return redirect('dotacion_index')
+            procesar_alta_prescindible(request)
+            return redirect(f"{reverse('dotacion_index')}?vista=prescindibles")
 
         if accion == 'rotacion':
             rotacion_form = CargaRotacionForm(request.POST)
@@ -390,41 +401,57 @@ def index(request):
     )
     secciones_filtro_opciones = sorted(list(set([s.strip() for s in (secciones_cat + secciones_colab) if s and s.strip()])))
 
-    return render(
-        request,
-        'dotacion/index.html',
-        {
-            'fichas_form': fichas_form,
-            'rotacion_form': rotacion_form,
-            'fecha_inicio_default': fecha_inicio_default,
-            'fecha_fin_default': fecha_fin_default,
-            'anio_actual': hoy.year,
-            'fecha_hoy_texto': fecha_hoy_texto,
-            'periodo_texto': periodo_texto,
-            'colaboradores': page_obj,
-            'rut_query': rut_query,
-            'q': query,
-            'estado': estado,
-            'tipo_contrato_filtro': tipo_contrato_filtro,
-            'tipos_contrato': tipos_contrato,
-            'faena_filtro': faena_filtro,
-            'area_filtro': area_filtro,
-            'cargo_filtro': cargo_filtro,
-            'seccion_filtro': seccion_filtro,
-            'areas_filtro_opciones': areas_filtro_opciones,
-            'cargos_filtro_opciones': cargos_filtro_opciones,
-            'secciones_filtro_opciones': secciones_filtro_opciones,
-            'faenas_disponibles': list(Faena.objects.filter(activo=True).order_by('orden', 'nombre')),
-            'turnos_disponibles': list(Turno.objects.filter(activo=True).order_by('nombre_turno')),
-            'areas_disponibles': list(GerenciaArea.objects.filter(activo=True).order_by('orden', 'nombre')),
-            'secciones_disponibles': list(Seccion.objects.filter(activo=True).order_by('nombre')),
-            'centros_costo_disponibles': list(CentroCosto.objects.filter(activo=True).order_by('codigo', 'nombre')),
-            'cargos_disponibles': list(CargoEstandar.objects.filter(activo=True).order_by('nombre')),
-            'faltantes': faltantes,
-            'estado_choices': Colaborador.ESTADO_CHOICES_FILTRO,
-            'kpis': kpis,
-        },
+    puede_ver_prescindibles = usuario_puede_ver_prescindibles(request.user)
+    vista_activa = request.GET.get('vista', '').strip()
+    if vista_activa == 'prescindibles' and not puede_ver_prescindibles:
+        vista_activa = ''
+
+    filtros_avanzados_activos = sum(
+        1
+        for valor in (area_filtro, seccion_filtro, cargo_filtro, tipo_contrato_filtro, faltantes)
+        if valor
     )
+
+    contexto = {
+        'fichas_form': fichas_form,
+        'rotacion_form': rotacion_form,
+        'fecha_inicio_default': fecha_inicio_default,
+        'fecha_fin_default': fecha_fin_default,
+        'anio_actual': hoy.year,
+        'fecha_hoy_texto': fecha_hoy_texto,
+        'periodo_texto': periodo_texto,
+        'colaboradores': page_obj,
+        'rut_query': rut_query,
+        'q': query,
+        'estado': estado,
+        'tipo_contrato_filtro': tipo_contrato_filtro,
+        'tipos_contrato': tipos_contrato,
+        'faena_filtro': faena_filtro,
+        'area_filtro': area_filtro,
+        'cargo_filtro': cargo_filtro,
+        'seccion_filtro': seccion_filtro,
+        'areas_filtro_opciones': areas_filtro_opciones,
+        'cargos_filtro_opciones': cargos_filtro_opciones,
+        'secciones_filtro_opciones': secciones_filtro_opciones,
+        'faenas_disponibles': list(Faena.objects.filter(activo=True).order_by('orden', 'nombre')),
+        'turnos_disponibles': list(Turno.objects.filter(activo=True).order_by('nombre_turno')),
+        'areas_disponibles': list(GerenciaArea.objects.filter(activo=True).order_by('orden', 'nombre')),
+        'secciones_disponibles': list(Seccion.objects.filter(activo=True).order_by('nombre')),
+        'centros_costo_disponibles': list(CentroCosto.objects.filter(activo=True).order_by('codigo', 'nombre')),
+        'cargos_disponibles': list(CargoEstandar.objects.filter(activo=True).order_by('nombre')),
+        'faltantes': faltantes,
+        'filtros_avanzados_activos': filtros_avanzados_activos,
+        'estado_choices': Colaborador.ESTADO_CHOICES_FILTRO,
+        'kpis': kpis,
+        'puede_ver_prescindibles': puede_ver_prescindibles,
+        'vista_activa': vista_activa,
+        'prescindibles_standalone': False,
+    }
+
+    if puede_ver_prescindibles:
+        contexto.update(obtener_contexto_prescindibles(request, use_prefixed=True))
+
+    return render(request, 'dotacion/index.html', contexto)
 
 
 @login_required

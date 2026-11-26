@@ -181,7 +181,7 @@
                         </div>
                         <h3 class="text-lg font-bold text-[#283c50]">Gestión de Dotación</h3>
                         <p class="text-xs text-[#64748b] mt-1.5 leading-relaxed">
-                            Maestro central de colaboradores, contratos, cargos, historial de bloqueados y control operacional.
+                            Maestro central de colaboradores, contratos, cargos, prescindibles y control operacional.
                         </p>
                     </div>
                     <div class="mt-4 pt-3 border-top border-gray-200 d-flex align-items-center gap-2">
@@ -189,12 +189,6 @@
                             <i data-feather="book-open" style="width: 14px; height: 14px;"></i>
                             <span>Abrir Mantenedor</span>
                         </a>
-                        {% if request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
-                        <a href="{% url 'dotacion_bloqueados' %}" class="btn btn-light-brand btn-sm d-inline-flex align-items-center gap-2">
-                            <i data-feather="user-x" style="width: 14px; height: 14px;" class="text-danger"></i>
-                            <span>Bloqueados</span>
-                        </a>
-                        {% endif %}
                     </div>
                 </div>
                 {% endif %}

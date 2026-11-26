@@ -240,11 +240,11 @@ class AuditPageNavigationMiddleware:
 
         PAGE_NAME_MAP = {
             'dotacion_index': 'Mantenedor Principal de Dotación',
-            'dotacion_bloqueados': 'Lista de Personas Bloqueadas',
-            'dotacion_exportar_bloqueados': 'Exportación XLSX Lista Bloqueados',
-            'dotacion_plantilla_bloqueados': 'Descarga Plantilla Bloqueados',
-            'dotacion_carga_masiva_bloqueados': 'Carga Masiva Bloqueados',
-            'dotacion_desbloquear': 'Desbloqueo de Persona',
+            'dotacion_bloqueados': 'Registro de Prescindibles',
+            'dotacion_exportar_bloqueados': 'Exportación XLSX Prescindibles',
+            'dotacion_plantilla_bloqueados': 'Descarga Plantilla Prescindibles',
+            'dotacion_carga_masiva_bloqueados': 'Carga Masiva Prescindibles',
+            'dotacion_desbloquear': 'Habilitación de Prescindible',
             'dotacion_exportar': 'Exportación XLSX Dotación',
             'dotacion_plantilla': 'Descarga Plantilla Dotación',
             'dotacion_colaborador_crear': 'Creación de Colaborador',
