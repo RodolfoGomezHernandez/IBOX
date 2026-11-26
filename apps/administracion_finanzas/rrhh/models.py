@@ -317,57 +317,6 @@ class TipoContrato(models.Model):
         verbose_name_plural = 'Tipos de Contrato'
 
 
-class Faena(models.Model):
-    temporada = models.ForeignKey(
-        'reclutamiento.Temporada',
-        on_delete=models.CASCADE,
-        related_name='faenas',
-        verbose_name='Temporada / Campaña'
-    )
-    nombre = models.CharField(max_length=150)
-    nombre_normalizado = models.CharField(max_length=150, db_index=True)
-    codigo = models.CharField(max_length=30, blank=True, null=True)
-    descripcion = models.CharField(max_length=255, blank=True, null=True)
-    activo = models.BooleanField(default=True, db_index=True)
-    orden = models.PositiveIntegerField(default=0)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def save(self, *args, **kwargs):
-        if not self.temporada_id:
-            from apps.administracion_finanzas.personas.models import Temporada
-            temp_def = Temporada.objects.filter(es_vigente_defecto=True).first() or Temporada.objects.first()
-            if not temp_def:
-                from datetime import date
-                temp_def = Temporada.objects.create(
-                    nombre='TEMPORADA BASE',
-                    fecha_inicio=date.today(),
-                    estado='EN_CURSO',
-                    es_vigente_defecto=True
-                )
-            self.temporada = temp_def
-        self.nombre = (self.nombre or '').strip().upper()
-        self.nombre_normalizado = normalizar_texto_match(self.nombre)
-        super().save(*args, **kwargs)
-        resolver_faena_estandar.cache_clear()
-
-    def delete(self, *args, **kwargs):
-        super().delete(*args, **kwargs)
-        resolver_faena_estandar.cache_clear()
-
-    def __str__(self):
-        return f'{self.codigo} - {self.nombre}' if self.codigo else self.nombre
-
-    class Meta:
-        ordering = ['orden', 'nombre']
-        verbose_name = 'Faena'
-        verbose_name_plural = 'Faenas'
-        constraints = [
-            models.UniqueConstraint(fields=['temporada', 'nombre'], name='faena_unica_por_temporada'),
-            models.UniqueConstraint(fields=['temporada', 'nombre_normalizado'], name='faena_normalizada_unica_por_temporada'),
-        ]
-
-
 class Region(models.Model):
     nombre = models.CharField(max_length=150, unique=True)
     nombre_normalizado = models.CharField(max_length=150, unique=True, db_index=True)
@@ -858,17 +807,6 @@ def resolver_talla_ropa_estandar(nombre):
     return TallaRopa.objects.filter(nombre_normalizado=norm, activo=True).first()
 
 
-@lru_cache(maxsize=1024)
-def resolver_faena_estandar(nombre, temporada_id=None):
-    norm = normalizar_texto_match(nombre)
-    if not norm:
-        return None
-    qs = Faena.objects.filter(models.Q(nombre_normalizado=norm) | models.Q(codigo__iexact=norm), activo=True)
-    if temporada_id:
-        qs = qs.filter(temporada_id=temporada_id)
-    return qs.first()
-
-
 def asegurar_configuraciones_base():
     """
     Siembra las configuraciones organizacionales base la primera vez que se ejecuta.
@@ -1209,7 +1147,8 @@ def asegurar_configuraciones_base():
                 defaults={'nombre': nombre_t, 'orden': ord_t, 'activo': True}
             )
 
-    # 8. Faenas estándar
+    # 8. Faenas estándar (propiedad exclusiva de Gerencia de Operaciones)
+    from apps.operaciones.faenas.models import Faena
     if _debe_sembrar('faenas', Faena, pendientes):
         from apps.administracion_finanzas.personas.models import Temporada
         from datetime import date
@@ -1759,7 +1698,7 @@ class Colaborador(models.Model):
         help_text='Temporada o campaña estacional en que fue contratado.',
     )
     faena = models.ForeignKey(
-        'dotacion.Faena',
+        'faenas.Faena',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,

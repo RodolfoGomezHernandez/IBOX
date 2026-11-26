@@ -1,0 +1,106 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}{{ faena.nombre }} | Operaciones Nimbus ERP{% endblock %}
+{% block header_title %}Faena · {{ faena.nombre }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">{{ faena.codigo|default:"-" }} · {{ faena.nombre }}</h4>
+        <p class="text-muted fs-13 mb-0">{{ faena.get_tipo_display }} · Temporada {{ faena.temporada.nombre }} · C. Costo: {{ faena.centro_costo|default:"Sin asignar" }}</p>
+    </div>
+    <a href="{% url 'operaciones:operaciones_faenas:index' %}" class="btn btn-light-brand">
+        <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+        <span>Volver a Faenas</span>
+    </a>
+</div>
+
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"faenas.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Configuración de Faena</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_faenas:editar_faena' faena.pk %}">
+                    {% csrf_token %}
+                    {% for field in form_faena %}
+                    <div class="mb-2 {% if field.name == 'activo' %}form-check mt-2{% endif %}">
+                        {% if field.name == 'activo' %}
+                            {{ field }} <label class="form-check-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {% else %}
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="save" style="width: 14px; height: 14px;"></i>
+                        <span>Guardar Cambios</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'faenas.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted fs-12">Cuadrillas</div><h5 class="fw-bold mb-0">{{ cuadrillas.count }}</h5></div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted fs-12">Dotación en Cuadrilla</div><h5 class="fw-bold mb-0">{{ asignaciones.count }}</h5></div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted fs-12">Marcajes Asistencia Hoy</div><h5 class="fw-bold mb-0">{{ marcajes_hoy|length }}</h5></div></div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Dotación Asignada a Cuadrillas</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Colaborador</th><th>Cuadrilla</th><th>Rol Packing</th><th>Desde</th></tr></thead>
+                    <tbody>
+                        {% for a in asignaciones %}
+                        <tr>
+                            <td>{{ a.colaborador.nombre_completo }} <small class="text-muted">({{ a.colaborador.rut }})</small></td>
+                            <td>{{ a.cuadrilla.nombre }}</td>
+                            <td><span class="badge bg-soft-primary text-primary">{{ a.get_rol_en_cuadrilla_display }}</span></td>
+                            <td>{{ a.fecha_inicio|date:"d/m/Y" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">Sin colaboradores asignados en cuadrillas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">Últimas OTs de Packing en esta Faena</h6>
+                <a href="{% url 'operaciones:operaciones_produccion:index' %}?faena={{ faena.pk }}" class="btn btn-sm btn-light-brand">Ir a Producción</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>OT</th><th>Especie / Formato</th><th>Avance</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        {% for ot in ots %}
+                        <tr>
+                            <td><a href="{% url 'operaciones:operaciones_produccion:detalle_ot' ot.pk %}" class="fw-bold text-primary">{{ ot.numero }}</a></td>
+                            <td>{{ ot.especie }} · {{ ot.formato_caja }}</td>
+                            <td>{{ ot.total_cajas_producidas }} / {{ ot.meta_cajas }}</td>
+                            <td><span class="badge bg-soft-info text-info">{{ ot.get_estado_display }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">Sin órdenes de packing para esta faena.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

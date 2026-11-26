@@ -1,0 +1,116 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}{{ req.codigo }} | Compras Nimbus ERP{% endblock %}
+{% block header_title %}Requisición · {{ req.codigo }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">{{ req.codigo }} · <span class="badge bg-soft-warning text-warning">{{ req.get_estado_display }}</span></h4>
+        <p class="text-muted fs-13 mb-0">
+            Faena: {{ req.faena.nombre|default:"-" }} · C. Costo: {{ req.centro_costo|default:"-" }} · Requerida: {{ req.fecha_requerida|date:"d/m/Y" }}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if req.estado == 'PENDIENTE_APROBACION' %}
+            {% if request.user.is_superuser or request.user|tiene_permiso:"compras.aprobar" %}
+            <form method="post" action="{% url 'operaciones:operaciones_compras:resolver_requisicion' req.pk %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="desde_detalle" value="1">
+                <button type="submit" name="accion" value="aprobar" class="btn btn-success">Aprobar Requisición</button>
+                <button type="submit" name="accion" value="rechazar" class="btn btn-danger">Rechazar</button>
+            </form>
+            {% endif %}
+        {% endif %}
+        <a href="{% url 'operaciones:operaciones_compras:index' %}?tab=requisiciones" class="btn btn-light-brand">
+            <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+            <span>Volver a Compras</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Ítems Solicitados</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>SKU</th><th>Producto</th><th>Unidad</th><th>Cantidad</th><th>Especificación</th></tr></thead>
+                    <tbody>
+                        {% for it in items %}
+                        <tr>
+                            <td><strong>{{ it.producto.sku }}</strong></td>
+                            <td>{{ it.producto.nombre }}</td>
+                            <td>{{ it.producto.unidad_medida }}</td>
+                            <td>{{ it.cantidad_solicitada }}</td>
+                            <td>{{ it.especificacion|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">Sin ítems en esta requisición.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if req.justificacion %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted fs-12 mb-1">Justificación</div>
+                <p class="mb-0">{{ req.justificacion }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        {% if req.estado == 'BORRADOR' or req.estado == 'PENDIENTE_APROBACION' %}
+            {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Agregar Ítem a Requisición</h6></div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'operaciones:operaciones_compras:agregar_item_requisicion' req.pk %}">
+                        {% csrf_token %}
+                        {% for field in form_item %}
+                        <div class="mb-2">
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Agregar Ítem</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        {% endif %}
+
+        {% if req.estado == 'APROBADA' %}
+            {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Convertir a Orden de Compra</h6></div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'operaciones:operaciones_compras:convertir_requisicion_oc' req.pk %}">
+                        {% csrf_token %}
+                        {% for field in form_convertir %}
+                        <div class="mb-2">
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        </div>
+                        {% endfor %}
+                        <hr>
+                        <div class="fs-12 fw-semibold mb-2">Precio Unitario Neto por Ítem:</div>
+                        {% for it in items %}
+                        <div class="mb-2">
+                            <label class="form-label fs-11 text-muted">{{ it.producto.sku }} (x {{ it.cantidad_solicitada }})</label>
+                            <input type="number" step="0.01" min="0" name="precio_{{ it.pk }}" value="{{ it.producto.costo_promedio }}" class="form-control form-control-sm">
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Generar Orden de Compra</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

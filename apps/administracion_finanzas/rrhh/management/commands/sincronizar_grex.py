@@ -25,11 +25,11 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.operaciones.faenas.services.faenas_service import resolver_faena_estandar
 from apps.administracion_finanzas.rrhh.models import (
     Colaborador,
     normalizar_texto_match,
     resolver_cargo_estandar,
-    resolver_faena_estandar,
     resolver_seccion_estandar,
     resolver_turno_estandar,
 )

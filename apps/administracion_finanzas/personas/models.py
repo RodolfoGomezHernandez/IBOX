@@ -120,7 +120,7 @@ class SolicitudSeccion(models.Model):
         related_name='solicitudes_seccion', verbose_name='Temporada / Campaña',
     )
     faena = models.ForeignKey(
-        'dotacion.Faena', on_delete=models.SET_NULL, null=True, blank=True,
+        'faenas.Faena', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='solicitudes_seccion', verbose_name='Faena / Planta',
     )
     area = models.CharField(max_length=100)
@@ -272,7 +272,7 @@ class SolicitudDotacion(models.Model):
         help_text='Temporada o campaña de fruta a la que pertenece esta solicitud',
     )
     faena = models.ForeignKey(
-        'dotacion.Faena',
+        'faenas.Faena',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,

@@ -1,7 +1,6 @@
 from django.contrib import admin
 
 from .models import (
-    Faena,
     ModificacionLaboral,
     CargoEstandar,
     CargoPendienteHomologacion,
@@ -162,13 +161,6 @@ class SectorAdmin(admin.ModelAdmin):
     list_filter = ('activo', 'comuna')
 
 
-
-
-@admin.register(Faena)
-class FaenaAdmin(admin.ModelAdmin):
-    list_display = ('nombre', 'codigo', 'temporada', 'activo', 'orden')
-    list_filter = ('activo', 'temporada')
-    search_fields = ('nombre', 'codigo')
 
 
 @admin.register(ModificacionLaboral)

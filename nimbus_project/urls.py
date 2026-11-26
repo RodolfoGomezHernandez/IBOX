@@ -64,6 +64,9 @@ urlpatterns = [
     # Aplicación Principal: Administración y Finanzas
     path('administracion-finanzas/', include('apps.administracion_finanzas.urls')),
 
+    # Gerencia de Operaciones y Cadena de Suministro
+    path('operaciones/', include('apps.operaciones.urls')),
+
     # Sub-aplicaciones Canónicas y Alias Retrocompatibles
     path('personas/', include('apps.administracion_finanzas.personas.urls')),
     path('reclutamiento/', include('apps.administracion_finanzas.personas.urls')),

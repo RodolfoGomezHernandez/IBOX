@@ -218,7 +218,7 @@ def configuracion_temporadas_view(request):
                 messages.error(request, "El nombre de la faena es obligatorio.")
                 return redirect(f"{request.path}?tab={tab_origen}&temporada_faena={temp_obj.id}")
 
-            from apps.administracion_finanzas.rrhh.models import Faena
+            from apps.operaciones.faenas.models import Faena
             # Validar unicidad dentro de esta temporada
             qs_dup = Faena.objects.filter(temporada=temp_obj, nombre=nombre)
             if faena_id:
@@ -251,7 +251,7 @@ def configuracion_temporadas_view(request):
         elif action == 'toggle_faena':
             faena_id = request.POST.get('faena_id')
             tab_origen = request.POST.get('tab_origen', 'faenas')
-            from apps.administracion_finanzas.rrhh.models import Faena
+            from apps.operaciones.faenas.models import Faena
             faena = get_object_or_404(Faena, id=faena_id)
             faena.activo = not faena.activo
             faena.save()
@@ -262,7 +262,7 @@ def configuracion_temporadas_view(request):
         elif action == 'eliminar_faena':
             faena_id = request.POST.get('faena_id')
             tab_origen = request.POST.get('tab_origen', 'faenas')
-            from apps.administracion_finanzas.rrhh.models import Faena
+            from apps.operaciones.faenas.models import Faena
             faena = get_object_or_404(Faena, id=faena_id)
             temp_id = faena.temporada_id
             solicitudes_count = faena.solicitudes.count()
@@ -283,7 +283,7 @@ def configuracion_temporadas_view(request):
             tab_origen = request.POST.get('tab_origen', 'faenas')
             temp_origen = get_object_or_404(Temporada, id=origen_id)
             temp_destino = get_object_or_404(Temporada, id=destino_id)
-            from apps.administracion_finanzas.rrhh.models import Faena
+            from apps.operaciones.faenas.models import Faena
             faenas_origen = temp_origen.faenas.filter(activo=True)
             copiadas = 0
             for fo in faenas_origen:
@@ -322,7 +322,7 @@ def configuracion_temporadas_view(request):
             datos_comparativa = obtener_kpis_temporada(int(comparar_id))
 
     # Faenas para la pestaña dedicada de Faenas Operativas
-    from apps.administracion_finanzas.rrhh.models import Faena
+    from apps.operaciones.faenas.models import Faena
     from django.db.models import Count
     temp_faena_id = request.GET.get('temporada_faena', '').strip()
     temporada_faena_seleccionada = None

@@ -145,6 +145,10 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
    - `forms/`: Formularios Django y validaciones de entrada.
    - `templates/<modulo>/`: Plantillas Duralux / Bootstrap 5.3 + Feather Icons.
    - `tests/`: Pruebas unitarias y de integración.
+4. **Propiedad Exclusiva de Dominio y Comunicación Intermodular (ERP Integral)**:
+   - **Desacoplamiento y Propiedad Exclusiva**: Cada entidad de negocio pertenece exclusivamente a su gerencia propietaria (ej. `Faena`, `Bodega`, `Producto`, `OrdenCompra`, `Produccion` pertenecen a `apps/operaciones/`; nunca deben residir ni acoplarse como propiedad de `rrhh`).
+   - **Comunicación Intermodular Obligatoria**: Desacoplar la propiedad no significa aislar los módulos. Todas las apps y sub-apps del ERP deben comunicarse de forma limpia y trazable mediante relaciones explícitas (`'app_label.Modelo'`), capa de servicios intermodulares (`services/`), `apps.get_model()` o señales de dominio (ej. `Operaciones` consume dotación/tallas de `RRHH` y campañas `Temporada`, mientras `RRHH` y `Asistencia` referencian las faenas propiedad de `Operaciones`).
+   - **Extracción Ordenada de Legados**: Si un modelo operativo reside históricamente en otra gerencia, debe desacoplarse hacia su gerencia dueña migrando datos e integridad referencial sin romper la comunicación con los módulos consumidores.
 
 ---
 

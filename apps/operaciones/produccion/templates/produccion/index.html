@@ -1,0 +1,384 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}Producción Packing | Nimbus ERP{% endblock %}
+{% block header_title %}Operaciones · Producción Packing{% endblock %}
+
+{% block content %}
+<div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white overflow-hidden">
+    <div class="card-header p-0 bg-white border-bottom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between px-3">
+        <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0" role="tablist">
+            <li class="nav-item">
+                <a href="?tab=ots" class="nav-link {% if tab_activo == 'ots' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="clipboard" style="width: 15px; height: 15px;"></i>
+                    <span>Órdenes de Trabajo Packing</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=partes" class="nav-link {% if tab_activo == 'partes' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="activity" style="width: 15px; height: 15px;"></i>
+                    <span>Partes Diarios y Consumos</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=pallets" class="nav-link {% if tab_activo == 'pallets' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="package" style="width: 15px; height: 15px;"></i>
+                    <span>Pallets & Frío</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=lineas" class="nav-link {% if tab_activo == 'lineas' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="sliders" style="width: 15px; height: 15px;"></i>
+                    <span>Líneas Packing</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=mantenimiento" class="nav-link {% if tab_activo == 'mantenimiento' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="tool" style="width: 15px; height: 15px;"></i>
+                    <span>Mantenimiento Talleres</span>
+                </a>
+            </li>
+        </ul>
+        <div class="py-2 d-flex flex-wrap align-items-center gap-2">
+            <span class="badge bg-soft-success text-success">{{ total_cajas }} Cajas | {{ total_pallets }} Pallets</span>
+            <a href="{% url 'operaciones:operaciones_produccion:exportar_partes' %}" class="btn btn-sm btn-light-brand">
+                <i data-feather="download" style="width: 14px; height: 14px;"></i>
+                <span>Excel Packing</span>
+            </a>
+            <a href="{% url 'operaciones:hub' %}" class="btn btn-sm btn-light-brand">
+                <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+                <span>Hub</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if tab_activo == 'ots' %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="tab" value="ots">
+            <div class="col-md-4">
+                <label class="form-label fs-12 fw-semibold">Buscar OT, Especie, Variedad o Lote</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Ej: OT-2026, CEREZA, SANTINA">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fs-12 fw-semibold">Faena / Planta</label>
+                <select name="faena" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    {% for f in faenas_disponibles %}
+                    <option value="{{ f.pk }}" {% if faena_id == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fs-12 fw-semibold">Estado OT</label>
+                <select name="estado_ot" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    {% for val, lbl in estados_ot %}
+                    <option value="{{ val }}" {% if estado_ot == val %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Programar OT de Packing</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_produccion:crear_ot' %}">
+                    {% csrf_token %}
+                    {% for field in form_ot %}
+                    <div class="mb-2">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                        <span>Crear OT Packing</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'produccion.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Órdenes de Trabajo de Packing</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>OT / Fecha</th><th>Faena / Línea</th><th>Especie / Formato</th><th>Avance Cajas</th><th>Estado</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for ot in ots %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'operaciones:operaciones_produccion:detalle_ot' ot.pk %}" class="fw-bold text-primary">{{ ot.numero }}</a>
+                                <br><small class="text-muted">{{ ot.fecha_programada|date:"d/m/Y" }}</small>
+                            </td>
+                            <td>{{ ot.faena.nombre }}<br><small class="text-muted">{{ ot.linea.nombre|default:"Sin línea" }}</small></td>
+                            <td>{{ ot.especie }} {{ ot.variedad }}<br><small class="text-muted">{{ ot.formato_caja }} {% if ot.calibre_objetivo %}· Cal. {{ ot.calibre_objetivo }}{% endif %}</small></td>
+                            <td><strong>{{ ot.total_cajas_producidas }}</strong> / {{ ot.meta_cajas }} <small class="text-muted">({{ ot.porcentaje_avance }}%)</small></td>
+                            <td><span class="badge bg-soft-primary text-primary">{{ ot.get_estado_display }}</span></td>
+                            <td class="d-flex gap-1">
+                                <a href="{% url 'operaciones:operaciones_produccion:detalle_ot' ot.pk %}" class="btn btn-sm btn-light-brand">Gestionar</a>
+                                {% if ot.estado != 'CERRADA' and ot.estado != 'ANULADA' %}
+                                    {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+                                    <form method="post" action="{% url 'operaciones:operaciones_produccion:cerrar_ot' ot.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-light-brand">Cerrar</button>
+                                    </form>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin órdenes de trabajo registradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif tab_activo == 'partes' %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Registrar Parte Diario Packing</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_produccion:registrar_parte' %}">
+                    {% csrf_token %}
+                    {% for field in form_parte %}
+                    <div class="mb-2">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="check" style="width: 14px; height: 14px;"></i>
+                        <span>Guardar Parte Diario</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'produccion.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Partes Diarios de Embalaje y Rendimiento</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Fecha / OT</th><th>Cuadrilla / HH</th><th>Kilos Ing. / Emb.</th><th>Cajas / Pallets</th><th>Rend. / Cajas x HH</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for p in partes %}
+                        <tr>
+                            <td><strong>{{ p.fecha|date:"d/m/Y" }}</strong><br><a href="{% url 'operaciones:operaciones_produccion:detalle_ot' p.orden_trabajo_id %}" class="text-primary fs-12">{{ p.orden_trabajo.numero }}</a></td>
+                            <td>{{ p.cuadrilla.nombre|default:"-" }}<br><small class="text-muted">{{ p.dotacion_presente }} pers. · {{ p.horas_trabajadas }}h</small></td>
+                            <td>{{ p.kilos_ingresados }} kg / <strong>{{ p.kilos_embalados }} kg</strong></td>
+                            <td><strong>{{ p.cajas_producidas }}</strong> cajas · {{ p.pallets_armados }} pallets</td>
+                            <td><span class="badge bg-soft-success text-success">{{ p.rendimiento_porcentaje }}%</span> <small class="text-muted">{{ p.cajas_por_hh }} c/HH</small></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">Sin partes diarios registrados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif tab_activo == 'pallets' %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Registrar Pallet de Packing</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_produccion:crear_pallet' %}">
+                    {% csrf_token %}
+                    {% for field in form_pallet %}
+                    <div class="mb-2">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="package" style="width: 14px; height: 14px;"></i>
+                        <span>Registrar Pallet</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'produccion.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Trazabilidad de Pallets y Cámara de Frío</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Pallet / OT</th><th>Especie / Calibre</th><th>Cajas / Kg</th><th>Estado</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for pal in pallets %}
+                        <tr>
+                            <td><strong>{{ pal.codigo_pallet }}</strong><br><small class="text-muted">{{ pal.orden_trabajo.numero }} · {{ pal.fecha_armado|date:"d/m/Y" }}</small></td>
+                            <td>{{ pal.especie }} {{ pal.variedad }}<br><small class="text-muted">{{ pal.formato_caja }} · Cal. {{ pal.calibre|default:"-" }}</small></td>
+                            <td><strong>{{ pal.cantidad_cajas }}</strong> cajas · {{ pal.kilos_netos }} kg</td>
+                            <td><span class="badge bg-soft-info text-info">{{ pal.get_estado_display }}</span></td>
+                            <td>
+                                {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+                                <form method="post" action="{% url 'operaciones:operaciones_produccion:cambiar_estado_pallet' pal.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    {% if pal.estado == 'ARMADO' %}
+                                    <button type="submit" name="estado" value="EN_CAMARA_FRIO" class="btn btn-sm btn-light-brand">A Cámara Frío</button>
+                                    {% elif pal.estado == 'EN_CAMARA_FRIO' %}
+                                    <button type="submit" name="estado" value="DESPACHADO" class="btn btn-sm btn-success">Despachar</button>
+                                    {% endif %}
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">Sin pallets registrados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif tab_activo == 'lineas' %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Nueva Línea de Packing</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_produccion:crear_linea' %}">
+                    {% csrf_token %}
+                    {% for field in form_linea %}
+                    <div class="mb-2 {% if field.name == 'activo' %}form-check mt-2{% endif %}">
+                        {% if field.name == 'activo' %}
+                            {{ field }} <label class="form-check-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {% else %}
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                        <span>Crear Línea Packing</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'produccion.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Líneas de Proceso / Embalaje</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Código</th><th>Nombre</th><th>Faena</th><th>Especie Principal</th><th>Cap. Cajas/Hr</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for l in lineas %}
+                        <tr>
+                            <td><strong>{{ l.codigo }}</strong></td>
+                            <td>{{ l.nombre }}</td>
+                            <td>{{ l.faena.nombre }}</td>
+                            <td>{{ l.especie_principal|default:"MULTIESPECIE" }}</td>
+                            <td>{{ l.capacidad_cajas_hora }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">Sin líneas de packing configuradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Nueva Orden de Mantenimiento</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_produccion:crear_mantencion' %}">
+                    {% csrf_token %}
+                    {% for field in form_mantencion %}
+                    <div class="mb-2">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="tool" style="width: 14px; height: 14px;"></i>
+                        <span>Registrar Mantención</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'produccion.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Mantenimiento de Líneas y Talleres Packing</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Orden</th><th>Equipo / Faena</th><th>Tipo / Prioridad</th><th>Estado</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for m in mantenciones %}
+                        <tr>
+                            <td><strong>{{ m.numero }}</strong><br><small class="text-muted">{{ m.fecha_programada|date:"d/m/Y" }}</small></td>
+                            <td>{{ m.equipo }}<br><small class="text-muted">{{ m.faena.nombre }}{% if m.linea %} · {{ m.linea.codigo }}{% endif %}</small></td>
+                            <td>{{ m.get_tipo_display }} · <span class="badge bg-soft-warning text-warning">{{ m.get_prioridad_display }}</span></td>
+                            <td><span class="badge bg-soft-primary text-primary">{{ m.get_estado_display }}</span></td>
+                            <td>
+                                {% if m.estado != 'CERRADA' %}
+                                    {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+                                    <form method="post" action="{% url 'operaciones:operaciones_produccion:cerrar_mantencion' m.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-success">Cerrar</button>
+                                    </form>
+                                    {% endif %}
+                                {% else %}
+                                    <small class="text-muted">{{ m.fecha_cierre|date:"d/m/Y" }}</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">Sin órdenes de mantenimiento registradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
