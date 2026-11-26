@@ -175,51 +175,59 @@
                 </div>
 
                 <!-- Botones de Acción de Filtro -->
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow transition">
-                        <i class="fa-solid fa-filter text-xs"></i> Filtrar
+                <div class="d-flex align-items-center gap-2 shrink-0">
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 text-nowrap">
+                        <i data-feather="filter" style="width: 14px; height: 14px;"></i> Filtrar
                     </button>
-                    <a href="?tab={{ tab_actual }}&limpiar=1" id="btnLimpiarFiltrosSol" onclick="limpiarFiltrosSolicitudes(event, '{{ tab_actual }}')" class="inline-flex items-center gap-1 px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl transition {% if not fecha_desde and not fecha_hasta and not query_q and not query_rut and not query_nombre and not query_turno and not query_charla and not query_asiento and not query_seguimiento and not query_sexo %}hidden{% endif %}" title="Limpiar filtros">
-                        <i class="fa-solid fa-rotate-left"></i> Limpiar
+                    <a href="?tab={{ tab_actual }}&limpiar=1" id="btnLimpiarFiltrosSol" onclick="limpiarFiltrosSolicitudes(event, '{{ tab_actual }}')" class="btn btn-light-brand d-inline-flex align-items-center gap-1 text-nowrap {% if not fecha_desde and not fecha_hasta and not query_q and not query_rut and not query_nombre and not query_turno and not query_charla and not query_asiento and not query_seguimiento and not query_sexo %}d-none{% endif %}" title="Limpiar filtros">
+                        <i data-feather="rotate-ccw" style="width: 14px; height: 14px;"></i> Limpiar
                     </a>
                 </div>
             </div>
 
             <!-- Presets Rápidos de Fechas -->
-            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
-                <span class="text-slate-400 font-semibold text-[11px] uppercase tracking-wider mr-1">Atajos rápidos:</span>
-                <button type="button" onclick="aplicarRangoRapido('hoy')" class="px-2.5 py-1 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-600 rounded-lg font-medium transition text-[11px]">Hoy</button>
-                <button type="button" onclick="aplicarRangoRapido('7dias')" class="px-2.5 py-1 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-600 rounded-lg font-medium transition text-[11px]">Últimos 7 días</button>
-                <button type="button" onclick="aplicarRangoRapido('30dias')" class="px-2.5 py-1 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-600 rounded-lg font-medium transition text-[11px]">Últimos 30 días</button>
-                <button type="button" onclick="aplicarRangoRapido('este_mes')" class="px-2.5 py-1 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-600 rounded-lg font-medium transition text-[11px]">Este Mes</button>
+            <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top text-xs">
+                <span class="text-muted fw-semibold text-uppercase fs-11 me-1">Atajos rápidos:</span>
+                <button type="button" onclick="aplicarRangoRapido('hoy')" class="btn btn-light-brand btn-sm text-nowrap">Hoy</button>
+                <button type="button" onclick="aplicarRangoRapido('7dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 7 días</button>
+                <button type="button" onclick="aplicarRangoRapido('30dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 30 días</button>
+                <button type="button" onclick="aplicarRangoRapido('este_mes')" class="btn btn-light-brand btn-sm text-nowrap">Este Mes</button>
             </div>
         </form>
     </div>
 
     <!-- PESTAÑAS ACTIVAS VS HISTORIAL CERRADAS Y SELECTOR DE EXPORTACIÓN -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 border-b border-slate-200 pb-3">
-        <div class="flex items-center gap-3">
-            <a href="?tab=activas" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all {% if tab_actual == 'activas' %}bg-sky-50 text-[var(--aurora-sky)] border border-sky-200 shadow-sm{% else %}text-slate-500 hover:text-slate-700 hover:bg-slate-100{% endif %}">
-                <i class="fa-solid fa-bolt-lightning"></i> Solicitudes Activas
-                <span id="badgeTotalActivas" class="px-2 py-0.5 rounded-full text-xs font-black {% if tab_actual == 'activas' %}bg-[var(--aurora-sky)] text-white{% else %}bg-slate-200 text-slate-600{% endif %}">{{ total_activas }}</span>
-            </a>
-            <a href="?tab=cerradas" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all {% if tab_actual == 'cerradas' %}bg-slate-800 text-white shadow-sm{% else %}text-slate-500 hover:text-slate-700 hover:bg-slate-100{% endif %}">
-                <i class="fa-solid fa-box-archive"></i> Historial Cerradas
-                <span class="px-2 py-0.5 rounded-full text-xs font-black {% if tab_actual == 'cerradas' %}bg-slate-700 text-slate-200{% else %}bg-slate-200 text-slate-600{% endif %}">{{ total_cerradas }}</span>
-            </a>
-        </div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3 border-bottom pb-3">
+        <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0">
+            <li class="nav-item">
+                <a href="?tab=activas" class="nav-link d-inline-flex align-items-center gap-2 text-nowrap {% if tab_actual == 'activas' %}active{% endif %}">
+                    <i data-feather="zap" style="width: 14px; height: 14px;"></i>
+                    <span>Solicitudes Activas</span>
+                    <span id="badgeTotalActivas" class="badge rounded-pill {% if tab_actual == 'activas' %}bg-primary text-white{% else %}bg-soft-secondary text-secondary{% endif %}">{{ total_activas }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=cerradas" class="nav-link d-inline-flex align-items-center gap-2 text-nowrap {% if tab_actual == 'cerradas' %}active{% endif %}">
+                    <i data-feather="archive" style="width: 14px; height: 14px;"></i>
+                    <span>Historial Cerradas</span>
+                    <span class="badge rounded-pill {% if tab_actual == 'cerradas' %}bg-primary text-white{% else %}bg-soft-secondary text-secondary{% endif %}">{{ total_cerradas }}</span>
+                </a>
+            </li>
+        </ul>
         
-        <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+        <div class="d-flex flex-wrap align-items-center gap-2 justify-content-end">
             <!-- Seleccionar Todas -->
-            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition">
-                <input type="checkbox" id="checkSeleccionarTodasSols" class="w-4 h-4 text-sky-600 rounded border-slate-300 focus:ring-sky-500 cursor-pointer" onchange="toggleSeleccionarTodasSols(this.checked)">
+            <label class="btn btn-light-brand d-inline-flex align-items-center gap-2 text-nowrap mb-0 cursor-pointer">
+                <input type="checkbox" id="checkSeleccionarTodasSols" class="form-check-input mt-0 cursor-pointer" onchange="toggleSeleccionarTodasSols(this.checked)">
                 <span>Seleccionar visibles</span>
             </label>
 
             <!-- Selector de Exportación -->
-            <div class="relative inline-block text-left" id="dropdownExportarSolicitudes">
-                <button type="button" onclick="document.getElementById('menuExportarOpciones').classList.toggle('hidden')" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl shadow-sm text-xs transition">
-                    <i class="fa-solid fa-file-excel"></i> Exportar a Excel <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+            <div class="position-relative d-inline-block text-start" id="dropdownExportarSolicitudes">
+                <button type="button" onclick="document.getElementById('menuExportarOpciones').classList.toggle('hidden')" class="btn btn-success d-inline-flex align-items-center gap-2 text-nowrap">
+                    <i data-feather="download" style="width: 14px; height: 14px;"></i>
+                    <span>Exportar a Excel</span>
+                    <i data-feather="chevron-down" style="width: 14px; height: 14px;"></i>
                 </button>
                 <div id="menuExportarOpciones" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-40 animate-in fade-in zoom-in-95 duration-100">
                     <div class="px-4 py-2 border-b border-slate-100">
@@ -252,8 +260,9 @@
                 </div>
             </div>
 
-            <a href="{% url 'lista_candidatos' %}" class="text-sm font-semibold text-[var(--aurora-sky)] hover:underline whitespace-nowrap">
-                Ver todos <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>
+            <a href="{% url 'lista_candidatos' %}" class="btn btn-light-brand d-inline-flex align-items-center gap-1 text-nowrap">
+                <span>Ver todos</span>
+                <i data-feather="arrow-right" style="width: 14px; height: 14px;"></i>
             </a>
         </div>
     </div>

@@ -403,11 +403,23 @@
             transition: max-height 0.3s cubic-bezier(0.2, 0, 0, 1), opacity 0.22s ease, visibility 0s 0.3s !important;
         }
         .nxl-navigation .nxl-hasmenu.nxl-trigger > .nxl-submenu {
-            max-height: 500px !important;
+            max-height: 700px !important;
             opacity: 1 !important;
             visibility: visible !important;
-            padding: 4px 0 8px !important;
+            padding: 2px 0 4px !important;
             transition: max-height 0.32s cubic-bezier(0.2, 0, 0, 1), opacity 0.25s ease, visibility 0s 0s !important;
+        }
+        .nxl-navigation .nxl-submenu .nxl-link {
+            padding: 6px 14px 6px 36px !important;
+            margin: 0 12px 1px !important;
+            white-space: nowrap !important;
+            font-size: 13px !important;
+        }
+        .nxl-navigation .nxl-submenu .nxl-submenu .nxl-link {
+            padding: 5px 12px 5px 46px !important;
+            margin: 0 12px 1px !important;
+            white-space: nowrap !important;
+            font-size: 12.5px !important;
         }
 
         .nxl-navigation .m-header .logo.logo-sm {
@@ -669,11 +681,23 @@
             display: none !important;
         }
         html.minimenu .nxl-navigation:hover .nxl-hasmenu.nxl-trigger > .nxl-submenu {
-            max-height: 500px !important;
+            max-height: 700px !important;
             opacity: 1 !important;
             visibility: visible !important;
-            padding: 4px 0 8px !important;
+            padding: 2px 0 4px !important;
             transition: max-height 0.3s cubic-bezier(0.2, 0, 0, 1), opacity 0.25s ease !important;
+        }
+        html.minimenu .nxl-navigation:hover .nxl-submenu .nxl-link {
+            padding: 6px 14px 6px 36px !important;
+            margin: 0 12px 1px !important;
+            white-space: nowrap !important;
+            font-size: 13px !important;
+        }
+        html.minimenu .nxl-navigation:hover .nxl-submenu .nxl-submenu .nxl-link {
+            padding: 5px 12px 5px 46px !important;
+            margin: 0 12px 1px !important;
+            white-space: nowrap !important;
+            font-size: 12.5px !important;
         }
 
         /* Responsividad Global y Adaptabilidad Móvil */
@@ -836,13 +860,22 @@
                         </a>
                         <ul class="nxl-submenu">
                             <li class="nxl-item {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'crear_solicitud' %}active{% endif %}">
-                                <a href="{% url 'lista_solicitudes' %}" class="nxl-link">Solicitudes de Selección</a>
+                                <a href="{% url 'lista_solicitudes' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="clipboard" style="width: 14px; height: 14px;"></i>
+                                    <span>Solicitudes de Selección</span>
+                                </a>
                             </li>
                             <li class="nxl-item {% if request.resolver_match.url_name == 'lista_candidatos' %}active{% endif %}">
-                                <a href="{% url 'lista_candidatos' %}?base_general=1" class="nxl-link">Base General Postulantes</a>
+                                <a href="{% url 'lista_candidatos' %}?base_general=1" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="database" style="width: 14px; height: 14px;"></i>
+                                    <span>Base General Postulantes</span>
+                                </a>
                             </li>
                             <li class="nxl-item {% if request.resolver_match.url_name == 'kpis_temporadas' %}active{% endif %}">
-                                <a href="{% url 'kpis_temporadas' %}" class="nxl-link">Métricas de Temporada</a>
+                                <a href="{% url 'kpis_temporadas' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="bar-chart-2" style="width: 14px; height: 14px;"></i>
+                                    <span>Métricas de Temporada</span>
+                                </a>
                             </li>
                         </ul>
                     </li>
@@ -859,26 +892,53 @@
                         <ul class="nxl-submenu">
                             {% if request.user|tiene_permiso:"dotacion.ver" or request.user.is_superuser %}
                             <li class="nxl-item {% if request.resolver_match.url_name == 'dotacion_index' or request.resolver_match.url_name == 'dotacion_mantenedor' %}active{% endif %}">
-                                <a href="{% url 'dotacion_index' %}" class="nxl-link">Directorio Colaboradores</a>
+                                <a href="{% url 'dotacion_index' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="user-check" style="width: 14px; height: 14px;"></i>
+                                    <span>Directorio Colaboradores</span>
+                                </a>
                             </li>
                             {% endif %}
                             {% if request.user|tiene_permiso:"dotacion.ver_bloqueados" or request.user.is_superuser %}
                             <li class="nxl-item {% if request.resolver_match.url_name == 'dotacion_bloqueados' %}active{% endif %}">
-                                <a href="{% url 'dotacion_bloqueados' %}" class="nxl-link">Lista Bloqueados</a>
+                                <a href="{% url 'dotacion_bloqueados' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="slash" style="width: 14px; height: 14px;"></i>
+                                    <span>Lista Bloqueados</span>
+                                </a>
                             </li>
                             {% endif %}
                             {% if request.user|tiene_permiso:"asistencia.ver" or request.user.is_superuser %}
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_index' %}active{% endif %}">
-                                <a href="{% url 'asistencia_index' %}" class="nxl-link">Asistencia · Marcaciones</a>
-                            </li>
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_biometria_local' %}active{% endif %}">
-                                <a href="{% url 'asistencia_biometria_local' %}" class="nxl-link">Asistencia · Biometría</a>
-                            </li>
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_incidencias' %}active{% endif %}">
-                                <a href="{% url 'asistencia_incidencias' %}" class="nxl-link">Asistencia · Incidencias</a>
-                            </li>
-                            <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_cierre_mensual' %}active{% endif %}">
-                                <a href="{% url 'asistencia_cierre_mensual' %}" class="nxl-link">Asistencia · Cierre Mensual</a>
+                            <li class="nxl-item nxl-hasmenu {% if 'asistencia' in request.path %}nxl-trigger active{% endif %}">
+                                <a href="javascript:void(0);" class="nxl-link d-flex align-items-center gap-2" onclick="toggleSubmenu(this)">
+                                    <i data-feather="clock" style="width: 14px; height: 14px;"></i>
+                                    <span class="nxl-mtext">Asistencia</span>
+                                    <span class="nxl-arrow ms-auto"><i data-feather="chevron-right"></i></span>
+                                </a>
+                                <ul class="nxl-submenu">
+                                    <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_index' %}active{% endif %}">
+                                        <a href="{% url 'asistencia_index' %}" class="nxl-link d-flex align-items-center gap-2">
+                                            <i data-feather="check-circle" style="width: 14px; height: 14px;"></i>
+                                            <span>Marcaciones</span>
+                                        </a>
+                                    </li>
+                                    <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_biometria_local' %}active{% endif %}">
+                                        <a href="{% url 'asistencia_biometria_local' %}" class="nxl-link d-flex align-items-center gap-2">
+                                            <i data-feather="cpu" style="width: 14px; height: 14px;"></i>
+                                            <span>Biometría</span>
+                                        </a>
+                                    </li>
+                                    <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_incidencias' %}active{% endif %}">
+                                        <a href="{% url 'asistencia_incidencias' %}" class="nxl-link d-flex align-items-center gap-2">
+                                            <i data-feather="calendar" style="width: 14px; height: 14px;"></i>
+                                            <span>Incidencia</span>
+                                        </a>
+                                    </li>
+                                    <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_cierre_mensual' %}active{% endif %}">
+                                        <a href="{% url 'asistencia_cierre_mensual' %}" class="nxl-link d-flex align-items-center gap-2">
+                                            <i data-feather="lock" style="width: 14px; height: 14px;"></i>
+                                            <span>Cierre Mensual</span>
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
                             {% endif %}
                         </ul>
@@ -896,25 +956,40 @@
                         <ul class="nxl-submenu">
                             {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_organizacion" %}
                             <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_organizacion' %}active{% endif %}">
-                                <a href="{% url 'configuracion_organizacion' %}" class="nxl-link">Maestro Organizacional</a>
+                                <a href="{% url 'configuracion_organizacion' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="layers" style="width: 14px; height: 14px;"></i>
+                                    <span>Maestro Organizacional</span>
+                                </a>
                             </li>
                             {% endif %}
                             {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
                             <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_temporadas' %}active{% endif %}">
-                                <a href="{% url 'configuracion_temporadas' %}" class="nxl-link">Campañas & Temporadas</a>
+                                <a href="{% url 'configuracion_temporadas' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="calendar" style="width: 14px; height: 14px;"></i>
+                                    <span>Campañas & Temporadas</span>
+                                </a>
                             </li>
                             {% endif %}
                             {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_auditoria" %}
                             <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_auditoria' %}active{% endif %}">
-                                <a href="{% url 'configuracion_auditoria' %}" class="nxl-link">Auditoría SU</a>
+                                <a href="{% url 'configuracion_auditoria' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="shield" style="width: 14px; height: 14px;"></i>
+                                    <span>Auditoría SU</span>
+                                </a>
                             </li>
                             {% endif %}
                             {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.administrar_permisos" %}
                             <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_permisos' %}active{% endif %}">
-                                <a href="{% url 'configuracion_permisos' %}" class="nxl-link">Permisos de Usuario</a>
+                                <a href="{% url 'configuracion_permisos' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="key" style="width: 14px; height: 14px;"></i>
+                                    <span>Permisos de Usuario</span>
+                                </a>
                             </li>
                             <li class="nxl-item {% if request.resolver_match.url_name == 'configuracion_jerarquia' %}active{% endif %}">
-                                <a href="{% url 'configuracion_jerarquia' %}" class="nxl-link">Jerarquía y Delegación</a>
+                                <a href="{% url 'configuracion_jerarquia' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="git-branch" style="width: 14px; height: 14px;"></i>
+                                    <span>Jerarquía y Delegación</span>
+                                </a>
                             </li>
                             {% endif %}
                         </ul>
@@ -1158,8 +1233,8 @@
                 }
             });
 
-            // Al hacer clic en un enlace de submenú, cerrar para una transición fluida de navegación
-            document.querySelectorAll('.nxl-navigation .nxl-submenu a.nxl-link').forEach(link => {
+            // Al hacer clic en un enlace de navegación final dentro de un submenú (no en toggles de submenú anidado), cerrar para una transición fluida
+            document.querySelectorAll('.nxl-navigation .nxl-submenu li:not(.nxl-hasmenu) > a.nxl-link').forEach(link => {
                 link.addEventListener('click', function () {
                     if (document.documentElement.classList.contains('minimenu')) {
                         document.querySelectorAll('.nxl-navigation .nxl-hasmenu.nxl-trigger').forEach(el => {
@@ -1241,9 +1316,11 @@
             if (!parent) return;
             const isCurrentlyOpen = parent.classList.contains('nxl-trigger');
 
-            // En modo minimenu o acordeón, cerrar otros submenús para mantener orden visual
+            // En modo minimenu o acordeón, cerrar otros submenús (sin cerrar ancestros de un submenú anidado)
             document.querySelectorAll('.nxl-navigation .nxl-hasmenu.nxl-trigger').forEach(item => {
-                if (item !== parent) item.classList.remove('nxl-trigger');
+                if (item !== parent && !item.contains(parent)) {
+                    item.classList.remove('nxl-trigger');
+                }
             });
 
             // Alternar submenú actual SIN salir del modo minimenu permanente
