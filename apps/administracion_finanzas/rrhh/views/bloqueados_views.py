@@ -64,12 +64,12 @@ from ..models import (
     Comuna,
     Sector,
     TallaRopa,
-    Faena,
     ModificacionLaboral,
     asegurar_configuraciones_base,
     normalizar_gerencia_oficial,
     normalizar_seccion_estandar,
 )
+from apps.operaciones.faenas.models import Faena
 from ..rut import formatear_rut, rut_variantes
 from ..services import (
     aplicar_modificacion_masiva_colaboradores,

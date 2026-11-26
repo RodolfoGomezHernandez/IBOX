@@ -937,6 +937,62 @@
                     </li>
                     {% endif %}
 
+                    <!-- APLICACIÓN PRINCIPAL: GERENCIA DE OPERACIONES -->
+                    {% if request.user.is_superuser or request.user|tiene_permiso:"operaciones.ver" or request.user|tiene_permiso:"faenas.ver" or request.user|tiene_permiso:"inventario.ver" or request.user|tiene_permiso:"compras.ver" or request.user|tiene_permiso:"produccion.ver" %}
+                    <li class="nxl-item nxl-caption">
+                        <label>Gerencia de Operaciones</label>
+                    </li>
+                    <li class="nxl-item nxl-hasmenu {% if '/operaciones/' in request.path %}nxl-trigger active{% endif %}">
+                        <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
+                            <span class="nxl-micon"><i data-feather="package"></i></span>
+                            <span class="nxl-mtext">Operaciones</span>
+                            <span class="nxl-arrow"><i data-feather="chevron-right"></i></span>
+                        </a>
+                        <ul class="nxl-submenu">
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"operaciones.ver" %}
+                            <li class="nxl-item {% if request.resolver_match.url_name == 'hub' and 'operaciones' in request.path %}active{% endif %}">
+                                <a href="{% url 'operaciones:hub' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="activity" style="width: 14px; height: 14px;"></i>
+                                    <span>Resumen Operaciones</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"faenas.ver" %}
+                            <li class="nxl-item {% if '/operaciones/faenas/' in request.path %}active{% endif %}">
+                                <a href="{% url 'operaciones:operaciones_faenas:index' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="map-pin" style="width: 14px; height: 14px;"></i>
+                                    <span>Faenas y Cuadrillas</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.ver" %}
+                            <li class="nxl-item {% if '/operaciones/produccion/' in request.path %}active{% endif %}">
+                                <a href="{% url 'operaciones:operaciones_produccion:index' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="box" style="width: 14px; height: 14px;"></i>
+                                    <span>Producción Packing</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"inventario.ver" %}
+                            <li class="nxl-item {% if '/operaciones/inventario/' in request.path %}active{% endif %}">
+                                <a href="{% url 'operaciones:operaciones_inventario:index' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="archive" style="width: 14px; height: 14px;"></i>
+                                    <span>Inventario y EPP</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"compras.ver" %}
+                            <li class="nxl-item {% if '/operaciones/compras/' in request.path %}active{% endif %}">
+                                <a href="{% url 'operaciones:operaciones_compras:index' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="shopping-cart" style="width: 14px; height: 14px;"></i>
+                                    <span>Compras y Abastec.</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+
                     <!-- MÓDULO: CONFIGURACIÓN -->
                     {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_auditoria" or request.user|tiene_permiso:"configuracion.ver_organizacion" or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
                     <li class="nxl-item nxl-hasmenu {% if 'configuracion' in request.path %}nxl-trigger active{% endif %}">

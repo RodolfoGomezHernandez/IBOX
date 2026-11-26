@@ -89,7 +89,7 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             # 1.5 Faenas operativas
-            from apps.administracion_finanzas.rrhh.models import Faena
+            from apps.operaciones.faenas.models import Faena
             faenas_qs = Faena.objects.all() if forzar_todos else Faena.objects.filter(temporada__isnull=True)
             total_faenas = faenas_qs.count()
             if not dry_run and total_faenas > 0:

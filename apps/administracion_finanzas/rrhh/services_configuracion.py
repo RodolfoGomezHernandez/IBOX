@@ -7,6 +7,8 @@ from openpyxl.utils import get_column_letter
 
 from django.db.models import Q
 from core.models import clean_etl_text
+from apps.operaciones.faenas.models import Faena
+from apps.operaciones.faenas.services.faenas_service import resolver_faena_estandar
 from apps.administracion_finanzas.rrhh.models import (
     CargoEstandar,
     GerenciaArea,
@@ -19,7 +21,6 @@ from apps.administracion_finanzas.rrhh.models import (
     Comuna,
     Sector,
     TallaRopa,
-    Faena,
     normalizar_gerencia_oficial,
     normalizar_seccion_estandar,
     resolver_region_estandar,
@@ -27,7 +28,6 @@ from apps.administracion_finanzas.rrhh.models import (
     resolver_ciudad_estandar,
     resolver_comuna_estandar,
     resolver_sector_estandar,
-    resolver_faena_estandar,
 )
 
 

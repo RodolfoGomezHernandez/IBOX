@@ -1,0 +1,86 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}Ficha EPP · {{ colaborador.nombre_completo }} | Nimbus ERP{% endblock %}
+{% block header_title %}Control Nominal EPP · {{ colaborador.rut }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">{{ colaborador.nombre_completo }}</h4>
+        <p class="text-muted fs-13 mb-0">
+            RUT: <strong>{{ colaborador.rut }}</strong> · Cargo: {{ colaborador.cargo|default:"-" }} · Faena: {{ colaborador.faena.nombre|default:"Sin Faena" }}
+        </p>
+    </div>
+    <a href="{% url 'operaciones:operaciones_inventario:index' %}?tab=epp" class="btn btn-light-brand">
+        <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+        <span>Volver a Inventario EPP</span>
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted fs-12">Talla Ropa (RRHH)</div><h5 class="fw-bold mb-0">{{ colaborador.talla_ropa|default:"-" }}</h5></div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted fs-12">Calzado Seguridad (RRHH)</div><h5 class="fw-bold mb-0">{{ colaborador.numero_calzado|default:"-" }}</h5></div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted fs-12">Entregas Registradas</div><h5 class="fw-bold mb-0">{{ total_entregas }}</h5></div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted fs-12">Unidades Entregadas</div><h5 class="fw-bold mb-0">{{ total_unidades }}</h5></div></div>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"inventario.entregar_epp" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Nueva Entrega EPP a este Colaborador</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_inventario:entregar_epp' %}">
+                    {% csrf_token %}
+                    {% for field in form_epp %}
+                    <div class="mb-2">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="shield" style="width: 14px; height: 14px;"></i>
+                        <span>Entregar EPP</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'inventario.entregar_epp' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Historial Nominal de Entregas</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Fecha</th><th>SKU / Artículo</th><th>Talla</th><th>Cantidad</th><th>Bodega</th><th>Motivo</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for e in entregas %}
+                        <tr>
+                            <td>{{ e.fecha_entrega|date:"d/m/Y" }}</td>
+                            <td><strong>{{ e.producto.sku }}</strong> · {{ e.producto.nombre }}</td>
+                            <td><span class="badge bg-soft-info text-info">{{ e.talla_entregada|default:"-" }}</span></td>
+                            <td>{{ e.cantidad }}</td>
+                            <td>{{ e.bodega.nombre }}</td>
+                            <td>{{ e.get_motivo_display }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin entregas registradas para este colaborador.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

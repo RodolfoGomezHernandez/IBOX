@@ -1,0 +1,386 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}Inventario, Bodegas y EPP | Nimbus ERP{% endblock %}
+{% block header_title %}Operaciones · Inventario y EPP{% endblock %}
+
+{% block content %}
+<div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white overflow-hidden">
+    <div class="card-header p-0 bg-white border-bottom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between px-3">
+        <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0" role="tablist">
+            <li class="nav-item">
+                <a href="?tab=stock" class="nav-link {% if tab_activo == 'stock' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="archive" style="width: 15px; height: 15px;"></i>
+                    <span>Productos y Stock</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=epp" class="nav-link {% if tab_activo == 'epp' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="shield" style="width: 15px; height: 15px;"></i>
+                    <span>Entrega EPP / Vestuario</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=kardex" class="nav-link {% if tab_activo == 'kardex' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="repeat" style="width: 15px; height: 15px;"></i>
+                    <span>Kardex Valorizado</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=bodegas" class="nav-link {% if tab_activo == 'bodegas' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="home" style="width: 15px; height: 15px;"></i>
+                    <span>Bodegas</span>
+                </a>
+            </li>
+        </ul>
+        <div class="py-2 d-flex flex-wrap align-items-center gap-2">
+            {% if alertas_stock %}
+            <a href="?tab=stock&bajo_minimo=1" class="badge bg-soft-danger text-danger text-decoration-none">{{ alertas_stock }} bajo mínimo</a>
+            {% endif %}
+            <div class="btn-group">
+                <a href="{% url 'operaciones:operaciones_inventario:exportar_stock' %}" class="btn btn-sm btn-light-brand">
+                    <i data-feather="download" style="width: 14px; height: 14px;"></i>
+                    <span>Excel Stock</span>
+                </a>
+                <a href="{% url 'operaciones:operaciones_inventario:exportar_kardex' %}" class="btn btn-sm btn-light-brand">
+                    <span>Excel Kardex</span>
+                </a>
+            </div>
+            <a href="{% url 'operaciones:hub' %}" class="btn btn-sm btn-light-brand">
+                <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+                <span>Hub</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if tab_activo == 'stock' %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="tab" value="stock">
+            <div class="col-md-4">
+                <label class="form-label fs-12 fw-semibold">Buscar SKU, Producto o Talla</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Ej: CAJ-5KG, ZAPATO, XL">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fs-12 fw-semibold">Categoría</label>
+                <select name="categoria" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    {% for c in categorias %}
+                    <option value="{{ c.pk }}" {% if cat_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 form-check ps-4 pb-1">
+                <input type="checkbox" class="form-check-input" id="chkBajoMin" name="bajo_minimo" value="1" {% if solo_bajo_minimo %}checked{% endif %}>
+                <label class="form-check-label fs-12 fw-semibold" for="chkBajoMin">Solo bajo stock mínimo</label>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"inventario.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Nuevo Producto / Insumo / EPP</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_inventario:crear_producto' %}">
+                    {% csrf_token %}
+                    {% for field in form_producto %}
+                    <div class="mb-2 {% if field.name == 'activo' %}form-check mt-2{% endif %}">
+                        {% if field.name == 'activo' %}
+                            {{ field }} <label class="form-check-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {% else %}
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                        <span>Crear Producto</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'inventario.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Maestro de Productos y Costo PMP</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>SKU / Nombre</th>
+                            <th>Categoría</th>
+                            <th>Talla</th>
+                            <th>Stock Global</th>
+                            <th>Mínimo</th>
+                            <th>PMP Neto</th>
+                            <th>Reposición</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in productos %}
+                        <tr>
+                            <td><strong>{{ p.sku }}</strong> · {{ p.nombre }} <small class="text-muted">({{ p.unidad_medida }})</small></td>
+                            <td>
+                                {{ p.categoria.nombre }}
+                                {% if p.categoria.es_epp %}<span class="badge bg-soft-info text-info ms-1">EPP</span>{% endif %}
+                            </td>
+                            <td>{{ p.talla|default:"-" }}</td>
+                            <td>
+                                {% if p.bajo_stock_minimo %}
+                                <span class="badge bg-soft-danger text-danger">{{ p.stock_actual }}</span>
+                                {% else %}
+                                <span class="badge bg-soft-success text-success">{{ p.stock_actual }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ p.stock_minimo }}</td>
+                            <td>${{ p.costo_promedio }}</td>
+                            <td>
+                                {% if p.bajo_stock_minimo %}
+                                    {% if request.user.is_superuser or request.user|tiene_permiso:"inventario.gestionar" %}
+                                    <form method="post" action="{% url 'operaciones:operaciones_inventario:reponer_producto' p.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-light-brand">Reponer (Compras)</button>
+                                    </form>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted fs-12">OK</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">Sin productos registrados con los filtros actuales.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Existencias por Bodega</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Bodega</th><th>Producto</th><th>Disponible</th></tr></thead>
+                    <tbody>
+                        {% for ex in existencias %}
+                        <tr>
+                            <td>{{ ex.bodega.codigo }} - {{ ex.bodega.nombre }}</td>
+                            <td>{{ ex.producto.sku }} - {{ ex.producto.nombre }}</td>
+                            <td><span class="badge bg-soft-primary text-primary">{{ ex.cantidad }} {{ ex.producto.unidad_medida }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-center text-muted py-3">Sin stock positivo en bodegas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif tab_activo == 'epp' %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"inventario.entregar_epp" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Registrar Entrega EPP / Ropa (RRHH)</h6></div>
+            <div class="card-body">
+                <div id="infoTallasRRHH" class="alert alert-light border fs-12 d-none mb-3"></div>
+                <form method="post" action="{% url 'operaciones:operaciones_inventario:entregar_epp' %}">
+                    {% csrf_token %}
+                    {% for field in form_epp %}
+                    <div class="mb-3">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i data-feather="shield" style="width: 14px; height: 14px;"></i>
+                        <span>Entregar y Descontar Stock</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'inventario.entregar_epp' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Historial de Entregas de EPP por Colaborador</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Fecha</th><th>Colaborador (RUT)</th><th>Artículo</th><th>Talla</th><th>Cant.</th><th>Bodega</th><th>Motivo</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for e in entregas_epp %}
+                        <tr>
+                            <td>{{ e.fecha_entrega|date:"d/m/Y" }}</td>
+                            <td>
+                                <a href="{% url 'operaciones:operaciones_inventario:ficha_epp_colaborador' e.colaborador.rut %}" class="fw-semibold text-primary">
+                                    {{ e.colaborador.nombre_completo }}
+                                </a>
+                                <small class="text-muted">({{ e.colaborador.rut }})</small>
+                            </td>
+                            <td>{{ e.producto.nombre }}</td>
+                            <td><span class="badge bg-soft-info text-info">{{ e.talla_entregada|default:"-" }}</span></td>
+                            <td>{{ e.cantidad }}</td>
+                            <td>{{ e.bodega.codigo }}</td>
+                            <td>{{ e.get_motivo_display }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">Sin entregas de EPP registradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const colabSelect = document.getElementById('id_colaborador');
+    const infoBox = document.getElementById('infoTallasRRHH');
+    if (colabSelect && infoBox) {
+        colabSelect.addEventListener('change', async () => {
+            const rut = colabSelect.value;
+            if (!rut) { infoBox.classList.add('d-none'); return; }
+            try {
+                const resp = await fetch(`/operaciones/inventario/api/colaborador/${encodeURIComponent(rut)}/tallas/`);
+                if (!resp.ok) return;
+                const d = await resp.json();
+                infoBox.textContent = `Ficha RRHH · Talla Ropa: ${d.talla_ropa || '-'} | Calzado: ${d.numero_calzado || '-'} | Faena: ${d.faena_nombre || 'Sin faena'}`;
+                infoBox.classList.remove('d-none');
+            } catch (_) {}
+        });
+    }
+});
+</script>
+
+{% elif tab_activo == 'kardex' %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"inventario.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Registrar Movimiento Manual</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_inventario:registrar_movimiento' %}">
+                    {% csrf_token %}
+                    {% for field in form_movimiento %}
+                    <div class="mb-2">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="check" style="width: 14px; height: 14px;"></i>
+                        <span>Ejecutar Movimiento</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'inventario.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Kardex de Movimientos</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Origen / Destino</th><th>Cant.</th><th>Saldo</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for m in movimientos %}
+                        <tr>
+                            <td>{{ m.fecha_movimiento|date:"d/m/Y H:i" }}</td>
+                            <td><span class="badge bg-soft-primary text-primary">{{ m.get_tipo_display }}</span></td>
+                            <td>{{ m.producto.sku }} - {{ m.producto.nombre }}</td>
+                            <td>{{ m.bodega_origen.codigo|default:"-" }} &rarr; {{ m.bodega_destino.codigo|default:"-" }}</td>
+                            <td>{{ m.cantidad }}</td>
+                            <td>{{ m.saldo_resultante }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin movimientos en kardex.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"inventario.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Nueva Bodega / Pañol</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_inventario:crear_bodega' %}">
+                    {% csrf_token %}
+                    {% for field in form_bodega %}
+                    <div class="mb-2 {% if field.name == 'activo' %}form-check mt-2{% endif %}">
+                        {% if field.name == 'activo' %}
+                            {{ field }} <label class="form-check-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {% else %}
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                        <span>Crear Bodega</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'inventario.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Bodegas Operativas</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Faena</th><th>Estado</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for b in bodegas %}
+                        <tr>
+                            <td><strong>{{ b.codigo }}</strong></td>
+                            <td>{{ b.nombre }}</td>
+                            <td><span class="badge bg-soft-info text-info">{{ b.get_tipo_display }}</span></td>
+                            <td>{{ b.faena.nombre|default:"Central" }}</td>
+                            <td>
+                                {% if b.activo %}<span class="badge bg-soft-success text-success">Activa</span>
+                                {% else %}<span class="badge bg-soft-danger text-danger">Inactiva</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if request.user.is_superuser or request.user|tiene_permiso:"inventario.gestionar" %}
+                                <form method="post" action="{% url 'operaciones:operaciones_inventario:toggle_bodega' b.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-light-brand">{% if b.activo %}Desactivar{% else %}Activar{% endif %}</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin bodegas registradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

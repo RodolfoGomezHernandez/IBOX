@@ -1,0 +1,282 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}Compras y Abastecimiento | Nimbus ERP{% endblock %}
+{% block header_title %}Operaciones · Compras y Abastecimiento{% endblock %}
+
+{% block content %}
+<div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white overflow-hidden">
+    <div class="card-header p-0 bg-white border-bottom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between px-3">
+        <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0" role="tablist">
+            <li class="nav-item">
+                <a href="?tab=ocs" class="nav-link {% if tab_activo == 'ocs' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="file-text" style="width: 15px; height: 15px;"></i>
+                    <span>Órdenes de Compra</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=requisiciones" class="nav-link {% if tab_activo == 'requisiciones' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="clipboard" style="width: 15px; height: 15px;"></i>
+                    <span>Requisiciones</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=proveedores" class="nav-link {% if tab_activo == 'proveedores' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="truck" style="width: 15px; height: 15px;"></i>
+                    <span>Proveedores</span>
+                </a>
+            </li>
+        </ul>
+        <div class="py-2 d-flex gap-2">
+            <a href="{% url 'operaciones:operaciones_compras:exportar_ocs' %}" class="btn btn-sm btn-light-brand">
+                <i data-feather="download" style="width: 14px; height: 14px;"></i>
+                <span>Excel OCs</span>
+            </a>
+            <a href="{% url 'operaciones:hub' %}" class="btn btn-sm btn-light-brand">
+                <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+                <span>Hub</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if tab_activo == 'ocs' %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="tab" value="ocs">
+            <div class="col-md-4">
+                <label class="form-label fs-12 fw-semibold">Buscar N° OC o Proveedor</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Ej: OC-2026, ENVASES">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fs-12 fw-semibold">Estado</label>
+                <select name="estado_oc" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    {% for val, lbl in estados_oc %}
+                    <option value="{{ val }}" {% if estado_oc == val %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fs-12 fw-semibold">Faena</label>
+                <select name="faena" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    {% for f in faenas_disponibles %}
+                    <option value="{{ f.pk }}" {% if faena_id == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Emitir Orden de Compra</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_compras:crear_oc' %}">
+                    {% csrf_token %}
+                    {% for field in form_oc %}
+                    <div class="mb-2">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="send" style="width: 14px; height: 14px;"></i>
+                        <span>Emitir Orden de Compra</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'compras.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Órdenes de Compra y Recepción a Bodega</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Número</th><th>Proveedor</th><th>Bodega Destino</th><th>Total Neto</th><th>Estado</th><th>Acciones / Recepción</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for oc in ordenes_compra %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'operaciones:operaciones_compras:detalle_oc' oc.pk %}" class="fw-bold text-primary">{{ oc.numero }}</a>
+                                <br><small class="text-muted">{{ oc.fecha_emision|date:"d/m/Y" }}</small>
+                            </td>
+                            <td>{{ oc.proveedor.razon_social }}</td>
+                            <td>{{ oc.bodega_destino.nombre }}</td>
+                            <td>${{ oc.total_neto }}</td>
+                            <td><span class="badge bg-soft-primary text-primary">{{ oc.get_estado_display }}</span></td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1 align-items-center">
+                                    <a href="{% url 'operaciones:operaciones_compras:detalle_oc' oc.pk %}" class="btn btn-sm btn-light-brand">Detalle</a>
+                                    {% if oc.estado == 'EMITIDA' or oc.estado == 'RECEPCION_PARCIAL' %}
+                                        {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+                                        <form method="post" action="{% url 'operaciones:operaciones_compras:recepcionar_oc' oc.pk %}" class="d-flex gap-1 align-items-center">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="recepcion_completa" value="1">
+                                            <input type="text" name="numero_documento" class="form-control form-control-sm" placeholder="N° Guía/Fact" required style="width: 105px;">
+                                            <button type="submit" class="btn btn-sm btn-success">Recibir</button>
+                                        </form>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin órdenes de compra registradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif tab_activo == 'requisiciones' %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Nueva Requisición de Compra</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_compras:crear_requisicion' %}">
+                    {% csrf_token %}
+                    {% for field in form_requisicion %}
+                    <div class="mb-2">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                        <span>Enviar Requisición</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'compras.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Requisiciones Internas</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Código</th><th>Faena / C. Costo</th><th>Ítems</th><th>Estado</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in requisiciones %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'operaciones:operaciones_compras:detalle_requisicion' r.pk %}" class="fw-bold text-primary">{{ r.codigo }}</a>
+                                <br><small class="text-muted">{{ r.fecha_requerida|date:"d/m/Y" }}</small>
+                            </td>
+                            <td>{{ r.faena.nombre|default:"-" }}<br><small class="text-muted">{{ r.centro_costo|default:"" }}</small></td>
+                            <td>
+                                {% for it in r.items.all %}
+                                <div>{{ it.producto.sku }} x {{ it.cantidad_solicitada }}</div>
+                                {% endfor %}
+                            </td>
+                            <td><span class="badge bg-soft-warning text-warning">{{ r.get_estado_display }}</span></td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <a href="{% url 'operaciones:operaciones_compras:detalle_requisicion' r.pk %}" class="btn btn-sm btn-light-brand">Detalle</a>
+                                    {% if r.estado == 'PENDIENTE_APROBACION' %}
+                                        {% if request.user.is_superuser or request.user|tiene_permiso:"compras.aprobar" %}
+                                        <form method="post" action="{% url 'operaciones:operaciones_compras:resolver_requisicion' r.pk %}" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" name="accion" value="aprobar" class="btn btn-sm btn-success">Aprobar</button>
+                                            <button type="submit" name="accion" value="rechazar" class="btn btn-sm btn-danger">Rechazar</button>
+                                        </form>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">Sin requisiciones registradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Nuevo Proveedor</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_compras:crear_proveedor' %}">
+                    {% csrf_token %}
+                    {% for field in form_proveedor %}
+                    <div class="mb-2 {% if field.name == 'activo' %}form-check mt-2{% endif %}">
+                        {% if field.name == 'activo' %}
+                            {{ field }} <label class="form-check-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {% else %}
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                        <span>Registrar Proveedor</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'compras.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Maestro de Proveedores</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>RUT</th><th>Razón Social</th><th>Rubro</th><th>Condición</th><th>Estado</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for p in proveedores %}
+                        <tr>
+                            <td><strong>{{ p.rut }}</strong></td>
+                            <td>{{ p.razon_social }}<br><small class="text-muted">{{ p.email }}</small></td>
+                            <td><span class="badge bg-soft-info text-info">{{ p.get_rubro_display }}</span></td>
+                            <td>{{ p.get_condicion_pago_display }}</td>
+                            <td>
+                                {% if p.activo %}<span class="badge bg-soft-success text-success">Activo</span>
+                                {% else %}<span class="badge bg-soft-danger text-danger">Inactivo</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+                                <form method="post" action="{% url 'operaciones:operaciones_compras:toggle_proveedor' p.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-light-brand">{% if p.activo %}Desactivar{% else %}Activar{% endif %}</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin proveedores registrados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

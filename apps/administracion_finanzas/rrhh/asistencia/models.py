@@ -85,7 +85,7 @@ class MarcajeAsistencia(models.Model):
         related_name='marcajes',
     )
     faena = models.ForeignKey(
-        'dotacion.Faena',
+        'faenas.Faena',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,

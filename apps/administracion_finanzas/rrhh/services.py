@@ -17,10 +17,10 @@ from django.db import transaction
 logger = logging.getLogger(__name__)
 
 import uuid
+from apps.operaciones.faenas.models import Faena
+from apps.operaciones.faenas.services.faenas_service import resolver_faena_estandar
 from .models import (
-    Faena,
     ModificacionLaboral,
-    resolver_faena_estandar,
     resolver_perfil_cargo_activo,
     Colaborador,
     HistorialEstado,

@@ -31,7 +31,8 @@ from django.views.generic import CreateView, ListView, UpdateView
 
 from core.decorators import group_required
 from core.permissions import tiene_permiso
-from apps.administracion_finanzas.rrhh.models import Ciudad, Colaborador, Comuna, PersonaBloqueada, normalizar_texto_match, GerenciaArea, Seccion, Turno, Faena
+from apps.administracion_finanzas.rrhh.models import Ciudad, Colaborador, Comuna, PersonaBloqueada, normalizar_texto_match, GerenciaArea, Seccion, Turno
+from apps.operaciones.faenas.models import Faena
 from apps.administracion_finanzas.rrhh.rut import formatear_rut, limpiar_rut, rut_variantes
 
 from ..forms import (

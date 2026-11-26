@@ -1,0 +1,234 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}Faenas y Cuadrillas | Nimbus ERP{% endblock %}
+{% block header_title %}Operaciones · Faenas y Cuadrillas{% endblock %}
+
+{% block content %}
+<div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white overflow-hidden">
+    <div class="card-header p-0 bg-white border-bottom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between px-3">
+        <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0" role="tablist">
+            <li class="nav-item">
+                <a href="?tab=faenas" class="nav-link {% if tab_activo == 'faenas' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="map-pin" style="width: 15px; height: 15px;"></i>
+                    <span>Faenas de Operaciones</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=cuadrillas" class="nav-link {% if tab_activo == 'cuadrillas' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="users" style="width: 15px; height: 15px;"></i>
+                    <span>Cuadrillas y Líneas</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="?tab=asignaciones" class="nav-link {% if tab_activo == 'asignaciones' %}active{% endif %} d-inline-flex align-items-center gap-2">
+                    <i data-feather="user-check" style="width: 15px; height: 15px;"></i>
+                    <span>Dotación en Cuadrilla</span>
+                </a>
+            </li>
+        </ul>
+        <div class="py-2">
+            <a href="{% url 'operaciones:hub' %}" class="btn btn-sm btn-light-brand">
+                <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+                <span>Volver al Hub</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if tab_activo == 'faenas' %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"faenas.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Nueva Faena / Planta Packing</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_faenas:crear_faena' %}">
+                    {% csrf_token %}
+                    {% for field in form_faena %}
+                    <div class="mb-3 {% if field.name == 'activo' %}form-check{% endif %}">
+                        {% if field.name == 'activo' %}
+                            {{ field }} <label class="form-check-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {% else %}
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                        <span>Registrar Faena</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'faenas.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Catálogo Operativo de Faenas</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Código / Nombre</th>
+                            <th>Tipo</th>
+                            <th>Temporada</th>
+                            <th>Centro Costo</th>
+                            <th>Cap. Cajas/Día</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in faenas %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'operaciones:operaciones_faenas:detalle_faena' f.pk %}" class="fw-bold text-primary">
+                                    {{ f.codigo|default:"-" }} · {{ f.nombre }}
+                                </a>
+                            </td>
+                            <td><span class="badge bg-soft-info text-info">{{ f.get_tipo_display }}</span></td>
+                            <td>{{ f.temporada.nombre }}</td>
+                            <td>{{ f.centro_costo|default:"-" }}</td>
+                            <td>{{ f.capacidad_diaria_cajas }}</td>
+                            <td>
+                                {% if f.activo %}<span class="badge bg-soft-success text-success">Activa</span>
+                                {% else %}<span class="badge bg-soft-danger text-danger">Inactiva</span>{% endif %}
+                            </td>
+                            <td class="d-flex gap-1">
+                                <a href="{% url 'operaciones:operaciones_faenas:detalle_faena' f.pk %}" class="btn btn-sm btn-light-brand">Ver</a>
+                                {% if request.user.is_superuser or request.user|tiene_permiso:"faenas.gestionar" %}
+                                <form method="post" action="{% url 'operaciones:operaciones_faenas:toggle_faena' f.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-light-brand">{% if f.activo %}Desactivar{% else %}Activar{% endif %}</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">Sin faenas registradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif tab_activo == 'cuadrillas' %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"faenas.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Nueva Cuadrilla / Línea</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_faenas:crear_cuadrilla' %}">
+                    {% csrf_token %}
+                    {% for field in form_cuadrilla %}
+                    <div class="mb-3 {% if field.name == 'activo' %}form-check{% endif %}">
+                        {% if field.name == 'activo' %}
+                            {{ field }} <label class="form-check-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {% else %}
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i data-feather="plus" style="width: 14px; height: 14px;"></i>
+                        <span>Crear Cuadrilla</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'faenas.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Cuadrillas Registradas</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Cuadrilla</th><th>Faena</th><th>Línea Packing</th><th>Turno</th><th>Supervisor</th><th>Meta</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for c in cuadrillas %}
+                        <tr>
+                            <td><strong>{{ c.codigo|default:"-" }}</strong> · {{ c.nombre }}</td>
+                            <td>{{ c.faena.nombre }}</td>
+                            <td>{{ c.linea_packing|default:"-" }}</td>
+                            <td>{{ c.turno.nombre_turno|default:"-" }}</td>
+                            <td>{{ c.supervisor.nombre_completo|default:"-" }}</td>
+                            <td><span class="badge bg-soft-primary text-primary">{{ c.dotacion_objetivo }} pers.</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin cuadrillas creadas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="row g-4">
+    {% if request.user.is_superuser or request.user|tiene_permiso:"faenas.gestionar" %}
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Asignar Colaborador a Cuadrilla</h6></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'operaciones:operaciones_faenas:asignar_cuadrilla' %}">
+                    {% csrf_token %}
+                    {% for field in form_asignacion %}
+                    <div class="mb-3">
+                        <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i data-feather="user-plus" style="width: 14px; height: 14px;"></i>
+                        <span>Asignar y Sincronizar Faena</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div class="{% if request.user.is_superuser or request.user|tiene_permiso:'faenas.gestionar' %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Dotación Activa en Cuadrillas</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Colaborador (RUT)</th><th>Cuadrilla</th><th>Faena</th><th>Rol Packing</th><th>Desde</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for a in asignaciones %}
+                        <tr>
+                            <td>{{ a.colaborador.nombre_completo }} <small class="text-muted">({{ a.colaborador.rut }})</small></td>
+                            <td>{{ a.cuadrilla.nombre }}</td>
+                            <td>{{ a.cuadrilla.faena.nombre }}</td>
+                            <td><span class="badge bg-soft-primary text-primary">{{ a.get_rol_en_cuadrilla_display }}</span></td>
+                            <td>{{ a.fecha_inicio|date:"d/m/Y" }}</td>
+                            <td>
+                                {% if request.user.is_superuser or request.user|tiene_permiso:"faenas.gestionar" %}
+                                <form method="post" action="{% url 'operaciones:operaciones_faenas:desasignar_cuadrilla' a.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger">Desasignar</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">Sin asignaciones activas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.forms import BaseInlineFormSet, inlineformset_factory
 
 from apps.administracion_finanzas.personas.telefono import normalizar_telefono_chile
+from apps.operaciones.faenas.models import Faena
 
 from .models import (
     Colaborador,
@@ -18,7 +19,6 @@ from .models import (
     Comuna,
     Sector,
     TallaRopa,
-    Faena,
     PerfilCargo,
     PerfilCargoCompetencia,
     PerfilCargoFuncionPrincipal,

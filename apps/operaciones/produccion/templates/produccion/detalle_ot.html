@@ -1,0 +1,154 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}{{ ot.numero }} | Producción Packing Nimbus ERP{% endblock %}
+{% block header_title %}OT Packing · {{ ot.numero }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">{{ ot.numero }} · {{ ot.especie }} {{ ot.variedad }} <span class="badge bg-soft-primary text-primary">{{ ot.get_estado_display }}</span></h4>
+        <p class="text-muted fs-13 mb-0">
+            Faena: {{ ot.faena.nombre }} · Línea: {{ ot.linea.nombre|default:"-" }} · Formato: {{ ot.formato_caja }} · Meta: {{ ot.meta_cajas }} cajas ({{ ot.porcentaje_avance }}%)
+        </p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+        <form method="post" action="{% url 'operaciones:operaciones_produccion:cambiar_estado_ot' ot.pk %}" class="d-flex gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="desde_detalle" value="1">
+            <select name="estado" class="form-select form-select-sm" style="width: 160px;">
+                {% for val, label in estados_ot %}
+                <option value="{{ val }}" {% if ot.estado == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">Actualizar Estado</button>
+        </form>
+        {% endif %}
+        <a href="{% url 'operaciones:operaciones_produccion:index' %}?tab=ots" class="btn btn-light-brand">
+            <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+            <span>Volver a Packing</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Partes Diarios y Consumos de Materiales</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Fecha / Cuadrilla</th><th>Kg Ing. / Emb.</th><th>Cajas / Pallets</th><th>Rend. / Cajas x HH</th><th>Insumos Consumidos</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for p in partes %}
+                        <tr>
+                            <td><strong>{{ p.fecha|date:"d/m/Y" }}</strong><br><small class="text-muted">{{ p.cuadrilla.nombre|default:"-" }} ({{ p.dotacion_presente }}p · {{ p.horas_trabajadas }}h)</small></td>
+                            <td>{{ p.kilos_ingresados }} / <strong>{{ p.kilos_embalados }} kg</strong></td>
+                            <td><strong>{{ p.cajas_producidas }}</strong> cajas · {{ p.pallets_armados }} pallets</td>
+                            <td><span class="badge bg-soft-success text-success">{{ p.rendimiento_porcentaje }}%</span> <small>{{ p.cajas_por_hh }} c/HH</small></td>
+                            <td>
+                                {% for c in p.consumos_insumos.all %}
+                                <div><span class="badge bg-soft-info text-info">{{ c.producto.sku }} x {{ c.cantidad_consumida }}</span></div>
+                                {% empty %}
+                                <small class="text-muted">Sin consumos</small>
+                                {% endfor %}
+                                {% if ot.estado != 'CERRADA' and ot.estado != 'ANULADA' %}
+                                    {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+                                    <form method="post" action="{% url 'operaciones:operaciones_produccion:agregar_consumo_parte' p.pk %}" class="d-flex gap-1 mt-1">
+                                        {% csrf_token %}
+                                        {{ form_consumo.bodega }}
+                                        {{ form_consumo.producto }}
+                                        <input type="number" step="0.001" min="0.001" name="cantidad" placeholder="Cant." required class="form-control form-control-sm" style="width: 75px;">
+                                        <button type="submit" class="btn btn-sm btn-light-brand">+</button>
+                                    </form>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">Sin partes diarios para esta OT.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Pallets Armados en esta OT</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Código Pallet</th><th>Calibre</th><th>Cajas</th><th>Kilos Netos</th><th>Estado</th><th>Mover Estado</th></tr></thead>
+                    <tbody>
+                        {% for pal in pallets %}
+                        <tr>
+                            <td><strong>{{ pal.codigo_pallet }}</strong></td>
+                            <td>{{ pal.calibre|default:"-" }}</td>
+                            <td>{{ pal.cantidad_cajas }}</td>
+                            <td>{{ pal.kilos_netos }} kg</td>
+                            <td><span class="badge bg-soft-info text-info">{{ pal.get_estado_display }}</span></td>
+                            <td>
+                                {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+                                <form method="post" action="{% url 'operaciones:operaciones_produccion:cambiar_estado_pallet' pal.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="desde_detalle_ot" value="1">
+                                    {% if pal.estado == 'ARMADO' %}
+                                    <button type="submit" name="estado" value="EN_CAMARA_FRIO" class="btn btn-sm btn-light-brand">A Cámara Frío</button>
+                                    {% elif pal.estado == 'EN_CAMARA_FRIO' %}
+                                    <button type="submit" name="estado" value="DESPACHADO" class="btn btn-sm btn-success">Despachar</button>
+                                    {% endif %}
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-3">Sin pallets armados en esta OT.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        {% if ot.estado != 'CERRADA' and ot.estado != 'ANULADA' %}
+            {% if request.user.is_superuser or request.user|tiene_permiso:"produccion.gestionar" %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Registrar Parte Diario</h6></div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'operaciones:operaciones_produccion:registrar_parte' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="desde_detalle_ot" value="{{ ot.pk }}">
+                        {% for field in form_parte %}
+                        <div class="mb-2">
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Guardar Parte Diario</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Armar Pallet</h6></div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'operaciones:operaciones_produccion:crear_pallet' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="desde_detalle_ot" value="{{ ot.pk }}">
+                        {% for field in form_pallet %}
+                        <div class="mb-2">
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-success w-100 mt-2">Registrar Pallet</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

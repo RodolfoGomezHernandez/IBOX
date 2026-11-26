@@ -1,0 +1,137 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}{{ oc.numero }} | Compras Nimbus ERP{% endblock %}
+{% block header_title %}Orden de Compra · {{ oc.numero }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">{{ oc.numero }} · <span class="badge bg-soft-primary text-primary">{{ oc.get_estado_display }}</span></h4>
+        <p class="text-muted fs-13 mb-0">
+            Proveedor: <strong>{{ oc.proveedor.razon_social }}</strong> ({{ oc.proveedor.rut }}) · Bodega Destino: {{ oc.bodega_destino.nombre }} · Total Neto: <strong>${{ oc.total_neto }}</strong>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if oc.estado == 'EMITIDA' or oc.estado == 'BORRADOR' %}
+            {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+            <form method="post" action="{% url 'operaciones:operaciones_compras:anular_oc' oc.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Anular OC</button>
+            </form>
+            {% endif %}
+        {% endif %}
+        <a href="{% url 'operaciones:operaciones_compras:index' %}?tab=ocs" class="btn btn-light-brand">
+            <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+            <span>Volver a Compras</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Líneas de la Orden de Compra y Recepción Parcial</h6></div>
+            {% if oc.estado == 'EMITIDA' or oc.estado == 'RECEPCION_PARCIAL' %}
+                {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+                <form method="post" action="{% url 'operaciones:operaciones_compras:recepcionar_oc' oc.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="desde_detalle" value="1">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Producto</th><th>Pedida</th><th>Recibida</th><th>Pendiente</th><th>Precio Neto</th><th>Recibir Ahora</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for it in items %}
+                                <tr>
+                                    <td><strong>{{ it.producto.sku }}</strong> · {{ it.producto.nombre }}</td>
+                                    <td>{{ it.cantidad_pedida }}</td>
+                                    <td>{{ it.cantidad_recibida }}</td>
+                                    <td><span class="badge bg-soft-warning text-warning">{{ it.cantidad_pendiente }}</span></td>
+                                    <td>${{ it.precio_unitario_neto }}</td>
+                                    <td>
+                                        {% if it.cantidad_pendiente > 0 %}
+                                        <input type="number" step="0.001" min="0" max="{{ it.cantidad_pendiente }}" name="item_{{ it.pk }}" placeholder="{{ it.cantidad_pendiente }}" class="form-control form-control-sm" style="width: 110px;">
+                                        {% else %}
+                                        <span class="badge bg-soft-success text-success">Completa</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer bg-white border-top d-flex flex-wrap gap-2 align-items-center justify-content-end">
+                        <input type="text" name="numero_documento" class="form-control form-control-sm" placeholder="N° Guía / Factura" required style="width: 180px;">
+                        <input type="text" name="observacion" class="form-control form-control-sm" placeholder="Observación opcional" style="width: 200px;">
+                        <button type="submit" class="btn btn-sm btn-success">Registrar Recepción en Bodega</button>
+                    </div>
+                </form>
+                {% endif %}
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th>Producto</th><th>Pedida</th><th>Recibida</th><th>Precio Neto</th><th>Subtotal</th></tr></thead>
+                        <tbody>
+                            {% for it in items %}
+                            <tr>
+                                <td><strong>{{ it.producto.sku }}</strong> · {{ it.producto.nombre }}</td>
+                                <td>{{ it.cantidad_pedida }}</td>
+                                <td>{{ it.cantidad_recibida }}</td>
+                                <td>${{ it.precio_unitario_neto }}</td>
+                                <td>${{ it.subtotal_neto }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Historial de Recepciones Físicas</h6></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Fecha</th><th>N° Documento</th><th>Bodega</th><th>Recibido por</th><th>Observación</th></tr></thead>
+                    <tbody>
+                        {% for rec in recepciones %}
+                        <tr>
+                            <td>{{ rec.fecha_recepcion|date:"d/m/Y" }}</td>
+                            <td><strong>{{ rec.numero_documento }}</strong></td>
+                            <td>{{ rec.bodega.nombre }}</td>
+                            <td>{{ rec.recibido_por|default:"-" }}</td>
+                            <td>{{ rec.observacion|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Sin recepciones registradas aún.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        {% if oc.estado != 'RECIBIDA' and oc.estado != 'ANULADA' %}
+            {% if request.user.is_superuser or request.user|tiene_permiso:"compras.gestionar" %}
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom"><h6 class="fw-bold mb-0">Agregar Ítem a la OC</h6></div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'operaciones:operaciones_compras:agregar_item_oc' oc.pk %}">
+                        {% csrf_token %}
+                        {% for field in form_item %}
+                        <div class="mb-2">
+                            <label class="form-label fs-12 fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Agregar Ítem</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
