@@ -5,6 +5,8 @@ from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 import openpyxl
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.files.base import ContentFile
@@ -14,12 +16,13 @@ from django.db.models import Case, Count, IntegerField, Max, Min, Q, When
 from django.db.models.functions import TruncWeek
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from core.decorators import group_required
+from core.decorators import group_required, user_has_group_access
 from core.permissions import tiene_permiso
 
 from ..access_accounts import (
@@ -282,42 +285,40 @@ def _sincronizar_colaborador_con_lista_bloqueados(colaborador, usuario):
 
 
 
-@login_required
-@group_required('RRHH_Dotacion', 'Ver_Lista_Bloqueados')
-def lista_bloqueados(request):
-    if request.method == 'POST':
-        rut = request.POST.get('rut', '').strip()
-        nombre = request.POST.get('nombre', '').strip().upper()
-        responsable_solicitud = request.POST.get('responsable_solicitud', '').strip().upper()
-        motivo = request.POST.get('motivo', '').strip().upper()
-        foto = request.FILES.get('foto')
-        imagenes_respaldo = request.FILES.getlist('imagenes_respaldo')
+def usuario_puede_ver_prescindibles(user):
+    """Retorna True si el usuario tiene permiso para consultar el registro de prescindibles."""
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    if getattr(user, 'is_superuser', False):
+        return True
+    return tiene_permiso(user, 'dotacion.ver_bloqueados') or user_has_group_access(user, 'Ver_Lista_Bloqueados')
 
-        # Rigurosidad: Responsable de la solicitud y motivo son estrictamente obligatorios
-        if not rut or not nombre or not motivo or not responsable_solicitud:
-            messages.error(request, 'Todos los campos obligatorios deben completarse: RUT, Nombre Completo, Responsable de la Solicitud y Motivo.')
-            return redirect('dotacion_bloqueados')
 
-        persona = _activar_persona_bloqueada(
-            rut, nombre, motivo, request.user,
-            foto=foto,
-            responsable_solicitud=responsable_solicitud,
-            imagenes_respaldo=imagenes_respaldo
-        )
-        if not persona:
-            messages.error(request, 'RUT inválido o no procesable. Revisa el formato ingresado.')
-            return redirect('dotacion_bloqueados')
+def _url_prescindibles_destino(user, params=None):
+    """Resuelve la URL de retorno hacia Prescindibles (integrada en Dotación si tiene acceso)."""
+    if user_has_group_access(user, 'RRHH_Dotacion'):
+        base_url = reverse('dotacion_index')
+        query_params = {'vista': 'prescindibles'}
+        if params:
+            query_params.update({k: v for k, v in params.items() if v})
+        return f"{base_url}?{urlencode(query_params)}"
+    base_url = reverse('dotacion_bloqueados')
+    if params:
+        limpios = {k: v for k, v in params.items() if v}
+        if limpios:
+            return f"{base_url}?{urlencode(limpios)}"
+    return base_url
 
-        cant_imgs = len(imagenes_respaldo) if imagenes_respaldo else 0
-        img_str = f" y {cant_imgs} imagen(es) de respaldo" if cant_imgs > 0 else ""
-        messages.success(request, f'{nombre} agregado a la lista de bloqueados (Solicitado por: {responsable_solicitud}){img_str}. Sincronizado con Dotación y Reclutamiento.')
-        return redirect('dotacion_bloqueados')
 
-    rut_query = request.GET.get('rut', '').strip()
-    query = request.GET.get('q', '').strip()
-    queryset = PersonaBloqueada.objects.filter(activo=True).select_related('bloqueado_por').prefetch_related('adjuntos').order_by('-fecha_bloqueo')
+def _filtrar_prescindibles_queryset(rut_query='', query=''):
+    """Filtra personas prescindibles activas por RUT y búsqueda multipalabra por relevancia."""
+    queryset = (
+        PersonaBloqueada.objects.filter(activo=True)
+        .select_related('bloqueado_por')
+        .prefetch_related('adjuntos')
+        .order_by('-fecha_bloqueo')
+    )
 
-    # Búsqueda exclusiva por RUT
     if rut_query:
         rut_limpio = "".join(c for c in rut_query if c.isalnum()).upper()
         queryset = queryset.filter(
@@ -326,7 +327,6 @@ def lista_bloqueados(request):
             | Q(rut__in=rut_variantes(rut_query))
         )
 
-    # Búsqueda exclusiva por Texto (Nombre o Motivo con soporte multipalabra y relevancia aproximada)
     if query:
         reemplazos = (("Á", "A"), ("É", "E"), ("Í", "I"), ("Ó", "O"), ("Ú", "U"), ("Ü", "U"))
         query_norm = query.upper()
@@ -334,23 +334,13 @@ def lista_bloqueados(request):
             query_norm = query_norm.replace(a, b)
 
         palabras = [p for p in query_norm.split() if p]
-
         if palabras:
             condicion_total = Q()
             score_cases = []
             for palabra in palabras:
-                cond_palabra = (
-                    Q(nombre_completo__icontains=palabra)
-                    | Q(motivo__icontains=palabra)
-                )
+                cond_palabra = Q(nombre_completo__icontains=palabra) | Q(motivo__icontains=palabra)
                 condicion_total |= cond_palabra
-                score_cases.append(
-                    Case(
-                        When(cond_palabra, then=1),
-                        default=0,
-                        output_field=IntegerField(),
-                    )
-                )
+                score_cases.append(Case(When(cond_palabra, then=1), default=0, output_field=IntegerField()))
 
             score_expr = score_cases[0]
             for expr in score_cases[1:]:
@@ -362,37 +352,102 @@ def lista_bloqueados(request):
                 .order_by('-relevancia', '-fecha_bloqueo', 'nombre_completo')
             )
         else:
-            queryset = queryset.filter(
-                Q(nombre_completo__icontains=query)
-                | Q(motivo__icontains=query)
-            )
+            queryset = queryset.filter(Q(nombre_completo__icontains=query) | Q(motivo__icontains=query))
 
-    paginator = Paginator(queryset, 20)
-    page = request.GET.get('page', 1)
-    bloqueados = paginator.get_page(page)
+    return queryset
 
-    return render(
-        request,
-        'dotacion/lista_bloqueados.html',
-        {
-            'bloqueados': bloqueados,
-            'rut': rut_query,
-            'q': query,
-            'total': PersonaBloqueada.objects.filter(activo=True).count(),
-        },
+
+def procesar_alta_prescindible(request):
+    """Procesa el registro individual de una persona en la lista de prescindibles."""
+    rut = request.POST.get('rut', '').strip()
+    nombre = request.POST.get('nombre', '').strip().upper()
+    responsable_solicitud = request.POST.get('responsable_solicitud', '').strip().upper()
+    motivo = request.POST.get('motivo', '').strip().upper()
+    foto = request.FILES.get('foto')
+    imagenes_respaldo = request.FILES.getlist('imagenes_respaldo')
+
+    if not rut or not nombre or not motivo or not responsable_solicitud:
+        messages.error(request, 'Todos los campos obligatorios deben completarse: RUT, Nombre Completo, Responsable de la Solicitud y Motivo.')
+        return False
+
+    persona = _activar_persona_bloqueada(
+        rut, nombre, motivo, request.user,
+        foto=foto,
+        responsable_solicitud=responsable_solicitud,
+        imagenes_respaldo=imagenes_respaldo,
     )
+    if not persona:
+        messages.error(request, 'RUT inválido o no procesable. Revisa el formato ingresado.')
+        return False
+
+    cant_imgs = len(imagenes_respaldo) if imagenes_respaldo else 0
+    img_str = f" y {cant_imgs} imagen(es) de respaldo" if cant_imgs > 0 else ""
+    messages.success(request, f'{nombre} agregado a la lista de prescindibles (Solicitado por: {responsable_solicitud}){img_str}. Sincronizado con Dotación y Reclutamiento.')
+    return True
+
+
+def obtener_contexto_prescindibles(request, use_prefixed=False):
+    """Construye el contexto paginado de prescindibles para vista integrada o standalone."""
+    if use_prefixed:
+        rut_query = (request.GET.get('p_rut') or '').strip()
+        query = (request.GET.get('p_q') or '').strip()
+        page = request.GET.get('p_page', 1)
+    else:
+        rut_query = (request.GET.get('rut') or '').strip()
+        query = (request.GET.get('q') or '').strip()
+        page = request.GET.get('page', 1)
+
+    queryset = _filtrar_prescindibles_queryset(rut_query=rut_query, query=query)
+    paginator = Paginator(queryset, 20)
+    bloqueados = paginator.get_page(page)
+    total = PersonaBloqueada.objects.filter(activo=True).count()
+
+    return {
+        'bloqueados': bloqueados,
+        'rut': rut_query,
+        'q': query,
+        'total': total,
+        'prescindibles_rut': rut_query,
+        'prescindibles_q': query,
+        'total_prescindibles': total,
+    }
 
 
 @login_required
+@group_required('RRHH_Dotacion', 'Ver_Lista_Bloqueados')
+def lista_bloqueados(request):
+    if request.method == 'POST':
+        procesar_alta_prescindible(request)
+        return redirect(_url_prescindibles_destino(request.user))
+
+    if user_has_group_access(request.user, 'RRHH_Dotacion'):
+        return redirect(
+            _url_prescindibles_destino(
+                request.user,
+                params={
+                    'p_rut': request.GET.get('rut', '').strip(),
+                    'p_q': request.GET.get('q', '').strip(),
+                    'p_page': request.GET.get('page', '').strip(),
+                },
+            )
+        )
+
+    contexto = obtener_contexto_prescindibles(request, use_prefixed=False)
+    contexto['prescindibles_standalone'] = True
+    return render(request, 'dotacion/lista_bloqueados.html', contexto)
+
+
+@login_required
+@require_POST
 @group_required('RRHH_Dotacion')
 def desbloquear_persona(request, pk):
     persona = get_object_or_404(PersonaBloqueada, pk=pk)
     motivo = request.POST.get('motivo', '').strip()
     if not motivo:
-        return JsonResponse({'ok': False, 'error': 'El motivo del desbloqueo es estrictamente obligatorio.'}, status=400)
+        return JsonResponse({'ok': False, 'error': 'El motivo de habilitación es estrictamente obligatorio.'}, status=400)
     _desactivar_persona_bloqueada(persona.rut, request.user, motivo=motivo)
 
-    return JsonResponse({'ok': True, 'nombre': persona.nombre_completo, 'mensaje': f'{persona.nombre_completo} ha sido desbloqueado con éxito.'})
+    return JsonResponse({'ok': True, 'nombre': persona.nombre_completo, 'mensaje': f'{persona.nombre_completo} ha sido removido de la lista de prescindibles.'})
 
 
 @login_required
@@ -435,69 +490,21 @@ def descargar_plantilla_bloqueados(request):
 @group_required('RRHH_Dotacion')
 def exportar_bloqueados_xlsx(request):
     if not request.user.is_staff:
-        messages.error(request, 'Solo los administradores pueden exportar la lista de bloqueados.')
+        messages.error(request, 'Solo los administradores pueden exportar la lista de prescindibles.')
         return redirect('dotacion_index')
 
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
-    rut_query = request.GET.get('rut', '').strip()
-    query = request.GET.get('q', '').strip()
-    queryset = PersonaBloqueada.objects.filter(activo=True).select_related('bloqueado_por')
-
-    if rut_query:
-        rut_limpio = "".join(c for c in rut_query if c.isalnum()).upper()
-        queryset = queryset.filter(
-            Q(rut__icontains=rut_query)
-            | Q(rut__icontains=rut_limpio)
-            | Q(rut__in=rut_variantes(rut_query))
-        )
-
-    if query:
-        reemplazos = (("Á", "A"), ("É", "E"), ("Í", "I"), ("Ó", "O"), ("Ú", "U"), ("Ü", "U"))
-        query_norm = query.upper()
-        for a, b in reemplazos:
-            query_norm = query_norm.replace(a, b)
-
-        palabras = [p for p in query_norm.split() if p]
-
-        if palabras:
-            condicion_total = Q()
-            score_cases = []
-            for palabra in palabras:
-                cond_palabra = (
-                    Q(nombre_completo__icontains=palabra)
-                    | Q(motivo__icontains=palabra)
-                )
-                condicion_total |= cond_palabra
-                score_cases.append(
-                    Case(
-                        When(cond_palabra, then=1),
-                        default=0,
-                        output_field=IntegerField(),
-                    )
-                )
-
-            score_expr = score_cases[0]
-            for expr in score_cases[1:]:
-                score_expr = score_expr + expr
-
-            queryset = (
-                queryset.filter(condicion_total)
-                .annotate(relevancia=score_expr)
-                .order_by('-relevancia', '-fecha_bloqueo', 'nombre_completo')
-            )
-        else:
-            queryset = queryset.filter(
-                Q(nombre_completo__icontains=query)
-                | Q(motivo__icontains=query)
-            )
+    rut_query = (request.GET.get('p_rut') or request.GET.get('rut') or '').strip()
+    query = (request.GET.get('p_q') or request.GET.get('q') or '').strip()
+    queryset = _filtrar_prescindibles_queryset(rut_query=rut_query, query=query)
 
     registros = list(queryset)
 
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "Bloqueados"
+    ws.title = "Prescindibles"
 
     headers = ['RUT', 'NOMBRE_COMPLETO', 'RESPONSABLE_SOLICITUD', 'MOTIVO', 'FECHA_BLOQUEO', 'BLOQUEADO_POR']
     header_fill = PatternFill(start_color='C0392B', end_color='C0392B', fill_type='solid')
@@ -552,13 +559,14 @@ def exportar_bloqueados_xlsx(request):
 @login_required
 @group_required('RRHH_Dotacion')
 def carga_masiva_bloqueados(request):
+    destino = _url_prescindibles_destino(request.user)
     if request.method != 'POST':
-        return redirect('dotacion_bloqueados')
+        return redirect(destino)
 
     archivo = request.FILES.get('archivo_masivo')
     if not archivo:
-        messages.error(request, 'No se recibio ningun archivo.')
-        return redirect('dotacion_bloqueados')
+        messages.error(request, 'No se recibió ningún archivo.')
+        return redirect(destino)
 
     try:
         wb = openpyxl.load_workbook(archivo, read_only=True, data_only=True)
@@ -608,6 +616,9 @@ def carga_masiva_bloqueados(request):
                 messages.warning(request, err)
 
     except Exception as exc:
-        return redirect('dotacion_bloqueados')
+        logger.exception("Error procesando carga masiva de prescindibles")
+        messages.error(request, f'Error al procesar el archivo: {exc}')
+
+    return redirect(destino)
 
 

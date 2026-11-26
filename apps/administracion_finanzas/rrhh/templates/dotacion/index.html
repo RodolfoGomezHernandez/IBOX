@@ -299,7 +299,7 @@
 <!-- ========================================== -->
 <!-- PANEL 2: DIRECTORIO DE PERSONAS            -->
 <!-- ========================================== -->
-<div id="panelDirectorio" class="tab-dotacion-content space-y-6">
+<div id="panelDirectorio" class="tab-dotacion-content space-y-6 {% if vista_activa == 'prescindibles' %}hidden{% endif %}">
     <!-- KPI Cards Resumen -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-indigo-500 relative overflow-hidden group">
@@ -335,156 +335,215 @@
         </div>
     </div>
 
-    <!-- Actions Bar -->
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-            <h2 class="text-xl font-bold text-slate-800">Directorio de Colaboradores</h2>
-            <p class="text-sm text-slate-500 mt-0.5">Busca colaboradores, administra registros y fichas activas.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <button onclick="document.getElementById('uploadSection').classList.toggle('hidden')" class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-slate-900 shadow-sm">
-                <i class="fa-solid fa-cloud-arrow-up"></i> Cargas
-            </button>
-            {% if request.user|tiene_permiso:"dotacion.subir_fotos" %}
-            <a href="{% url 'dotacion_colaborador_fotos_masiva' %}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-sky-700 shadow-sm">
-                <i class="fa-regular fa-images"></i> Fotos
-            </a>
-            {% endif %}
-            {% if request.user|tiene_permiso:"dotacion.crear" %}
-            <a href="{% url 'dotacion_colaborador_crear' %}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#001E3D] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#0a2f58] shadow-sm">
-                <i class="fa-solid fa-user-plus text-[#FF5500]"></i> Nuevo
-            </a>
-            {% endif %}
-        </div>
-    </div>
-
-    <!-- Upload Section -->
-    <div id="uploadSection" class="hidden bg-white rounded-xl shadow-sm border border-indigo-100 p-6">
-        <div class="rounded-xl border border-slate-200 p-5">
-            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
-                <div>
-                    <h3 class="font-bold text-slate-700 mb-1">Actualizar dotacion</h3>
-                    <p class="text-xs text-slate-400">Usa la plantilla oficial para mantener un formato unico.</p>
-                </div>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <a href="{% url 'dotacion_plantilla' %}" class="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-100">
-                        <i class="fa-solid fa-file-arrow-down"></i>Plantilla
-                    </a>
-                    <a href="{% url 'dotacion_exportar' %}" class="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700 transition hover:bg-emerald-100">
-                        <i class="fa-solid fa-download"></i>Dotacion
-                    </a>
-                    <a href="{% url 'dotacion_descargar_fichas_pdf' %}" target="_blank" class="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-100" title="Descargar Fichas para Contratación en PDF de la dotación">
-                        <i class="fa-solid fa-file-pdf"></i>Fichas PDF
-                    </a>
-                </div>
+    <!-- Directorio: Cabecera, Cargas, Filtros y Tabla Unificados -->
+    <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-4">
+        <!-- Cabecera de Acciones -->
+        <div class="card-header bg-white border-bottom px-4 py-3 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 rounded-top-3">
+            <div>
+                <h5 class="fw-bold text-dark mb-0 fs-16">Directorio de Colaboradores</h5>
+                <p class="text-muted fs-12 mb-0 mt-0.5">Busca colaboradores, administra registros y fichas activas.</p>
             </div>
-            <form method="post" enctype="multipart/form-data" class="space-y-4">
-                {% csrf_token %}
-                <input type="hidden" name="accion" value="fichas">
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Archivo Excel</label>
-                    {{ fichas_form.archivo }}
-                    {% if fichas_form.archivo.errors %}
-                        <p class="text-red-500 text-xs mt-1">{{ fichas_form.archivo.errors.0 }}</p>
-                    {% endif %}
-                </div>
-                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2.5 rounded-lg font-bold transition shadow-sm">
-                    <i class="fa-solid fa-upload mr-2"></i>Procesar fichas
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" onclick="document.getElementById('uploadSection').classList.toggle('hidden')" class="btn btn-light-brand d-inline-flex align-items-center gap-2">
+                    <i data-feather="upload-cloud" style="width: 14px; height: 14px;"></i>
+                    <span>Cargas</span>
                 </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Table and Filters Section -->
-    <form id="filterForm" method="get" class="bg-white rounded-t-xl shadow-sm border border-slate-100 border-b-0 p-4 space-y-3">
-        <!-- Fila 1: Filtros de Identificación y Búsqueda -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Buscar por RUT</label>
-                <input type="search" id="filtroRut" name="rut" value="{{ rut_query }}" placeholder="Ej: 12.345.678-9" data-rut-input="true" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition">
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Nombre, Cargo o Palabra Clave</label>
-                <input type="search" name="q" value="{{ q }}" placeholder="Ej: Juan Perez" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition">
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Faena / Planta</label>
-                <select name="faena" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition bg-white">
-                    <option value="">Todas las Faenas</option>
-                    <option value="SIN_FAENA" {% if faena_filtro == 'SIN_FAENA' %}selected{% endif %}>⚠️ Sin Faena</option>
-                    {% for f in faenas_disponibles %}
-                        <option value="{{ f.id }}" {% if faena_filtro == f.id|stringformat:"s" %}selected{% endif %}>{{ f.nombre }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Área</label>
-                <select name="area" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition bg-white">
-                    <option value="">Todas las Áreas</option>
-                    {% for a in areas_filtro_opciones %}
-                        <option value="{{ a }}" {% if area_filtro == a %}selected{% endif %}>{{ a }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-        </div>
-
-        <!-- Fila 2: Filtros Organizacionales, Contractuales y Acciones -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 items-end pt-2 border-t border-slate-100">
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Sección</label>
-                <select name="seccion" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition bg-white">
-                    <option value="">Todas las Secciones</option>
-                    {% for s in secciones_filtro_opciones %}
-                        <option value="{{ s }}" {% if seccion_filtro == s %}selected{% endif %}>{{ s }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Cargo</label>
-                <select name="cargo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition bg-white">
-                    <option value="">Todos los Cargos</option>
-                    {% for c in cargos_filtro_opciones %}
-                        <option value="{{ c }}" {% if cargo_filtro == c %}selected{% endif %}>{{ c }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Tipo Contrato</label>
-                <select name="tipo_contrato" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition bg-white">
-                    <option value="">Todos los tipos</option>
-                    {% for tc in tipos_contrato %}
-                        <option value="{{ tc }}" {% if tipo_contrato_filtro == tc %}selected{% endif %}>{{ tc }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Estado</label>
-                <select name="estado" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition bg-white">
-                    <option value="VIGENTE" {% if estado == 'VIGENTE' or not estado %}selected{% endif %}>Vigentes (Activos)</option>
-                    <option value="FINIQUITADO" {% if estado == 'FINIQUITADO' %}selected{% endif %}>Finiquitados</option>
-                    <option value="BLOQUEADO" {% if estado == 'BLOQUEADO' %}selected{% endif %}>Bloqueados</option>
-                    <option value="TODOS" {% if estado == 'TODOS' %}selected{% endif %}>Todos los Registros</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Datos Faltantes</label>
-                <select name="faltantes" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition bg-white">
-                    <option value="">Todos</option>
-                    <option value="1" {% if faltantes == '1' %}selected{% endif %}>Incompletos</option>
-                </select>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-[#001E3D] px-3 py-2 text-sm font-bold text-white transition hover:bg-[#0a2f58] shadow-sm whitespace-nowrap">
-                    <i class="fa-solid fa-magnifying-glass text-[#FF5500]"></i> Consultar
-                </button>
-                <a href="?limpiar=1" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-50 shadow-sm whitespace-nowrap" title="Limpiar filtros">
-                    <i class="fa-solid fa-rotate-left"></i>
+                {% if request.user|tiene_permiso:"dotacion.crear" %}
+                <a href="{% url 'dotacion_colaborador_crear' %}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                    <i data-feather="user-plus" style="width: 14px; height: 14px;"></i>
+                    <span>Nuevo</span>
                 </a>
+                {% endif %}
+                <div class="dropdown">
+                    <button type="button" class="btn btn-icon btn-light-brand" data-bs-toggle="dropdown" aria-expanded="false" title="Más opciones">
+                        <i data-feather="more-vertical" style="width: 16px; height: 16px;"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end shadow-lg border-gray-200 p-2" style="min-width: 230px;">
+                        {% if request.user|tiene_permiso:"dotacion.subir_fotos" %}
+                        <a href="{% url 'dotacion_colaborador_fotos_masiva' %}" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-12 fw-semibold rounded">
+                            <i data-feather="image" class="text-primary" style="width: 14px; height: 14px;"></i>
+                            <span>Carga masiva de fotos</span>
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'dotacion_plantilla' %}" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-12 fw-semibold rounded">
+                            <i data-feather="file-text" class="text-muted" style="width: 14px; height: 14px;"></i>
+                            <span>Descargar plantilla Excel</span>
+                        </a>
+                        <a href="{% url 'dotacion_exportar' %}" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-12 fw-semibold rounded">
+                            <i data-feather="download" class="text-muted" style="width: 14px; height: 14px;"></i>
+                            <span>Exportar dotación (.xlsx)</span>
+                        </a>
+                        <a href="{% url 'dotacion_descargar_fichas_pdf' %}" target="_blank" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-12 fw-semibold rounded">
+                            <i data-feather="printer" class="text-muted" style="width: 14px; height: 14px;"></i>
+                            <span>Fichas de contratación (PDF)</span>
+                        </a>
+                        {% if puede_ver_prescindibles %}
+                        <div class="dropdown-divider my-1"></div>
+                        <button type="button" onclick="cambiarTabDotacion('prescindibles')" class="dropdown-item d-flex align-items-center justify-content-between gap-2 py-2 fs-12 fw-semibold rounded text-muted">
+                            <span class="d-inline-flex align-items-center gap-2">
+                                <i data-feather="user-minus" style="width: 14px; height: 14px;"></i>
+                                <span>Prescindibles</span>
+                            </span>
+                            <span class="badge bg-soft-secondary text-secondary fs-10" id="menuContadorPrescindibles">{{ total_prescindibles|default:0 }}</span>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
             </div>
         </div>
-    </form>
 
-    <div class="bg-white rounded-b-xl shadow-sm border border-slate-100 overflow-hidden mb-8">
+        <!-- Upload Section (Colapsable) -->
+        <div id="uploadSection" class="hidden border-bottom bg-light/50 p-4">
+            <div class="rounded-2 border bg-white p-4">
+                <div class="d-flex flex-column flex-sm-row align-items-sm-start justify-content-between gap-3 mb-3">
+                    <div>
+                        <h6 class="fw-bold text-dark mb-1 fs-14">Actualizar dotación masivamente</h6>
+                        <p class="text-muted fs-12 mb-0">Usa la plantilla oficial para mantener un formato único.</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'dotacion_plantilla' %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5">
+                            <i data-feather="file-text" style="width: 13px; height: 13px;"></i>
+                            <span>Plantilla</span>
+                        </a>
+                        <a href="{% url 'dotacion_exportar' %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5">
+                            <i data-feather="download" style="width: 13px; height: 13px;"></i>
+                            <span>Dotación</span>
+                        </a>
+                        <a href="{% url 'dotacion_descargar_fichas_pdf' %}" target="_blank" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5" title="Descargar Fichas para Contratación en PDF de la dotación">
+                            <i data-feather="printer" style="width: 13px; height: 13px;"></i>
+                            <span>Fichas PDF</span>
+                        </a>
+                        <button type="button" onclick="document.getElementById('uploadSection').classList.add('hidden')" class="btn btn-sm btn-icon btn-light-brand" title="Cerrar">
+                            <i data-feather="x" style="width: 13px; height: 13px;"></i>
+                        </button>
+                    </div>
+                </div>
+                <form method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="fichas">
+                    <div class="col-12 col-md-8 col-lg-9">
+                        <label class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Archivo Excel</label>
+                        {{ fichas_form.archivo }}
+                        {% if fichas_form.archivo.errors %}
+                            <p class="text-danger fs-11 mt-1 mb-0">{{ fichas_form.archivo.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="col-12 col-md-4 col-lg-3 d-grid">
+                        <button type="submit" class="btn btn-success d-inline-flex align-items-center justify-content-center gap-2">
+                            <i data-feather="upload" style="width: 14px; height: 14px;"></i>
+                            <span>Procesar fichas</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Filtros en 2 Niveles (Búsqueda rápida + Avanzados colapsables) -->
+        <form id="filterForm" method="get" class="p-4 border-bottom bg-white">
+            <!-- Nivel 1: Filtros de uso frecuente -->
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label for="filtroRut" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Buscar por RUT</label>
+                    <input type="search" id="filtroRut" name="rut" value="{{ rut_query }}" placeholder="Ej: 12.345.678-9" data-rut-input="true" class="form-control form-control-sm">
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label for="filtroTexto" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Nombre, Cargo o Palabra Clave</label>
+                    <input type="search" id="filtroTexto" name="q" value="{{ q }}" placeholder="Ej: Juan Pérez" class="form-control form-control-sm">
+                </div>
+                <div class="col-12 col-sm-6 col-lg-2">
+                    <label for="filtroFaena" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Faena / Planta</label>
+                    <select id="filtroFaena" name="faena" class="form-select form-select-sm">
+                        <option value="">Todas las Faenas</option>
+                        <option value="SIN_FAENA" {% if faena_filtro == 'SIN_FAENA' %}selected{% endif %}>Sin Faena</option>
+                        {% for f in faenas_disponibles %}
+                            <option value="{{ f.id }}" {% if faena_filtro == f.id|stringformat:"s" %}selected{% endif %}>{{ f.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-2">
+                    <label for="filtroEstado" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Estado</label>
+                    <select id="filtroEstado" name="estado" class="form-select form-select-sm">
+                        <option value="VIGENTE" {% if estado == 'VIGENTE' or not estado %}selected{% endif %}>Vigentes (Activos)</option>
+                        <option value="FINIQUITADO" {% if estado == 'FINIQUITADO' %}selected{% endif %}>Finiquitados</option>
+                        <option value="BLOQUEADO" {% if estado == 'BLOQUEADO' %}selected{% endif %}>Prescindibles</option>
+                        <option value="TODOS" {% if estado == 'TODOS' %}selected{% endif %}>Todos los Registros</option>
+                    </select>
+                </div>
+                <div class="col-12 col-lg-2 d-flex align-items-center gap-2">
+                    <button type="submit" class="btn btn-md btn-primary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1.5">
+                        <i data-feather="search" style="width: 14px; height: 14px;"></i>
+                        <span>Consultar</span>
+                    </button>
+                    <a href="?limpiar=1" class="btn btn-icon btn-light-brand" title="Limpiar filtros">
+                        <i data-feather="rotate-ccw" style="width: 14px; height: 14px;"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Toggle Filtros Avanzados -->
+            <div class="mt-3 pt-2 border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <button type="button" id="btnToggleFiltrosAvanzados" onclick="toggleFiltrosAvanzados()" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2" aria-expanded="{% if filtros_avanzados_activos %}true{% else %}false{% endif %}">
+                    <i data-feather="sliders" style="width: 13px; height: 13px;"></i>
+                    <span>Filtros avanzados</span>
+                    {% if filtros_avanzados_activos %}
+                    <span class="badge bg-soft-primary text-primary fs-10">{{ filtros_avanzados_activos }}</span>
+                    {% endif %}
+                    <i data-feather="chevron-down" id="iconoChevronFiltros" style="width: 13px; height: 13px;" class="{% if filtros_avanzados_activos %}rotate-180{% endif %} transition-transform"></i>
+                </button>
+                <span class="fs-11 text-muted">Área, Sección, Cargo, Tipo Contrato y Datos Faltantes</span>
+            </div>
+
+            <!-- Nivel 2: Filtros Organizacionales y Contractuales (Colapsable) -->
+            <div id="filtrosAvanzados" class="{% if not filtros_avanzados_activos %}hidden{% endif %} mt-3 p-3 rounded-2 bg-light border">
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <label for="filtroArea" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Área</label>
+                        <select id="filtroArea" name="area" class="form-select form-select-sm">
+                            <option value="">Todas las Áreas</option>
+                            {% for a in areas_filtro_opciones %}
+                                <option value="{{ a }}" {% if area_filtro == a %}selected{% endif %}>{{ a }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <label for="filtroSeccion" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Sección</label>
+                        <select id="filtroSeccion" name="seccion" class="form-select form-select-sm">
+                            <option value="">Todas las Secciones</option>
+                            {% for s in secciones_filtro_opciones %}
+                                <option value="{{ s }}" {% if seccion_filtro == s %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <label for="filtroCargo" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Cargo</label>
+                        <select id="filtroCargo" name="cargo" class="form-select form-select-sm">
+                            <option value="">Todos los Cargos</option>
+                            {% for c in cargos_filtro_opciones %}
+                                <option value="{{ c }}" {% if cargo_filtro == c %}selected{% endif %}>{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-6">
+                        <label for="filtroTipoContrato" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Tipo Contrato</label>
+                        <select id="filtroTipoContrato" name="tipo_contrato" class="form-select form-select-sm">
+                            <option value="">Todos los tipos</option>
+                            {% for tc in tipos_contrato %}
+                                <option value="{{ tc }}" {% if tipo_contrato_filtro == tc %}selected{% endif %}>{{ tc }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-6">
+                        <label for="filtroFaltantes" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Datos Faltantes</label>
+                        <select id="filtroFaltantes" name="faltantes" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <option value="1" {% if faltantes == '1' %}selected{% endif %}>Incompletos</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="overflow-hidden rounded-bottom-3">
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-[11px] uppercase text-slate-500 border-y border-slate-200 tracking-wider font-bold">
@@ -590,11 +649,11 @@
                                 </span>
                             {% elif colaborador.estado == 'BLOQUEADO' %}
                                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
-                                    <i class="fa-solid fa-circle text-[6px]"></i> Bloqueado
+                                    <i class="fa-solid fa-circle text-[6px]"></i> Prescindible
                                 </span>
                             {% endif %}
                             {% if colaborador.esta_bloqueado and colaborador.estado != 'BLOQUEADO' %}
-                                <span class="mt-1 block text-[10px] font-semibold text-rose-700" title="Bloqueado en lista negra">Bloqueado</span>
+                                <span class="mt-1 block text-[10px] font-semibold text-rose-700" title="En lista de prescindibles">Prescindible</span>
                             {% endif %}
                         </td>
                         <td class="px-5 py-4">
@@ -643,9 +702,18 @@
             </nav>
         </div>
         {% endif %}
+        </div>
     </div>
-</div></div>
 </div>
+
+{% if puede_ver_prescindibles %}
+<!-- ========================================== -->
+<!-- PANEL 3: PRESCINDIBLES (INTEGRADO)         -->
+<!-- ========================================== -->
+<div id="panelPrescindibles" class="tab-dotacion-content {% if vista_activa != 'prescindibles' %}hidden{% endif %}">
+    {% include 'dotacion/partials/_prescindibles.html' %}
+</div>
+{% endif %}
 
 <script>
 if (window.Chart && window.ChartDataLabels) {
@@ -659,18 +727,49 @@ const COLORES = [
     '#8B5CF6', '#EC4899', '#64748B', '#0D9488', '#EF4444'
 ];
 
-// --- GESTIÓN DE PESTAÑAS (DASHBOARD VS DIRECTORIO - ESTILO DURALUX) ---
+// --- GESTIÓN DE PESTAÑAS (DASHBOARD VS DIRECTORIO VS PRESCINDIBLES) ---
+function toggleFiltrosAvanzados() {
+    const panel = document.getElementById('filtrosAvanzados');
+    const btn = document.getElementById('btnToggleFiltrosAvanzados');
+    const chevron = document.getElementById('iconoChevronFiltros');
+    if (!panel) return;
+    const abrir = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden', !abrir);
+    if (btn) btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    if (chevron) chevron.classList.toggle('rotate-180', abrir);
+}
+
 function cambiarTabDotacion(tab) {
     const panelDashboard = document.getElementById('panelDashboard');
     const panelDirectorio = document.getElementById('panelDirectorio');
+    const panelPrescindibles = document.getElementById('panelPrescindibles');
     const tabBtnDashboard = document.getElementById('tabBtnDashboard');
     const tabBtnDirectorio = document.getElementById('tabBtnDirectorio');
 
     if (!panelDashboard || !panelDirectorio) return;
 
-    if (tab === 'dashboard') {
+    const url = new URL(window.location.href);
+
+    if (tab === 'prescindibles' && panelPrescindibles) {
+        panelDashboard.classList.add('hidden');
+        panelDirectorio.classList.add('hidden');
+        panelPrescindibles.classList.remove('hidden');
+
+        if (tabBtnDirectorio) {
+            tabBtnDirectorio.classList.remove('active');
+            tabBtnDirectorio.setAttribute('aria-selected', 'false');
+        }
+        if (tabBtnDashboard) {
+            tabBtnDashboard.classList.remove('active');
+            tabBtnDashboard.setAttribute('aria-selected', 'false');
+        }
+
+        url.searchParams.set('vista', 'prescindibles');
+        history.replaceState(null, '', url.toString());
+    } else if (tab === 'dashboard') {
         panelDashboard.classList.remove('hidden');
         panelDirectorio.classList.add('hidden');
+        if (panelPrescindibles) panelPrescindibles.classList.add('hidden');
 
         if (tabBtnDashboard) {
             tabBtnDashboard.classList.add('active');
@@ -680,6 +779,9 @@ function cambiarTabDotacion(tab) {
             tabBtnDirectorio.classList.remove('active');
             tabBtnDirectorio.setAttribute('aria-selected', 'false');
         }
+
+        url.searchParams.delete('vista');
+        history.replaceState(null, '', url.toString());
 
         // Posicionar cursor en primer input interactivo de Dashboard
         const inputDashboard = document.getElementById('fechaInicio');
@@ -694,6 +796,7 @@ function cambiarTabDotacion(tab) {
     } else {
         panelDashboard.classList.add('hidden');
         panelDirectorio.classList.remove('hidden');
+        if (panelPrescindibles) panelPrescindibles.classList.add('hidden');
 
         if (tabBtnDirectorio) {
             tabBtnDirectorio.classList.add('active');
@@ -703,6 +806,9 @@ function cambiarTabDotacion(tab) {
             tabBtnDashboard.classList.remove('active');
             tabBtnDashboard.setAttribute('aria-selected', 'false');
         }
+
+        url.searchParams.delete('vista');
+        history.replaceState(null, '', url.toString());
 
         // Posicionar cursor en primer input interactivo de Directorio (filtro RUT)
         const inputDirectorio = document.getElementById('filtroRut') || document.querySelector('#filterForm input');
@@ -2077,8 +2183,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // El Directorio (mantenedor) es la pestaña principal; el Dashboard se abre con #dashboard.
-    if (window.location.hash === '#dashboard') {
+    // El Directorio (mantenedor) es la pestaña principal; Prescindibles con ?vista=prescindibles y Dashboard con #dashboard.
+    if (urlParams.get('vista') === 'prescindibles' && document.getElementById('panelPrescindibles')) {
+        cambiarTabDotacion('prescindibles');
+    } else if (window.location.hash === '#dashboard') {
         cambiarTabDotacion('dashboard');
     } else {
         cambiarTabDotacion('directorio');
@@ -2363,7 +2471,7 @@ window.addEventListener('pageshow', (event) => {
             </button>
         </div>
 
-        <p class="text-xs text-slate-500">Los colaboradores seleccionados quedarán en estado FINIQUITADO y agregados a la Lista de Bloqueados (No recomendables).</p>
+        <p class="text-xs text-slate-500">Los colaboradores seleccionados quedarán en estado FINIQUITADO y agregados a la Lista de Prescindibles (No recomendables).</p>
 
         <form id="formBloqueoMasivo" onsubmit="enviarBloqueoMasivo(event)" class="space-y-4">
             {% csrf_token %}

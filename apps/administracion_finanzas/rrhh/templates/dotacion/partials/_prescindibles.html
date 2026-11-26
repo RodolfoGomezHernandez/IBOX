@@ -1,0 +1,585 @@
+<div id="prescindiblesRoot" data-standalone="{% if prescindibles_standalone %}1{% else %}0{% endif %}" class="space-y-4">
+    <!-- Cabecera y Acciones -->
+    <div class="card border border-gray-200 rounded-3 shadow-sm bg-white overflow-hidden">
+        <div class="card-header bg-white border-bottom px-4 py-3 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="fw-bold text-dark mb-0 fs-16">Registro de Prescindibles</h5>
+                    <span class="badge bg-soft-secondary text-secondary fs-11 fw-bold" id="contadorPrescindibles">{{ total|default:0 }}</span>
+                </div>
+                <p class="text-muted fs-12 mb-0 mt-1">Registro reservado de personas no recomendables para recontratación o ingreso a instalaciones.</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                {% if not prescindibles_standalone %}
+                <button type="button" onclick="cambiarTabDotacion('directorio')" class="btn btn-light-brand d-inline-flex align-items-center gap-2">
+                    <i data-feather="arrow-left" style="width: 14px; height: 14px;"></i>
+                    <span>Volver al Directorio</span>
+                </button>
+                {% endif %}
+                <button type="button" onclick="togglePanelPrescindible('panelCargaMasivaPrescindibles')" class="btn btn-light-brand d-inline-flex align-items-center gap-2">
+                    <i data-feather="upload-cloud" style="width: 14px; height: 14px;"></i>
+                    <span>Carga Masiva</span>
+                </button>
+                <a id="btnExportarPrescindibles"
+                    href="{% url 'dotacion_exportar_bloqueados' %}{% if rut or q %}?{% if rut %}p_rut={{ rut|urlencode }}{% if q %}&{% endif %}{% endif %}{% if q %}p_q={{ q|urlencode }}{% endif %}{% endif %}"
+                    class="btn btn-light-brand d-inline-flex align-items-center gap-2">
+                    <i data-feather="download" style="width: 14px; height: 14px;"></i>
+                    <span>Exportar .xlsx</span>
+                </a>
+                <button type="button" onclick="togglePanelPrescindible('panelAgregarPrescindible')" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                    <i data-feather="user-plus" style="width: 14px; height: 14px;"></i>
+                    <span>Agregar Prescindible</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel Colapsable: Agregar Individual -->
+        <div id="panelAgregarPrescindible" class="hidden border-bottom bg-light/50 p-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                    <h6 class="fw-bold text-dark mb-0 fs-14">Registrar Persona Prescindible</h6>
+                    <p class="text-muted fs-11 mb-0">Esta persona quedará marcada como no recontratable y sincronizada con Dotación y Reclutamiento.</p>
+                </div>
+                <button type="button" onclick="togglePanelPrescindible('panelAgregarPrescindible', false)" class="btn btn-sm btn-icon btn-light-brand" title="Cerrar formulario">
+                    <i data-feather="x" style="width: 14px; height: 14px;"></i>
+                </button>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" id="formPrescindible" class="row g-3">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="prescindible">
+
+                <div class="col-12 col-md-4">
+                    <label for="inputRutPrescindible" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">RUT *</label>
+                    <input type="text" name="rut" id="inputRutPrescindible" placeholder="Ej: 12.345.678-9"
+                        data-rut-input="true" autocomplete="off" class="form-control form-control-sm" required>
+                    <p id="errorRutPrescindible" class="hidden text-danger fs-11 mt-1 mb-0">RUT inválido.</p>
+                    <p id="matchRutPrescindible" class="hidden text-success fs-11 mt-1 mb-0"></p>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label for="inputNombrePrescindible" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Nombre Completo *</label>
+                    <input type="text" name="nombre" id="inputNombrePrescindible" placeholder="APELLIDO APELLIDO NOMBRE"
+                        class="form-control form-control-sm" required>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label for="inputResponsablePrescindible" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Responsable de la Solicitud *</label>
+                    <input type="text" name="responsable_solicitud" id="inputResponsablePrescindible"
+                        placeholder="Ej: Rodrigo Morales (Supervisor)"
+                        class="form-control form-control-sm" required>
+                </div>
+
+                <div class="col-12 col-lg-7">
+                    <label for="inputMotivoPrescindible" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Motivo *</label>
+                    <textarea name="motivo" id="inputMotivoPrescindible" rows="2"
+                        placeholder="Describe detalladamente los hechos y motivos del registro..."
+                        class="form-control form-control-sm" required></textarea>
+                </div>
+
+                <div class="col-12 col-lg-5">
+                    <label for="inputImagenesPrescindible" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">
+                        Evidencias / Respaldo <span class="text-muted fw-normal text-lowercase">(opcional, múltiples)</span>
+                    </label>
+                    <input type="file" name="imagenes_respaldo" id="inputImagenesPrescindible" multiple accept="image/*"
+                        class="form-control form-control-sm" onchange="actualizarPrevisualizacionImagenesPrescindible(this)">
+                    <div id="previewImagenesPrescindible" class="mt-2 d-flex flex-wrap gap-1.5 hidden"></div>
+                </div>
+
+                <div class="col-12 d-flex justify-content-end gap-2 pt-2">
+                    <button type="button" onclick="togglePanelPrescindible('panelAgregarPrescindible', false)" class="btn btn-light-brand">
+                        <span>Cancelar</span>
+                    </button>
+                    <button type="submit" class="btn btn-danger d-inline-flex align-items-center gap-2">
+                        <i data-feather="user-minus" style="width: 14px; height: 14px;"></i>
+                        <span>Registrar Prescindible</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Panel Colapsable: Carga Masiva -->
+        <div id="panelCargaMasivaPrescindibles" class="hidden border-bottom bg-light/50 p-4">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h6 class="fw-bold text-dark mb-0 fs-14">Carga Masiva de Prescindibles (.xlsx)</h6>
+                    <p class="text-muted fs-11 mb-0">Descarga la plantilla oficial, complétala y súbela aquí.</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{% url 'dotacion_plantilla_bloqueados' %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2">
+                        <i data-feather="file-text" style="width: 13px; height: 13px;"></i>
+                        <span>Descargar Plantilla</span>
+                    </a>
+                    <button type="button" onclick="togglePanelPrescindible('panelCargaMasivaPrescindibles', false)" class="btn btn-sm btn-icon btn-light-brand" title="Cerrar">
+                        <i data-feather="x" style="width: 14px; height: 14px;"></i>
+                    </button>
+                </div>
+            </div>
+            <form method="post" enctype="multipart/form-data" action="{% url 'dotacion_carga_masiva_bloqueados' %}" class="row g-2 align-items-center">
+                {% csrf_token %}
+                <div class="col-12 col-md-8 col-lg-9">
+                    <input type="file" name="archivo_masivo" accept=".xlsx" required class="form-control form-control-sm">
+                </div>
+                <div class="col-12 col-md-4 col-lg-3 d-grid">
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2">
+                        <i data-feather="upload" style="width: 14px; height: 14px;"></i>
+                        <span>Procesar Archivo</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Filtros de Búsqueda -->
+        <div class="p-4 border-bottom bg-white">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-sm-5 col-lg-4">
+                    <label for="inputFiltroRutPrescindibles" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Buscar por RUT</label>
+                    <input type="search" id="inputFiltroRutPrescindibles" value="{{ rut }}"
+                        placeholder="Ej: 12.345.678-9" data-rut-input="true" autocomplete="off"
+                        class="form-control form-control-sm">
+                </div>
+                <div class="col-12 col-sm-7 col-lg-6">
+                    <label for="inputFiltroTextoPrescindibles" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Buscar por Nombre o Motivo</label>
+                    <input type="search" id="inputFiltroTextoPrescindibles" value="{{ q }}"
+                        placeholder="Ej: Juan Pérez o motivo..."
+                        class="form-control form-control-sm">
+                </div>
+                <div class="col-12 col-lg-2 d-flex justify-content-lg-end gap-2">
+                    <button type="button" onclick="limpiarFiltrosPrescindibles()" class="btn btn-light-brand w-100 d-inline-flex align-items-center justify-content-center gap-2" title="Limpiar filtros">
+                        <i data-feather="rotate-ccw" style="width: 14px; height: 14px;"></i>
+                        <span>Limpiar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listado -->
+        <div class="divide-y divide-slate-100" id="listaPrescindibles">
+            {% for p in bloqueados %}
+            <div class="d-flex flex-column flex-md-row align-items-md-start gap-3 px-4 py-3 hover:bg-slate-50 transition" id="prescindible-{{ p.pk }}">
+                <!-- Avatar -->
+                <div class="flex-shrink-0">
+                    {% if p.foto %}
+                        <img src="{{ p.foto.url }}" alt="{{ p.nombre_completo }}"
+                            class="w-11 h-11 rounded-full object-cover border border-slate-200">
+                    {% else %}
+                        <div class="w-11 h-11 rounded-full bg-soft-secondary text-secondary d-flex align-items-center justify-content-center fw-bold fs-14 border border-gray-200">
+                            {{ p.nombre_completo|make_list|first }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Info -->
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <p class="fw-bold text-dark fs-13 mb-0">{{ p.nombre_completo }}</p>
+                        <span class="badge bg-light text-muted font-monospace fs-11 border">{{ p.rut_formateado }}</span>
+                        <span class="badge bg-soft-warning text-warning fs-10">
+                            Solicitado por: {{ p.responsable_solicitud|default:"No especificado" }}
+                        </span>
+                    </div>
+                    <p class="fs-12 text-muted mt-1.5 mb-0 whitespace-pre-line bg-light p-2 rounded border">{{ p.motivo }}</p>
+
+                    {% if p.adjuntos.all %}
+                    <div class="mt-2 d-flex flex-wrap align-items-center gap-1.5">
+                        <span class="fs-10 fw-bold text-muted text-uppercase me-1">Respaldo ({{ p.adjuntos.count }}):</span>
+                        {% for adj in p.adjuntos.all %}
+                        <button type="button"
+                            onclick="abrirVisorImagenPrescindible('{{ adj.imagen_url|escapejs }}', '{{ p.nombre_completo|escapejs }} - Respaldo {{ forloop.counter }}', 'Solicitado por: {{ p.responsable_solicitud|escapejs }} | {{ p.motivo|escapejs }}')"
+                            class="relative w-10 h-10 rounded overflow-hidden border border-slate-300 hover:border-primary transition" title="Ver evidencia">
+                            <img src="{{ adj.imagen_url }}" alt="Respaldo {{ forloop.counter }}" class="w-full h-full object-cover">
+                        </button>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Meta + Acción -->
+                <div class="text-md-end flex-shrink-0 d-flex flex-md-column align-items-center align-items-md-end justify-content-between gap-2">
+                    <div>
+                        <p class="fs-11 text-muted mb-0">{{ p.fecha_bloqueo|date:"d/m/Y" }}</p>
+                        <p class="fs-11 text-muted mb-0">
+                            por {% if p.bloqueado_por %}{{ p.bloqueado_por.get_full_name|default:p.bloqueado_por.username }}{% else %}—{% endif %}
+                        </p>
+                    </div>
+                    <button type="button" onclick="abrirModalHabilitarPrescindible({{ p.pk }}, '{{ p.nombre_completo|escapejs }}')"
+                        class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5">
+                        <i data-feather="unlock" style="width: 12px; height: 12px;"></i>
+                        <span>Habilitar</span>
+                    </button>
+                </div>
+            </div>
+            {% empty %}
+            <div class="p-5 text-center" id="listaPrescindiblesVacia">
+                <i data-feather="user-check" class="text-muted mb-2" style="width: 32px; height: 32px;"></i>
+                <p class="text-muted fw-semibold mb-1 fs-13">No hay registros de prescindibles.</p>
+                <p class="text-muted fs-12 mb-0">Puedes agregar registros o ajustar los filtros de búsqueda.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Paginación -->
+        <div id="paginacionPrescindibles">
+            {% if bloqueados.has_other_pages %}
+            <div class="px-4 py-3 border-top bg-light d-flex align-items-center justify-content-between">
+                <p class="fs-12 text-muted mb-0">
+                    Página {{ bloqueados.number }} de {{ bloqueados.paginator.num_pages }} · {{ bloqueados.paginator.count }} registros
+                </p>
+                <div class="d-flex gap-2">
+                    {% if bloqueados.has_previous %}
+                    <a href="{% if prescindibles_standalone %}?page={{ bloqueados.previous_page_number }}{% if rut %}&rut={{ rut|urlencode }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}{% else %}?vista=prescindibles&p_page={{ bloqueados.previous_page_number }}{% if rut %}&p_rut={{ rut|urlencode }}{% endif %}{% if q %}&p_q={{ q|urlencode }}{% endif %}{% endif %}"
+                        class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1">
+                        <i data-feather="chevron-left" style="width: 12px; height: 12px;"></i>
+                        <span>Anterior</span>
+                    </a>
+                    {% endif %}
+                    {% if bloqueados.has_next %}
+                    <a href="{% if prescindibles_standalone %}?page={{ bloqueados.next_page_number }}{% if rut %}&rut={{ rut|urlencode }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}{% else %}?vista=prescindibles&p_page={{ bloqueados.next_page_number }}{% if rut %}&p_rut={{ rut|urlencode }}{% endif %}{% if q %}&p_q={{ q|urlencode }}{% endif %}{% endif %}"
+                        class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1">
+                        <span>Siguiente</span>
+                        <i data-feather="chevron-right" style="width: 12px; height: 12px;"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal Habilitar Persona -->
+<div id="modalHabilitarPrescindible" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" onclick="cerrarModalHabilitarPrescindible()">
+    <div class="bg-white rounded-3 shadow-lg max-w-md w-full overflow-hidden border border-gray-200" onclick="event.stopPropagation()">
+        <div class="px-4 py-3 border-bottom bg-white d-flex align-items-center justify-content-between">
+            <div>
+                <h6 class="fw-bold text-dark mb-0 fs-14" id="modalNombrePrescindible"></h6>
+                <p class="fs-11 text-muted mb-0 mt-0.5">Confirma la habilitación para remover de prescindibles.</p>
+            </div>
+            <button type="button" onclick="cerrarModalHabilitarPrescindible()" class="btn btn-sm btn-icon btn-light-brand">
+                <i data-feather="x" style="width: 14px; height: 14px;"></i>
+            </button>
+        </div>
+        <div class="p-4 space-y-3">
+            <div>
+                <label for="motivoHabilitarPrescindible" class="form-label fs-11 fw-bold text-muted text-uppercase mb-1">Motivo *</label>
+                <textarea id="motivoHabilitarPrescindible" rows="2" placeholder="Motivo de habilitación..." class="form-control form-control-sm"></textarea>
+                <p id="errorHabilitarPrescindible" class="hidden text-danger fs-11 mt-1 mb-0">El motivo es obligatorio.</p>
+            </div>
+            <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                <button type="button" onclick="cerrarModalHabilitarPrescindible()" class="btn btn-light-brand">
+                    <span>Cancelar</span>
+                </button>
+                <button type="button" id="btnConfirmarHabilitarPrescindible" onclick="confirmarHabilitarPrescindible()" class="btn btn-success d-inline-flex align-items-center gap-2">
+                    <i data-feather="check" style="width: 14px; height: 14px;"></i>
+                    <span>Confirmar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Visor Imagen -->
+<div id="modalVisorImagenPrescindible" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4" onclick="cerrarVisorImagenPrescindible()">
+    <div class="bg-white rounded-3 shadow-lg max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
+        <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between bg-light">
+            <h6 id="visorTituloPrescindible" class="fw-bold text-dark fs-13 mb-0 truncate"></h6>
+            <button type="button" onclick="cerrarVisorImagenPrescindible()" class="btn btn-sm btn-icon btn-light-brand">
+                <i data-feather="x" style="width: 14px; height: 14px;"></i>
+            </button>
+        </div>
+        <div class="p-4 overflow-auto flex-1 d-flex align-items-center justify-content-center bg-light">
+            <img id="visorImgPrescindible" src="" alt="Evidencia" class="max-w-full max-h-[65vh] object-contain rounded shadow-sm">
+        </div>
+        <div class="p-3 bg-white border-top fs-12 text-muted fw-medium" id="visorDescripcionPrescindible"></div>
+    </div>
+</div>
+
+<div id="toastPrescindibles" class="hidden fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-3 shadow-lg text-white fw-semibold fs-12"></div>
+
+<script>
+(function () {
+    const root = document.getElementById('prescindiblesRoot');
+    if (!root) return;
+
+    const esStandalone = root.dataset.standalone === '1';
+    const paramRut = esStandalone ? 'rut' : 'p_rut';
+    const paramQ = esStandalone ? 'q' : 'p_q';
+    const paramPage = esStandalone ? 'page' : 'p_page';
+    const API_BUSCAR_RUT = "{% url 'dotacion_api_buscar_rut' %}";
+    const URL_EXPORTAR = "{% url 'dotacion_exportar_bloqueados' %}";
+
+    let pkActualPrescindible = null;
+    let timerRutPrescindible = null;
+
+    window.togglePanelPrescindible = function (panelId, forzarEstado) {
+        const panel = document.getElementById(panelId);
+        if (!panel) return;
+        const otros = ['panelAgregarPrescindible', 'panelCargaMasivaPrescindibles'].filter(id => id !== panelId);
+        const abrir = typeof forzarEstado === 'boolean' ? forzarEstado : panel.classList.contains('hidden');
+        otros.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        });
+        panel.classList.toggle('hidden', !abrir);
+        if (abrir && panelId === 'panelAgregarPrescindible') {
+            const inp = document.getElementById('inputRutPrescindible');
+            if (inp) inp.focus();
+        }
+    };
+
+    function notificarPrescindible(mensaje, ok = true) {
+        if (typeof showToast === 'function' && !esStandalone) {
+            showToast(mensaje, ok ? 'success' : 'error');
+            return;
+        }
+        const t = document.getElementById('toastPrescindibles');
+        if (!t) return;
+        t.className = `fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-3 shadow-lg text-white fw-semibold fs-12 ${ok ? 'bg-success' : 'bg-danger'}`;
+        t.textContent = mensaje;
+        t.classList.remove('hidden');
+        setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    async function buscarDotacionPorRutPrescindible(rut) {
+        const match = document.getElementById('matchRutPrescindible');
+        const inputNombre = document.getElementById('inputNombrePrescindible');
+        if (!match || !inputNombre) return;
+
+        match.classList.add('hidden');
+        match.textContent = '';
+        if (window.RutUtils && !window.RutUtils.isValid(rut)) return;
+
+        try {
+            const res = await fetch(`${API_BUSCAR_RUT}?rut=${encodeURIComponent(rut)}`);
+            const data = await res.json();
+            if (!data.encontrado) return;
+            inputNombre.value = (data.nombre || '').toUpperCase();
+            match.textContent = `Coincidencia en dotación: ${data.nombre} · ${data.estado}`;
+            match.classList.remove('hidden');
+        } catch (e) {
+            match.classList.add('hidden');
+        }
+    }
+
+    const inputRut = document.getElementById('inputRutPrescindible');
+    if (inputRut) {
+        inputRut.addEventListener('input', function () {
+            document.getElementById('errorRutPrescindible')?.classList.add('hidden');
+            clearTimeout(timerRutPrescindible);
+            const rut = this.value;
+            timerRutPrescindible = setTimeout(() => buscarDotacionPorRutPrescindible(rut), 350);
+        });
+    }
+
+    window.actualizarPrevisualizacionImagenesPrescindible = function (input) {
+        const contenedor = document.getElementById('previewImagenesPrescindible');
+        if (!contenedor) return;
+        contenedor.innerHTML = '';
+        if (!input.files || input.files.length === 0) {
+            contenedor.classList.add('hidden');
+            return;
+        }
+        contenedor.classList.remove('hidden');
+        Array.from(input.files).forEach(file => {
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-soft-secondary text-secondary fs-10 text-truncate';
+            badge.style.maxWidth = '160px';
+            badge.textContent = file.name;
+            contenedor.appendChild(badge);
+        });
+    };
+
+    window.abrirVisorImagenPrescindible = function (url, titulo, descripcion) {
+        document.getElementById('visorImgPrescindible').src = url;
+        document.getElementById('visorTituloPrescindible').textContent = titulo;
+        document.getElementById('visorDescripcionPrescindible').textContent = descripcion || '';
+        document.getElementById('modalVisorImagenPrescindible').classList.remove('hidden');
+    };
+
+    window.cerrarVisorImagenPrescindible = function () {
+        document.getElementById('modalVisorImagenPrescindible').classList.add('hidden');
+        document.getElementById('visorImgPrescindible').src = '';
+    };
+
+    ['inputNombrePrescindible', 'inputMotivoPrescindible', 'inputResponsablePrescindible'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', function () {
+            const pos = this.selectionStart;
+            this.value = this.value.toUpperCase();
+            this.setSelectionRange(pos, pos);
+        });
+    });
+
+    const formPrescindible = document.getElementById('formPrescindible');
+    if (formPrescindible) {
+        formPrescindible.addEventListener('submit', function (e) {
+            const rut = document.getElementById('inputRutPrescindible')?.value || '';
+            const rutValido = window.RutUtils ? window.RutUtils.isValid(rut) : true;
+            if (!rutValido) {
+                e.preventDefault();
+                document.getElementById('errorRutPrescindible')?.classList.remove('hidden');
+                return;
+            }
+            if (typeof mostrarLoader === 'function') mostrarLoader('Guardando...');
+        });
+    }
+
+    window.abrirModalHabilitarPrescindible = function (pk, nombre) {
+        pkActualPrescindible = pk;
+        document.getElementById('modalNombrePrescindible').textContent = nombre;
+        document.getElementById('motivoHabilitarPrescindible').value = '';
+        document.getElementById('errorHabilitarPrescindible').classList.add('hidden');
+        document.getElementById('modalHabilitarPrescindible').classList.remove('hidden');
+    };
+
+    window.cerrarModalHabilitarPrescindible = function () {
+        document.getElementById('modalHabilitarPrescindible').classList.add('hidden');
+        pkActualPrescindible = null;
+    };
+
+    window.confirmarHabilitarPrescindible = async function () {
+        const motivo = (document.getElementById('motivoHabilitarPrescindible').value || '').trim();
+        if (!motivo) {
+            document.getElementById('errorHabilitarPrescindible').classList.remove('hidden');
+            return;
+        }
+
+        const btn = document.getElementById('btnConfirmarHabilitarPrescindible');
+        btn.disabled = true;
+        const csrfToken = typeof getCsrfToken === 'function' ? getCsrfToken() : (
+            document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+        );
+
+        try {
+            const fd = new FormData();
+            fd.append('motivo', motivo);
+            fd.append('csrfmiddlewaretoken', csrfToken);
+
+            const res = await fetch(`/dotacion/bloqueados/desbloquear/${pkActualPrescindible}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd,
+            });
+            const data = await res.json();
+
+            if (data.ok) {
+                const pkEliminado = pkActualPrescindible;
+                cerrarModalHabilitarPrescindible();
+                notificarPrescindible(`${data.nombre} habilitado correctamente.`, true);
+
+                const el = document.getElementById(`prescindible-${pkEliminado}`);
+                if (el) {
+                    el.style.transition = 'opacity 0.25s';
+                    el.style.opacity = '0';
+                    setTimeout(() => {
+                        el.remove();
+                        const contador = document.getElementById('contadorPrescindibles');
+                        const contadorMenu = document.getElementById('menuContadorPrescindibles');
+                        const nuevo = Math.max(0, (parseInt(contador?.textContent || '0', 10) || 0) - 1);
+                        if (contador) contador.textContent = nuevo;
+                        if (contadorMenu) contadorMenu.textContent = nuevo;
+                        if (nuevo <= 0) {
+                            const lista = document.getElementById('listaPrescindibles');
+                            if (lista) {
+                                lista.innerHTML = `
+                                    <div class="p-5 text-center" id="listaPrescindiblesVacia">
+                                        <i data-feather="user-check" class="text-muted mb-2" style="width: 32px; height: 32px;"></i>
+                                        <p class="text-muted fw-semibold mb-1 fs-13">No hay registros de prescindibles.</p>
+                                    </div>`;
+                                if (typeof feather !== 'undefined') feather.replace();
+                            }
+                        }
+                    }, 250);
+                }
+            } else {
+                notificarPrescindible(data.error || 'Error al habilitar.', false);
+            }
+        } catch (e) {
+            notificarPrescindible('Error de conexión.', false);
+        } finally {
+            btn.disabled = false;
+        }
+    };
+
+    const inputFiltroRut = document.getElementById('inputFiltroRutPrescindibles');
+    const inputFiltroTexto = document.getElementById('inputFiltroTextoPrescindibles');
+    const lista = document.getElementById('listaPrescindibles');
+    const contador = document.getElementById('contadorPrescindibles');
+    const paginacion = document.getElementById('paginacionPrescindibles');
+    const btnExportar = document.getElementById('btnExportarPrescindibles');
+
+    function actualizarLinkExportacion(rutVal, qVal) {
+        if (!btnExportar) return;
+        const params = new URLSearchParams();
+        if (rutVal) params.set(paramRut, rutVal);
+        if (qVal) params.set(paramQ, qVal);
+        const qs = params.toString();
+        btnExportar.href = qs ? `${URL_EXPORTAR}?${qs}` : URL_EXPORTAR;
+    }
+
+    function construirUrlFiltro(rutVal, qVal) {
+        const url = new URL(window.location.href);
+        if (!esStandalone) url.searchParams.set('vista', 'prescindibles');
+        if (rutVal) url.searchParams.set(paramRut, rutVal); else url.searchParams.delete(paramRut);
+        if (qVal) url.searchParams.set(paramQ, qVal); else url.searchParams.delete(paramQ);
+        url.searchParams.delete(paramPage);
+        return url;
+    }
+
+    let filtroTimer = null;
+    let fetchController = null;
+
+    function cargarPrescindibles() {
+        if (!lista) return;
+        const rutVal = inputFiltroRut ? inputFiltroRut.value.trim() : '';
+        const qVal = inputFiltroTexto ? inputFiltroTexto.value.trim() : '';
+        const url = construirUrlFiltro(rutVal, qVal);
+
+        if (fetchController) fetchController.abort();
+        fetchController = new AbortController();
+
+        fetch(url.toString(), {
+            signal: fetchController.signal,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        })
+            .then(res => res.text())
+            .then(html => {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const nuevaLista = doc.getElementById('listaPrescindibles');
+                const nuevoContador = doc.getElementById('contadorPrescindibles');
+                const nuevaPaginacion = doc.getElementById('paginacionPrescindibles');
+
+                if (nuevaLista) lista.innerHTML = nuevaLista.innerHTML;
+                if (contador && nuevoContador) contador.textContent = nuevoContador.textContent;
+                if (paginacion) paginacion.innerHTML = nuevaPaginacion ? nuevaPaginacion.innerHTML : '';
+
+                history.replaceState(null, '', url.toString());
+                actualizarLinkExportacion(rutVal, qVal);
+                if (typeof feather !== 'undefined') feather.replace();
+            })
+            .catch(err => {
+                if (err && err.name === 'AbortError') return;
+                window.location.href = url.toString();
+            });
+    }
+
+    function onFiltroInput() {
+        clearTimeout(filtroTimer);
+        const rutVal = inputFiltroRut ? inputFiltroRut.value.trim() : '';
+        const qVal = inputFiltroTexto ? inputFiltroTexto.value.trim() : '';
+        actualizarLinkExportacion(rutVal, qVal);
+        filtroTimer = setTimeout(cargarPrescindibles, 300);
+    }
+
+    window.limpiarFiltrosPrescindibles = function () {
+        if (inputFiltroRut) inputFiltroRut.value = '';
+        if (inputFiltroTexto) inputFiltroTexto.value = '';
+        actualizarLinkExportacion('', '');
+        cargarPrescindibles();
+    };
+
+    if (inputFiltroRut) inputFiltroRut.addEventListener('input', onFiltroInput);
+    if (inputFiltroTexto) inputFiltroTexto.addEventListener('input', onFiltroInput);
+})();
+</script>
