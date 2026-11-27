@@ -30,7 +30,6 @@ from ..forms import (
     CargaFichasForm,
     CargaRotacionForm,
     ColaboradorForm,
-    PerfilCargoForm,
     GerenciaAreaForm,
     SeccionForm,
     TurnoForm,
@@ -43,11 +42,9 @@ from ..forms import (
     SectorForm,
     TallaRopaForm,
     FaenaForm,
-    construir_perfil_formsets,
 )
 from ..models import (
     Colaborador,
-    PerfilCargo,
     PersonaBloqueada,
     AdjuntoPersonaBloqueada,
     CargoEstandar,
@@ -82,9 +79,6 @@ logger = logging.getLogger(__name__)
 
 from .common import (
     _redirect_mantenedor_or_next,
-)
-from .perfiles_views import (
-    _catalogo_distinto_colaborador,
 )
 
 @login_required
@@ -229,7 +223,7 @@ def configuracion_organizacional(request):
                 messages.error(request, f"Error guardando faena: {form.errors}")
 
     # Querysets con filtro de búsqueda opcional
-    cargos_qs = CargoEstandar.objects.select_related('seccion', 'seccion__gerencia').prefetch_related('perfiles').all().order_by('nombre')
+    cargos_qs = CargoEstandar.objects.select_related('seccion', 'seccion__gerencia').all().order_by('nombre')
     gerencias_qs = GerenciaArea.objects.all().order_by('orden', 'nombre')
     secciones_qs = Seccion.objects.select_related('gerencia').all().order_by('nombre')
     turnos_qs = Turno.objects.all().order_by('nombre_turno')
@@ -284,7 +278,6 @@ def configuracion_organizacional(request):
         'form_talla': TallaRopaForm(),
         'form_faena': FaenaForm(),
         'total_cargos': CargoEstandar.objects.count(),
-        'total_perfiles': PerfilCargo.objects.count(),
         'total_gerencias': GerenciaArea.objects.count(),
         'total_secciones': Seccion.objects.count(),
         'total_turnos': Turno.objects.count(),
@@ -770,7 +763,10 @@ def importar_configuracion_masiva(request):
             # Las filas rechazadas por jerarquía incompleta deben verse: si se
             # descartan en silencio el usuario cree que se importó todo.
             _avisar_filas_rechazadas(request, [
-                error for datos in resumen.values() for error in datos.get('errores', [])
+                error
+                for datos in resumen.values()
+                if isinstance(datos, dict)
+                for error in datos.get('errores', [])
             ])
 
         elif metodo == 'pegado':

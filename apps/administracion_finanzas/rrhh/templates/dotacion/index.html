@@ -61,95 +61,98 @@
     </div>
 
     <!-- PANEL 1: DOTACIÓN A HOY (Gráfico por Gerencia + Panel Lateral de KPIs) -->
-    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div class="flex items-center">
-                <div class="h-10 w-1.5 bg-[#FF5500] rounded-full mr-3.5 shrink-0"></div>
+    <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+        <div class="card-header bg-white border-bottom px-4 py-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="wd-45 ht-45 rounded-2 bg-soft-primary text-primary d-flex align-items-center justify-content-center shrink-0">
+                    <i data-feather="bar-chart-2" style="width: 20px; height: 20px;"></i>
+                </div>
                 <div>
-                    <h2 class="text-2xl lg:text-3xl font-black text-[#001E3D] tracking-tight uppercase">DOTACIÓN A HOY</h2>
-                    <p class="text-xs font-black text-[#FF5500] tracking-wider uppercase mt-0.5" id="subtituloDotacionHoy">{{ fecha_hoy_texto }}</p>
+                    <h5 class="fw-bold text-dark mb-0 fs-16">Dotación a Hoy</h5>
+                    <p class="text-primary fs-12 fw-semibold mb-0 mt-0.5" id="subtituloDotacionHoy">{{ fecha_hoy_texto }}</p>
                 </div>
             </div>
-            <div class="flex items-center gap-3 self-start sm:self-auto">
-                <div class="bg-[#001E3D] text-white px-5 py-2.5 rounded-xl shadow-md text-right border border-slate-800">
-                    <p class="text-[10px] uppercase font-bold text-slate-300 tracking-wider leading-none mb-1">TOTAL GENERAL</p>
-                    <p class="text-xl font-black leading-none flex items-baseline justify-end gap-1.5">
-                        <span class="text-[#FF5500] text-3xl font-black" id="badgeDotacionHoyTotal">{{ kpis.vigentes }}</span>
-                        <span class="text-xs uppercase font-bold text-white tracking-wider">COLABORADORES</span>
-                    </p>
-                </div>
+            <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-2 bg-soft-primary border border-primary-subtle">
+                <span class="fs-11 fw-bold text-uppercase text-muted">Total General:</span>
+                <span class="fs-20 fw-bold text-primary lh-1" id="badgeDotacionHoyTotal">{{ kpis.vigentes }}</span>
+                <span class="fs-11 fw-bold text-uppercase text-dark">Colaboradores</span>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-center">
-            <!-- Gráfico de distribución de vigentes por gerencia -->
-            <div class="xl:col-span-8 2xl:col-span-9">
-                <div class="h-80 relative">
-                    <canvas id="chartArea"></canvas>
-                </div>
-            </div>
-
-            <!-- Panel Lateral de KPIs -->
-            <div class="xl:col-span-4 2xl:col-span-3 flex flex-col gap-3">
-                <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-100 border-l-4 border-l-emerald-500 flex items-center justify-between">
-                    <div>
-                        <p class="text-[10px] uppercase font-bold text-emerald-600 tracking-wider">INDEFINIDOS</p>
-                        <p class="text-2xl font-black text-[#001E3D]" id="lateralKpiIndefinidos">{{ kpis.indefinidos }}</p>
-                    </div>
-                    <div class="h-10 w-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500 text-lg">
-                        <i class="fa-solid fa-file-circle-check"></i>
+        <div class="card-body p-4">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-center">
+                <!-- Gráfico de distribución de vigentes por gerencia -->
+                <div class="xl:col-span-8 2xl:col-span-9">
+                    <div class="h-80 relative">
+                        <canvas id="chartArea"></canvas>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-100 border-l-4 border-l-[#FF5500] flex items-center justify-between">
-                    <div>
-                        <p class="text-[10px] uppercase font-bold text-[#FF5500] tracking-wider">OBRA O FAENA</p>
-                        <p class="text-2xl font-black text-[#001E3D]" id="lateralKpiObraFaena">{{ kpis.obra_faena }}</p>
+                <!-- Panel Lateral de KPIs -->
+                <div class="xl:col-span-4 2xl:col-span-3 flex flex-col gap-3">
+                    <div class="card border border-gray-200 rounded-2 p-3 mb-0 shadow-none">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <p class="fs-10 fw-bold text-uppercase text-success mb-1">Indefinidos</p>
+                                <div class="fs-22 fw-bold text-dark lh-1" id="lateralKpiIndefinidos">{{ kpis.indefinidos }}</div>
+                            </div>
+                            <div class="wd-40 ht-40 rounded-2 bg-soft-success text-success d-flex align-items-center justify-content-center shrink-0">
+                                <i data-feather="file-text" style="width: 18px; height: 18px;"></i>
+                            </div>
+                        </div>
                     </div>
-                    <div class="h-10 w-10 rounded-full bg-orange-50 flex items-center justify-center text-[#FF5500] text-lg">
-                        <i class="fa-solid fa-helmet-safety"></i>
-                    </div>
-                </div>
 
-                <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-100 border-l-4 border-l-purple-500 flex items-center justify-between">
-                    <div>
-                        <p class="text-[10px] uppercase font-bold text-purple-600 tracking-wider">ROL PRIVADO</p>
-                        <p class="text-2xl font-black text-[#001E3D]" id="lateralKpiRolPrivado">{{ kpis.rol_privado }}</p>
+                    <div class="card border border-gray-200 rounded-2 p-3 mb-0 shadow-none">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <p class="fs-10 fw-bold text-uppercase text-warning mb-1">Obra o Faena</p>
+                                <div class="fs-22 fw-bold text-dark lh-1" id="lateralKpiObraFaena">{{ kpis.obra_faena }}</div>
+                            </div>
+                            <div class="wd-40 ht-40 rounded-2 bg-soft-warning text-warning d-flex align-items-center justify-content-center shrink-0">
+                                <i data-feather="briefcase" style="width: 18px; height: 18px;"></i>
+                            </div>
+                        </div>
                     </div>
-                    <div class="h-10 w-10 rounded-full bg-purple-50 flex items-center justify-center text-purple-500 text-lg">
-                        <i class="fa-solid fa-user-shield"></i>
-                    </div>
-                </div>
 
-                <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-100 border-l-4 border-l-rose-500 flex items-center justify-between">
-                    <div>
-                        <p class="text-[10px] uppercase font-bold text-rose-600 tracking-wider">FINIQUITADOS DEL MES</p>
-                        <p class="text-2xl font-black text-[#001E3D]" id="lateralKpiFiniquitados">{{ kpis.finiquitados_periodo }}</p>
-                        <p class="text-[10px] text-slate-500 {% if not kpis.finiquitados_periodo_recontratados %}hidden{% endif %}" id="lateralKpiFiniquitadosRecontratados" title="Finiquitos del mes de personas que después fueron recontratadas: hoy están vigentes, pero su finiquito cuenta igual que en GREX.">Incluye <span>{{ kpis.finiquitados_periodo_recontratados }}</span> de recontratados</p>
+                    <div class="card border border-gray-200 rounded-2 p-3 mb-0 shadow-none">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <p class="fs-10 fw-bold text-uppercase text-info mb-1">Rol Privado</p>
+                                <div class="fs-22 fw-bold text-dark lh-1" id="lateralKpiRolPrivado">{{ kpis.rol_privado }}</div>
+                            </div>
+                            <div class="wd-40 ht-40 rounded-2 bg-soft-info text-info d-flex align-items-center justify-content-center shrink-0">
+                                <i data-feather="shield" style="width: 18px; height: 18px;"></i>
+                            </div>
+                        </div>
                     </div>
-                    <div class="h-10 w-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500 text-lg">
-                        <i class="fa-solid fa-user-xmark"></i>
-                    </div>
-                </div>
 
-                <!-- Divisor = -->
-                <div class="flex items-center justify-center my-0.5">
-                    <div class="h-7 w-7 rounded-full bg-[#FF5500] text-white flex items-center justify-center font-black text-sm shadow">
-                        =
+                    <div class="card border border-gray-200 rounded-2 p-3 mb-0 shadow-none">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <p class="fs-10 fw-bold text-uppercase text-danger mb-1">Finiquitados del Mes</p>
+                                <div class="fs-22 fw-bold text-dark lh-1" id="lateralKpiFiniquitados">{{ kpis.finiquitados_periodo }}</div>
+                                <p class="fs-11 text-muted mb-0 mt-1 {% if not kpis.finiquitados_periodo_recontratados %}hidden{% endif %}" id="lateralKpiFiniquitadosRecontratados" title="Finiquitos del mes de personas que después fueron recontratadas: hoy están vigentes, pero su finiquito cuenta igual que en GREX.">Incluye <span>{{ kpis.finiquitados_periodo_recontratados }}</span> de recontratados</p>
+                            </div>
+                            <div class="wd-40 ht-40 rounded-2 bg-soft-danger text-danger d-flex align-items-center justify-content-center shrink-0">
+                                <i data-feather="user-x" style="width: 18px; height: 18px;"></i>
+                            </div>
+                        </div>
                     </div>
-                </div>
 
-                <!-- Resumen Total General -->
-                <div class="bg-[#001E3D] rounded-xl p-4 text-white shadow-md relative overflow-hidden flex items-center gap-3.5">
-                    <div class="h-11 w-11 rounded-full bg-[#FF5500] text-white flex items-center justify-center text-lg shrink-0 shadow">
-                        <i class="fa-solid fa-users"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <p class="text-[10px] uppercase font-bold text-slate-300 tracking-wider leading-none">TOTAL</p>
-                        <p class="text-2xl font-black leading-none mt-1 flex items-baseline gap-1.5">
-                            <span class="text-[#FF5500] text-3xl font-black" id="badgeKpiTotalGeneral">{{ kpis.total_general_personas }}</span>
-                            <span class="text-xs uppercase font-bold text-slate-200 tracking-wider">PERSONAS</span>
-                        </p>
+                    <!-- Resumen Total General -->
+                    <div class="card border-0 rounded-2 p-3 mb-0 bg-dark text-white shadow-sm">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="wd-40 ht-40 rounded-2 bg-primary text-white d-flex align-items-center justify-content-center shrink-0">
+                                <i data-feather="users" style="width: 18px; height: 18px;"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="fs-10 fw-bold text-uppercase text-white-50 mb-1 lh-1">Total Personas</p>
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="fs-22 fw-bold text-white lh-1" id="badgeKpiTotalGeneral">{{ kpis.total_general_personas }}</span>
+                                    <span class="fs-11 fw-semibold text-white-50 text-uppercase">Registros</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -157,141 +160,160 @@
     </div>
 
     <!-- PANEL 2: EVOLUCIÓN DE DOTACIÓN (Línea de tendencia) -->
-    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div class="flex items-center">
-                <div class="h-10 w-1.5 bg-[#FF5500] rounded-full mr-3.5 shrink-0"></div>
+    <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+        <div class="card-header bg-white border-bottom px-4 py-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="wd-45 ht-45 rounded-2 bg-soft-primary text-primary d-flex align-items-center justify-content-center shrink-0">
+                    <i data-feather="trending-up" style="width: 20px; height: 20px;"></i>
+                </div>
                 <div>
-                    <h2 class="text-2xl lg:text-3xl font-black text-[#001E3D] tracking-tight uppercase">EVOLUCIÓN DE DOTACIÓN</h2>
-                    <p class="text-xs font-black text-[#FF5500] tracking-wider uppercase mt-0.5" id="subtituloEvolucionPeriodo">{{ periodo_texto }}</p>
+                    <h5 class="fw-bold text-dark mb-0 fs-16">Evolución de Dotación</h5>
+                    <p class="text-primary fs-12 fw-semibold mb-0 mt-0.5" id="subtituloEvolucionPeriodo">{{ periodo_texto }}</p>
                 </div>
             </div>
-            <div class="flex items-center gap-3 self-start sm:self-auto">
-                <div class="bg-[#001E3D] text-white px-5 py-2.5 rounded-xl shadow-md flex items-center gap-3 border border-slate-800">
-                    <div class="h-10 w-10 rounded-full bg-[#FF5500] text-white flex items-center justify-center text-lg shrink-0 shadow-sm">
-                        <i class="fa-solid fa-users"></i>
-                    </div>
-                    <div class="text-left">
-                        <p class="text-[10px] uppercase font-bold text-slate-300 tracking-wider leading-none mb-1">DOTACIÓN ACTUAL</p>
-                        <p class="text-xl font-black leading-none flex items-baseline gap-1.5">
-                            <span class="text-[#FF5500] text-2xl font-black" id="badgeEvolucionTotal">{{ kpis.vigentes }}</span>
-                            <span class="text-xs uppercase font-bold text-white tracking-wider">COLABORADORES</span>
-                        </p>
-                    </div>
-                </div>
+            <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-2 bg-soft-primary border border-primary-subtle">
+                <i data-feather="users" class="text-primary" style="width: 15px; height: 15px;"></i>
+                <span class="fs-11 fw-bold text-uppercase text-muted">Dotación Actual:</span>
+                <span class="fs-18 fw-bold text-primary lh-1" id="badgeEvolucionTotal">{{ kpis.vigentes }}</span>
+                <span class="fs-11 fw-bold text-uppercase text-dark">Colaboradores</span>
             </div>
         </div>
-        <div class="h-72 lg:h-80 relative">
-            <canvas id="chartDotacion"></canvas>
+        <div class="card-body p-4">
+            <div class="h-72 lg:h-80 relative">
+                <canvas id="chartDotacion"></canvas>
+            </div>
         </div>
     </div>
 
     <!-- PANEL 3: CONTRATACIONES Y ROTACIÓN -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-            <div class="flex justify-between items-center mb-4">
-                <div class="flex items-center">
-                    <div class="h-7 w-1 bg-[#FF5500] rounded-full mr-2.5"></div>
-                    <h3 class="text-sm font-black text-[#001E3D] uppercase tracking-wider">Contrataciones por semana</h3>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center gap-3">
+                <div class="wd-38 ht-38 rounded-2 bg-soft-primary text-primary d-flex align-items-center justify-content-center shrink-0">
+                    <i data-feather="user-plus" style="width: 17px; height: 17px;"></i>
+                </div>
+                <div>
+                    <h6 class="fw-bold text-dark mb-0 fs-14">Contrataciones por Semana</h6>
+                    <p class="text-muted fs-11 mb-0">Ingresos semanales en el rango seleccionado</p>
                 </div>
             </div>
-            <div class="h-64 relative"><canvas id="chartContrataciones"></canvas></div>
+            <div class="card-body p-4">
+                <div class="h-64 relative"><canvas id="chartContrataciones"></canvas></div>
+            </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-                <div class="flex items-center">
-                    <div class="h-7 w-1 bg-[#FF5500] rounded-full mr-2.5"></div>
+        <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="wd-38 ht-38 rounded-2 bg-soft-danger text-danger d-flex align-items-center justify-content-center shrink-0">
+                        <i data-feather="activity" style="width: 17px; height: 17px;"></i>
+                    </div>
                     <div>
-                        <h3 class="text-sm font-black text-[#001E3D] uppercase tracking-wider">KPI rotacion mensual</h3>
-                        <p class="text-[11px] text-[#FF5500] font-bold" id="rotacionSubtitulo">Deduccion automatica (Bajas / Dotacion promedio)</p>
+                        <h6 class="fw-bold text-dark mb-0 fs-14">KPI Rotación Mensual</h6>
+                        <p class="text-muted fs-11 mb-0" id="rotacionSubtitulo">Deducción automática (Bajas / Dotación promedio)</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <select id="rotacionYearSelect" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#001E3D] bg-slate-50 cursor-pointer">
+                <div>
+                    <select id="rotacionYearSelect" class="form-select form-select-sm fw-semibold cursor-pointer" style="min-width: 90px;">
                         <option value="{{ anio_actual }}">{{ anio_actual }}</option>
                     </select>
                 </div>
             </div>
-            <div class="h-64 relative">
-                <canvas id="chartRotacion"></canvas>
-                <div id="rotacionChartEmpty" class="hidden absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-xl text-slate-400 text-xs font-bold">
-                    <span id="rotacionStatus">Sin registros para el anio seleccionado</span>
+            <div class="card-body p-4">
+                <div class="h-64 relative">
+                    <canvas id="chartRotacion"></canvas>
+                    <div id="rotacionChartEmpty" class="hidden absolute inset-0 flex items-center justify-center bg-white/85 backdrop-blur-sm rounded-2 text-muted fs-12 fw-semibold">
+                        <span id="rotacionStatus">Sin registros para el año seleccionado</span>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- PANEL 4: DEMOGRAFÍA Y PERFIL -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-            <div class="flex justify-between items-center mb-4">
-                <div class="flex items-center">
-                    <div class="h-7 w-1 bg-[#FF5500] rounded-full mr-2.5"></div>
-                    <h3 class="text-xs font-black text-[#001E3D] uppercase tracking-wider">Distribucion por genero</h3>
-                </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center gap-2">
+                <span class="wd-32 ht-32 rounded-2 bg-soft-primary text-primary d-inline-flex align-items-center justify-content-center">
+                    <i data-feather="users" style="width: 15px; height: 15px;"></i>
+                </span>
+                <h6 class="fw-bold text-dark mb-0 fs-14">Distribución por Género</h6>
             </div>
-            <div class="h-52 relative"><canvas id="chartSexo"></canvas></div>
+            <div class="card-body p-4">
+                <div class="h-52 relative"><canvas id="chartSexo"></canvas></div>
+            </div>
         </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-            <div class="flex justify-between items-center mb-4">
-                <div class="flex items-center">
-                    <div class="h-7 w-1 bg-[#FF5500] rounded-full mr-2.5"></div>
-                    <h3 class="text-xs font-black text-[#001E3D] uppercase tracking-wider">Rango etario</h3>
-                </div>
+        <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center gap-2">
+                <span class="wd-32 ht-32 rounded-2 bg-soft-info text-info d-inline-flex align-items-center justify-content-center">
+                    <i data-feather="bar-chart" style="width: 15px; height: 15px;"></i>
+                </span>
+                <h6 class="fw-bold text-dark mb-0 fs-14">Rango Etario</h6>
             </div>
-            <div class="h-52 relative"><canvas id="chartEdad"></canvas></div>
+            <div class="card-body p-4">
+                <div class="h-52 relative"><canvas id="chartEdad"></canvas></div>
+            </div>
         </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-            <div class="flex justify-between items-center mb-4">
-                <div class="flex items-center">
-                    <div class="h-7 w-1 bg-[#FF5500] rounded-full mr-2.5"></div>
-                    <h3 class="text-xs font-black text-[#001E3D] uppercase tracking-wider">Nivel educacional</h3>
-                </div>
+        <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center gap-2">
+                <span class="wd-32 ht-32 rounded-2 bg-soft-success text-success d-inline-flex align-items-center justify-content-center">
+                    <i data-feather="book-open" style="width: 15px; height: 15px;"></i>
+                </span>
+                <h6 class="fw-bold text-dark mb-0 fs-14">Nivel Educacional</h6>
             </div>
-            <div class="h-52 relative"><canvas id="chartEscolaridad"></canvas></div>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-            <div class="flex justify-between items-center mb-4">
-                <div class="flex items-center">
-                    <div class="h-7 w-1 bg-[#FF5500] rounded-full mr-2.5"></div>
-                    <h3 class="text-xs font-black text-[#001E3D] uppercase tracking-wider">Nacionalidades</h3>
-                </div>
+            <div class="card-body p-4">
+                <div class="h-52 relative"><canvas id="chartEscolaridad"></canvas></div>
             </div>
-            <div class="h-72 relative"><canvas id="chartNacionalidad"></canvas></div>
-        </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-            <div class="flex justify-between items-center mb-4">
-                <div class="flex items-center">
-                    <div class="h-7 w-1 bg-[#FF5500] rounded-full mr-2.5"></div>
-                    <h3 class="text-xs font-black text-[#001E3D] uppercase tracking-wider">Permanencia</h3>
-                </div>
-            </div>
-            <div class="h-72 relative"><canvas id="chartPermanencia"></canvas></div>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-            <div class="flex justify-between items-center mb-4">
-                <div class="flex items-center">
-                    <div class="h-7 w-1 bg-[#FF5500] rounded-full mr-2.5"></div>
-                    <h3 class="text-xs font-black text-[#001E3D] uppercase tracking-wider">Sectores de residencia</h3>
-                </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center gap-2">
+                <span class="wd-32 ht-32 rounded-2 bg-soft-primary text-primary d-inline-flex align-items-center justify-content-center">
+                    <i data-feather="globe" style="width: 15px; height: 15px;"></i>
+                </span>
+                <h6 class="fw-bold text-dark mb-0 fs-14">Nacionalidades</h6>
             </div>
-            <div class="h-72 relative"><canvas id="chartComuna"></canvas></div>
+            <div class="card-body p-4">
+                <div class="h-72 relative"><canvas id="chartNacionalidad"></canvas></div>
+            </div>
         </div>
-        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-            <div class="flex justify-between items-center mb-4">
-                <div class="flex items-center">
-                    <div class="h-7 w-1 bg-[#FF5500] rounded-full mr-2.5"></div>
-                    <h3 class="text-xs font-black text-[#001E3D] uppercase tracking-wider">Personal de planta</h3>
-                </div>
+        <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center gap-2">
+                <span class="wd-32 ht-32 rounded-2 bg-soft-success text-success d-inline-flex align-items-center justify-content-center">
+                    <i data-feather="clock" style="width: 15px; height: 15px;"></i>
+                </span>
+                <h6 class="fw-bold text-dark mb-0 fs-14">Permanencia</h6>
             </div>
-            <div class="h-72 relative"><canvas id="chartTipoContrato"></canvas></div>
+            <div class="card-body p-4">
+                <div class="h-72 relative"><canvas id="chartPermanencia"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center gap-2">
+                <span class="wd-32 ht-32 rounded-2 bg-soft-warning text-warning d-inline-flex align-items-center justify-content-center">
+                    <i data-feather="map-pin" style="width: 15px; height: 15px;"></i>
+                </span>
+                <h6 class="fw-bold text-dark mb-0 fs-14">Sectores de Residencia</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="h-72 relative"><canvas id="chartComuna"></canvas></div>
+            </div>
+        </div>
+        <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center gap-2">
+                <span class="wd-32 ht-32 rounded-2 bg-soft-info text-info d-inline-flex align-items-center justify-content-center">
+                    <i data-feather="file-text" style="width: 15px; height: 15px;"></i>
+                </span>
+                <h6 class="fw-bold text-dark mb-0 fs-14">Personal de Planta</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="h-72 relative"><canvas id="chartTipoContrato"></canvas></div>
+            </div>
         </div>
     </div>
 </div>
@@ -301,38 +323,33 @@
 <!-- ========================================== -->
 <div id="panelDirectorio" class="tab-dotacion-content space-y-6 {% if vista_activa == 'prescindibles' %}hidden{% endif %}">
     <!-- KPI Cards Resumen -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-indigo-500 relative overflow-hidden group">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <a href="?vista=directorio&estado=VIGENTE#tablaColaboradoresBody" class="block bg-white rounded-xl shadow-sm p-4 border-l-4 border-indigo-500 relative overflow-hidden group transition hover:shadow-md hover:-translate-y-0.5 text-decoration-none {% if estado == 'VIGENTE' and not tipo_contrato_filtro and not rol_privado_filtro and not finiquitados_mes_filtro %}ring-2 ring-indigo-200{% endif %}">
             <p class="text-slate-500 text-[10px] uppercase font-bold mb-1 tracking-wider">Vigentes Actuales</p>
-            <p class="text-2xl font-bold text-slate-800">{{ kpis.vigentes }}</p>
+            <p class="text-2xl font-bold text-slate-800 mb-0">{{ kpis.vigentes }}</p>
             <i class="fa-solid fa-users absolute -right-2 -bottom-2 text-indigo-50 text-4xl group-hover:scale-110 transition-transform"></i>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-emerald-500 relative overflow-hidden group">
-            <p class="text-slate-500 text-[10px] uppercase font-bold mb-1 tracking-wider">Indefinidos</p>
-            <p class="text-2xl font-bold text-slate-800">{{ kpis.indefinidos }}</p>
-            <i class="fa-solid fa-file-signature absolute -right-2 -bottom-2 text-emerald-50 text-4xl group-hover:scale-110 transition-transform"></i>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-[#FF5500] relative overflow-hidden group">
-            <p class="text-slate-500 text-[10px] uppercase font-bold mb-1 tracking-wider">Obra o Faena</p>
-            <p class="text-2xl font-bold text-slate-800">{{ kpis.obra_faena }}</p>
-            <i class="fa-solid fa-helmet-safety absolute -right-2 -bottom-2 text-amber-50 text-4xl group-hover:scale-110 transition-transform"></i>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-purple-500 relative overflow-hidden group">
+        </a>
+
+        {% for tc in kpis_contratos %}
+        <a href="?vista=directorio&estado=VIGENTE&tipo_contrato={{ tc.nombre|urlencode }}#tablaColaboradoresBody" class="block bg-white rounded-xl shadow-sm p-4 border-l-4 {% if 'INDEFINIDO' in tc.nombre %}border-emerald-500{% elif 'OBRA' in tc.nombre or 'FAENA' in tc.nombre %}border-[#FF5500]{% elif 'PLAZO' in tc.nombre %}border-sky-500{% else %}border-teal-500{% endif %} relative overflow-hidden group transition hover:shadow-md hover:-translate-y-0.5 text-decoration-none {% if tipo_contrato_filtro == tc.nombre %}ring-2 ring-blue-200{% endif %}">
+            <p class="text-slate-500 text-[10px] uppercase font-bold mb-1 tracking-wider truncate" title="{{ tc.nombre }}">{{ tc.nombre }}</p>
+            <p class="text-2xl font-bold text-slate-800 mb-0">{{ tc.cantidad }}</p>
+            <i class="fa-solid {% if 'INDEFINIDO' in tc.nombre %}fa-file-signature text-emerald-50{% elif 'OBRA' in tc.nombre or 'FAENA' in tc.nombre %}fa-helmet-safety text-amber-50{% else %}fa-file-contract text-sky-50{% endif %} absolute -right-2 -bottom-2 text-4xl group-hover:scale-110 transition-transform"></i>
+        </a>
+        {% endfor %}
+
+        <a href="?vista=directorio&estado=VIGENTE&rol_privado=1#tablaColaboradoresBody" class="block bg-white rounded-xl shadow-sm p-4 border-l-4 border-purple-500 relative overflow-hidden group transition hover:shadow-md hover:-translate-y-0.5 text-decoration-none {% if rol_privado_filtro == '1' %}ring-2 ring-purple-200{% endif %}">
             <p class="text-slate-500 text-[10px] uppercase font-bold mb-1 tracking-wider">Rol Privado</p>
-            <p class="text-2xl font-bold text-slate-800">{{ kpis.rol_privado }}</p>
+            <p class="text-2xl font-bold text-slate-800 mb-0">{{ kpis.rol_privado }}</p>
             <i class="fa-solid fa-user-shield absolute -right-2 -bottom-2 text-purple-50 text-4xl group-hover:scale-110 transition-transform"></i>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-red-500 relative overflow-hidden group">
-            <p class="text-slate-500 text-[10px] uppercase font-bold mb-1 tracking-wider">Datos Inc. / Sin Perfil</p>
-            <p class="text-2xl font-bold text-slate-800">{{ kpis.sin_perfil_incompletos }}</p>
-            <i class="fa-solid fa-triangle-exclamation absolute -right-2 -bottom-2 text-red-50 text-4xl group-hover:scale-110 transition-transform"></i>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-rose-500 relative overflow-hidden group">
+        </a>
+
+        <a href="?vista=directorio&estado=FINIQUITADO&finiquitados_mes=1#tablaColaboradoresBody" class="block bg-white rounded-xl shadow-sm p-4 border-l-4 border-rose-500 relative overflow-hidden group transition hover:shadow-md hover:-translate-y-0.5 text-decoration-none {% if finiquitados_mes_filtro == '1' %}ring-2 ring-rose-200{% endif %}">
             <p class="text-slate-500 text-[10px] uppercase font-bold mb-1 tracking-wider">Finiquitados Mes</p>
-            <p class="text-2xl font-bold text-slate-800">{{ kpis.finiquitados_mes }}</p>
-            {% if kpis.finiquitados_mes_recontratados %}<p class="text-[10px] text-slate-500 relative" title="Finiquitos del mes de personas que después fueron recontratadas: hoy están vigentes, pero su finiquito cuenta igual que en GREX.">Incluye {{ kpis.finiquitados_mes_recontratados }} de recontratados</p>{% endif %}
+            <p class="text-2xl font-bold text-slate-800 mb-0">{{ kpis.finiquitados_mes }}</p>
+            {% if kpis.finiquitados_mes_recontratados %}<p class="text-[10px] text-slate-500 relative mb-0" title="Finiquitos del mes de personas que después fueron recontratadas: hoy están vigentes, pero su finiquito cuenta igual que en GREX.">Incluye {{ kpis.finiquitados_mes_recontratados }} de recontratados</p>{% endif %}
             <i class="fa-solid fa-user-xmark absolute -right-2 -bottom-2 text-rose-50 text-4xl group-hover:scale-110 transition-transform"></i>
-        </div>
+        </a>
     </div>
 
     <!-- Directorio: Cabecera, Cargas, Filtros y Tabla Unificados -->
@@ -418,7 +435,7 @@
                         </button>
                     </div>
                 </div>
-                <form method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                <form method="post" enctype="multipart/form-data" class="row g-2 align-items-end" onsubmit="window.NimbusLoader?.show({ title: 'Procesando Carga de Fichas...', subtitle: 'Validando colaboradores contra el Maestro Organizacional.', steps: ['Leyendo archivo Excel de dotación...', 'Validando RUTs, cargos, turnos y centros de costo...', 'Guardando y actualizando fichas en base de datos...', 'Generando resumen de resultados...'] });">
                     {% csrf_token %}
                     <input type="hidden" name="accion" value="fichas">
                     <div class="col-12 col-md-8 col-lg-9">
@@ -556,7 +573,6 @@
                         <th class="px-5 py-3.5 text-left">Cargo / Área</th>
                         <th class="px-5 py-3.5 text-left">Faena</th>
                         <th class="px-5 py-3.5 text-left">Tipo Contrato</th>
-                        <th class="px-5 py-3.5 text-left">Perfil Asociado</th>
                         <th class="px-5 py-3.5 text-left">Estado</th>
                         <th class="px-5 py-3.5 text-left">Acceso</th>
                     </tr>
@@ -628,17 +644,6 @@
                             {% endif %}
                         </td>
                         <td class="px-5 py-4">
-                            {% if colaborador.perfil_cargo %}
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800">
-                                    {{ colaborador.perfil_cargo.nombre_cargo }}
-                                </span>
-                            {% else %}
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-                                    Sin perfil
-                                </span>
-                            {% endif %}
-                        </td>
-                        <td class="px-5 py-4">
                             {% if colaborador.estado == 'VIGENTE' %}
                                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
                                     <i class="fa-solid fa-circle text-[6px]"></i> Vigente
@@ -670,7 +675,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="8" class="px-6 py-12 text-center text-slate-400">
+                        <td colspan="7" class="px-6 py-12 text-center text-slate-400">
                             <i class="fa-solid fa-users-slash text-4xl mb-3 text-slate-300 block"></i>
                             No se encontraron colaboradores con los filtros seleccionados.
                         </td>
@@ -723,9 +728,10 @@ if (window.Chart && window.ChartDataLabels) {
 const API_URL = "{% url 'dotacion_api_kpis' %}";
 const charts = {};
 const COLORES = [
-    '#001E3D', '#FF5500', '#0284c7', '#10B981', '#F59E0B',
-    '#8B5CF6', '#EC4899', '#64748B', '#0D9488', '#EF4444'
+    '#3454d1', '#17c666', '#3dc7be', '#ffa21d', '#ea4d4d',
+    '#283c50', '#64748b', '#6610f2', '#0ea5e9', '#94a3b8'
 ];
+const DURALUX_FONT = "'Inter', system-ui, -apple-system, sans-serif";
 
 // --- GESTIÓN DE PESTAÑAS (DASHBOARD VS DIRECTORIO VS PRESCINDIBLES) ---
 function toggleFiltrosAvanzados() {
@@ -854,7 +860,7 @@ function upsertChart(id, type, labels, values, label, options = {}) {
     if (charts[id]) charts[id].destroy();
 
     const isMultiColor = ['doughnut', 'pie'].includes(type);
-    const color = options.color || '#001E3D';
+    const color = options.color || '#3454d1';
     const borderColor = options.borderColor || color;
     const suffix = options.valueSuffix || '';
     const decimals = options.valueDecimals || 0;
@@ -870,13 +876,13 @@ function upsertChart(id, type, labels, values, label, options = {}) {
         const externalDataLabels = !!options.externalDataLabels;
         datalabelsConfig = {
             display: externalDataLabels ? 'auto' : true,
-            color: externalDataLabels ? '#001E3D' : '#fff',
+            color: externalDataLabels ? '#283c50' : '#ffffff',
             anchor: externalDataLabels ? 'end' : 'center',
             align: externalDataLabels ? 'end' : 'center',
             offset: externalDataLabels ? (options.externalLabelOffset || 10) : 0,
             clamp: true,
             clip: false,
-            font: { weight: 'bold', size: externalDataLabels ? 10 : 11 },
+            font: { family: DURALUX_FONT, weight: '600', size: externalDataLabels ? 10 : 11 },
             formatter: (val, ctxChart) => {
                 const total = ctxChart.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
                 if (!total) return '';
@@ -903,8 +909,8 @@ function upsertChart(id, type, labels, values, label, options = {}) {
             anchor: 'end',
             align: 'right',
             offset: 4,
-            color: '#001E3D',
-            font: { weight: 'bold', size: 10 },
+            color: '#283c50',
+            font: { family: DURALUX_FONT, weight: '600', size: 10 },
             formatter: val => val !== 0 ? formatMetric(val, suffix, decimals) : '',
         };
     } else if (type === 'bar') {
@@ -913,8 +919,8 @@ function upsertChart(id, type, labels, values, label, options = {}) {
             anchor: 'end',
             align: 'top',
             offset: 3,
-            color: '#001E3D',
-            font: { weight: 'bold', size: 11 },
+            color: '#283c50',
+            font: { family: DURALUX_FONT, weight: '600', size: 11 },
             formatter: val => val !== 0 ? formatMetric(val, suffix, decimals) : '',
         };
     } else if (type === 'line') {
@@ -923,8 +929,8 @@ function upsertChart(id, type, labels, values, label, options = {}) {
             anchor: 'top',
             align: 'top',
             offset: 6,
-            color: '#001E3D',
-            font: { weight: 'bold', size: 11 },
+            color: '#283c50',
+            font: { family: DURALUX_FONT, weight: '600', size: 11 },
             formatter: val => val !== 0 ? formatMetric(val, suffix, decimals) : '',
         };
     }
@@ -932,12 +938,20 @@ function upsertChart(id, type, labels, values, label, options = {}) {
     const legendConfig = {
         display: isMultiColor,
         position: options.legendPosition || 'bottom',
+        labels: {
+            usePointStyle: true,
+            pointStyle: 'circle',
+            boxWidth: 8,
+            boxHeight: 8,
+            padding: 14,
+            color: '#64748b',
+            font: { family: DURALUX_FONT, size: 11, weight: '600' },
+        },
     };
 
     if (isPieFamily && options.legendShowValues) {
         legendConfig.labels = {
-            usePointStyle: true,
-            boxWidth: 10,
+            ...legendConfig.labels,
             generateLabels: (chart) => {
                 const pieLegendGenerator = Chart?.overrides?.[type]?.plugins?.legend?.labels?.generateLabels;
                 const defaultLegendGenerator = Chart.defaults.plugins.legend.labels.generateLabels;
@@ -959,7 +973,7 @@ function upsertChart(id, type, labels, values, label, options = {}) {
         };
     }
 
-    // Fondo para gráficos de línea o barras
+    // Fondo para gráficos de línea o barras (Estilo Duralux)
     let backgroundFinal;
     if (Array.isArray(options.barColors)) {
         backgroundFinal = options.barColors;
@@ -967,8 +981,8 @@ function upsertChart(id, type, labels, values, label, options = {}) {
         backgroundFinal = COLORES;
     } else if (type === 'line' && options.gradientFill) {
         const grad = ctx.createLinearGradient(0, 0, 0, 280);
-        grad.addColorStop(0, options.gradientColorStart || 'rgba(56, 189, 248, 0.38)');
-        grad.addColorStop(1, options.gradientColorEnd || 'rgba(56, 189, 248, 0.01)');
+        grad.addColorStop(0, options.gradientColorStart || 'rgba(52, 84, 209, 0.22)');
+        grad.addColorStop(1, options.gradientColorEnd || 'rgba(52, 84, 209, 0.01)');
         backgroundFinal = grad;
     } else if (options.fill) {
         backgroundFinal = `${color}20`;
@@ -984,15 +998,17 @@ function upsertChart(id, type, labels, values, label, options = {}) {
                 label,
                 data: values,
                 backgroundColor: backgroundFinal,
-                borderColor: isMultiColor ? undefined : borderColor,
-                borderWidth: type === 'line' ? (options.borderWidth || 2.5) : 1,
+                borderColor: isMultiColor ? '#ffffff' : borderColor,
+                borderWidth: isMultiColor ? 2 : (type === 'line' ? (options.borderWidth || 2.5) : 0),
                 fill: options.fill !== undefined ? options.fill : (!!options.gradientFill),
                 radius: options.radius || undefined,
+                cutout: type === 'doughnut' ? (options.cutout || '66%') : undefined,
                 tension: options.tension !== undefined ? options.tension : 0.4,
-                borderRadius: type === 'bar' ? 4 : undefined,
-                pointRadius: type === 'line' ? (options.pointRadius || 4.5) : undefined,
-                pointHoverRadius: type === 'line' ? 6.5 : undefined,
-                pointBackgroundColor: options.pointBackgroundColor || (type === 'line' ? '#001E3D' : undefined),
+                borderRadius: type === 'bar' ? 6 : undefined,
+                maxBarThickness: type === 'bar' ? 38 : undefined,
+                pointRadius: type === 'line' ? (options.pointRadius || 4) : undefined,
+                pointHoverRadius: type === 'line' ? 6 : undefined,
+                pointBackgroundColor: options.pointBackgroundColor || (type === 'line' ? '#3454d1' : undefined),
                 pointBorderColor: options.pointBorderColor || (type === 'line' ? '#ffffff' : undefined),
                 pointBorderWidth: type === 'line' ? (options.pointBorderWidth || 2) : undefined,
             }],
@@ -1003,7 +1019,7 @@ function upsertChart(id, type, labels, values, label, options = {}) {
             indexAxis: options.horizontal ? 'y' : 'x',
             layout: {
                 padding: {
-                    top: (type === 'bar' && !options.horizontal ? 26 : (type === 'line' ? 24 : 0)) + (isExternalPieLabels ? (externalPadding.top || 0) : 0),
+                    top: (type === 'bar' && !options.horizontal ? 24 : (type === 'line' ? 22 : 0)) + (isExternalPieLabels ? (externalPadding.top || 0) : 0),
                     right: (options.horizontal ? 48 : 12) + (isExternalPieLabels ? (externalPadding.right || 0) : 0),
                     left: isExternalPieLabels ? (externalPadding.left || 0) : 0,
                     bottom: isExternalPieLabels ? (externalPadding.bottom || 0) : 0,
@@ -1012,22 +1028,33 @@ function upsertChart(id, type, labels, values, label, options = {}) {
             plugins: {
                 legend: legendConfig,
                 datalabels: datalabelsConfig,
+                tooltip: {
+                    backgroundColor: '#283c50',
+                    titleColor: '#ffffff',
+                    bodyColor: '#f8fafc',
+                    padding: 10,
+                    cornerRadius: 6,
+                    titleFont: { family: DURALUX_FONT, size: 12, weight: '700' },
+                    bodyFont: { family: DURALUX_FONT, size: 12, weight: '500' },
+                },
             },
             scales: isMultiColor ? {} : {
                 x: options.horizontal ? {
                     beginAtZero: options.beginAtZero !== undefined ? options.beginAtZero : true,
-                    grid: { color: '#f8fafc' },
+                    border: { display: false, dash: [4, 4] },
+                    grid: { color: '#e5e7eb', tickLength: 0 },
                     ticks: {
-                        font: { size: 10, weight: 'bold' },
-                        color: '#64748B',
+                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
+                        color: '#64748b',
                         stepSize: options.stepSize || undefined,
                         callback: value => formatMetric(value, options.tickSuffix || '', decimals),
                     },
                 } : {
+                    border: { display: false },
                     grid: { display: false },
                     ticks: {
-                        font: { size: 10, weight: 'bold' },
-                        color: '#475569',
+                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
+                        color: '#64748b',
                         maxTicksLimit: options.maxTicks || 20,
                         autoSkip: options.autoSkipX !== undefined ? options.autoSkipX : true,
                         maxRotation: options.maxRotationX !== undefined ? options.maxRotationX : 0,
@@ -1035,10 +1062,11 @@ function upsertChart(id, type, labels, values, label, options = {}) {
                     },
                 },
                 y: options.horizontal ? {
+                    border: { display: false },
                     grid: { display: false },
                     ticks: {
-                        font: { size: 10, weight: 'bold' },
-                        color: '#475569',
+                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
+                        color: '#283c50',
                         autoSkip: false,
                         callback: (value) => {
                             const labelIndex = Number(value);
@@ -1050,17 +1078,18 @@ function upsertChart(id, type, labels, values, label, options = {}) {
                     },
                 } : {
                     beginAtZero: options.beginAtZero !== undefined ? options.beginAtZero : true,
-                    grid: { color: '#f1f5f9' },
+                    border: { display: false, dash: [4, 4] },
+                    grid: { color: '#e5e7eb', tickLength: 0 },
                     title: options.yTitle ? {
                         display: true,
                         text: options.yTitle,
-                        color: '#64748B',
-                        font: { size: 10, weight: 'bold' },
+                        color: '#64748b',
+                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
                         padding: { bottom: 8 }
                     } : { display: false },
                     ticks: {
-                        font: { size: 10, weight: 'bold' },
-                        color: '#64748B',
+                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
+                        color: '#64748b',
                         stepSize: options.stepSize || undefined,
                         callback: value => formatMetric(value, options.tickSuffix || '', decimals),
                     },
@@ -1130,15 +1159,15 @@ function renderRotacion(rotacion) {
         rotacionGrafico.values || [],
         'Rotacion mensual (%)',
         {
-            color: '#FF5500',
-            borderColor: '#FF5500',
-            pointBackgroundColor: '#001E3D',
+            color: '#ea4d4d',
+            borderColor: '#ea4d4d',
+            pointBackgroundColor: '#ea4d4d',
             pointBorderColor: '#ffffff',
-            pointRadius: 4.5,
+            pointRadius: 4,
             borderWidth: 2.5,
             gradientFill: true,
-            gradientColorStart: 'rgba(255, 85, 0, 0.28)',
-            gradientColorEnd: 'rgba(255, 85, 0, 0.01)',
+            gradientColorStart: 'rgba(234, 77, 77, 0.20)',
+            gradientColorEnd: 'rgba(234, 77, 77, 0.01)',
             fill: true,
             tension: 0.4,
             beginAtZero: true,
@@ -1207,10 +1236,10 @@ async function cargarDatos() {
             if (el) el.textContent = data.kpi_total_general;
         }
 
-        // 2. Gráfico DOTACIÓN A HOY (Por Gerencia con barra máxima en naranja #FF5500 y demás en #001E3D)
+        // 2. Gráfico DOTACIÓN A HOY (Estilo Duralux: barra principal #3454d1 y secundarias #94a3b8)
         const areaValues = data.area.values || [];
         const maxAreaVal = areaValues.length ? Math.max(...areaValues) : 0;
-        const areaBarColors = areaValues.map(v => (v === maxAreaVal && v > 0) ? '#FF5500' : '#001E3D');
+        const areaBarColors = areaValues.map(v => (v === maxAreaVal && v > 0) ? '#3454d1' : '#94a3b8');
 
         upsertChart('chartArea', 'bar', data.area.labels, data.area.values, 'Gerencia', {
             barColors: areaBarColors,
@@ -1222,10 +1251,11 @@ async function cargarDatos() {
             minRotationX: 25,
         });
 
-        // 3. Gráfico EVOLUCIÓN DE DOTACIÓN (Spline con degradado y valores flotantes)
+        // 3. Gráfico EVOLUCIÓN DE DOTACIÓN (Area spline Duralux en Azul Royal #3454d1)
         upsertChart('chartDotacion', 'line', data.dotacion.labels, data.dotacion.values, 'Personas activas', {
-            color: '#001E3D',
-            borderColor: '#0284c7',
+            color: '#3454d1',
+            borderColor: '#3454d1',
+            pointBackgroundColor: '#3454d1',
             fill: true,
             gradientFill: true,
             yTitle: 'N° DE PERSONAS',
@@ -1235,7 +1265,7 @@ async function cargarDatos() {
         // 4. Gráfico CONTRATACIONES POR SEMANA
         const contratacionesValues = data.contrataciones.values || [];
         const maxContratacionVal = contratacionesValues.length ? Math.max(...contratacionesValues) : 0;
-        const contratacionesBarColors = contratacionesValues.map(v => (v === maxContratacionVal && v > 0) ? '#FF5500' : '#001E3D');
+        const contratacionesBarColors = contratacionesValues.map(v => (v === maxContratacionVal && v > 0) ? '#3454d1' : '#cbd5e1');
 
         upsertChart('chartContrataciones', 'bar', data.contrataciones.labels, data.contrataciones.values, 'Nuevas contrataciones', {
             barColors: contratacionesBarColors,
@@ -1250,11 +1280,11 @@ async function cargarDatos() {
         // 5. Gráficos Demográficos y Perfiles
         upsertChart('chartSexo', 'doughnut', data.sexo.labels, data.sexo.values, 'Genero');
         upsertChart('chartEdad', 'bar', data.edad.labels, data.edad.values, 'Colaboradores', {
-            color: '#001E3D',
+            color: '#3454d1',
             yTitle: 'N° DE PERSONAS',
         });
         upsertChart('chartEscolaridad', 'bar', data.escolaridad.labels, data.escolaridad.values, 'Personas', {
-            color: '#FF5500',
+            color: '#17c666',
             horizontal: true,
         });
         upsertChart('chartNacionalidad', 'pie', data.nacionalidad.labels, data.nacionalidad.values, 'Nacionalidad', {
@@ -1273,11 +1303,11 @@ async function cargarDatos() {
             legendValueDecimals: 0,
         });
         upsertChart('chartPermanencia', 'bar', data.permanencia.labels, data.permanencia.values, 'Personas', {
-            color: '#0284c7',
+            color: '#3dc7be',
             yTitle: 'N° DE PERSONAS',
         });
         upsertChart('chartComuna', 'bar', data.comuna.labels, data.comuna.values, 'Residencia', {
-            color: '#001E3D',
+            color: '#283c50',
             horizontal: true,
         });
         upsertChart('chartTipoContrato', 'doughnut', data.tipo_contrato.labels, data.tipo_contrato.values, 'Contrato');

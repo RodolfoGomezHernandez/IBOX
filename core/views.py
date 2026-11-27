@@ -57,9 +57,8 @@ from core.models import (
 )
 from apps.administracion_finanzas.rrhh.rut import rut_variantes
 from apps.administracion_finanzas.rrhh.models import (
+    CargoEstandar,
     Colaborador,
-    PerfilCargo,
-    PerfilCargoRelacion,
     normalizar_gerencia_oficial,
     normalizar_seccion_estandar,
     normalizar_texto_match,
@@ -520,19 +519,30 @@ def _build_organization_directory():
 
 
 def _build_org_area_summary():
-    perfiles = (
-        PerfilCargo.objects.filter(activo=True)
-        .select_related('jefatura_colaborador')
-        .only('gerencia', 'area', 'nombre_cargo', 'jefatura_colaborador__nombre_completo')
-        .order_by('gerencia', 'area', 'nombre_cargo')
+    cargos = (
+        CargoEstandar.objects.filter(activo=True)
+        .select_related('seccion', 'seccion__gerencia')
+        .only('id', 'nombre', 'seccion__nombre', 'seccion__gerencia__nombre')
+        .order_by('seccion__gerencia__nombre', 'seccion__nombre', 'nombre')
     )
+    supervisores_por_cargo = {}
+    for cargo_id, supervisor_nombre in (
+        Colaborador.objects.vigentes()
+        .exclude(cargo_estandar_id__isnull=True)
+        .exclude(supervisor_nombre__isnull=True)
+        .exclude(supervisor_nombre='')
+        .values_list('cargo_estandar_id', 'supervisor_nombre')
+    ):
+        supervisores_por_cargo.setdefault(cargo_id, supervisor_nombre)
 
     grouped_summary = []
     gerencia_index = {}
 
-    for perfil in perfiles:
-        gerencia_label = normalizar_gerencia_oficial(perfil.gerencia) or 'Sin gerencia'
-        seccion_label = perfil.area or 'Sin seccion'
+    for cargo in cargos:
+        gerencia_raw = cargo.seccion.gerencia.nombre if (cargo.seccion_id and cargo.seccion.gerencia_id) else ''
+        seccion_raw = cargo.seccion.nombre if cargo.seccion_id else ''
+        gerencia_label = normalizar_gerencia_oficial(gerencia_raw) or 'Sin gerencia'
+        seccion_label = seccion_raw or 'Sin seccion'
 
         gerencia_group = gerencia_index.get(gerencia_label)
         if gerencia_group is None:
@@ -555,8 +565,8 @@ def _build_org_area_summary():
 
         section_group['roles'].append(
             {
-                'cargo': perfil.nombre_cargo,
-                'jefatura': perfil.jefatura_colaborador.nombre_completo if perfil.jefatura_colaborador_id else 'Por definir',
+                'cargo': cargo.nombre,
+                'jefatura': supervisores_por_cargo.get(cargo.id, 'Por definir'),
             }
         )
 
@@ -569,50 +579,70 @@ def _build_org_area_summary():
 def _build_org_dependency_tree(pending_tasks_by_target_rut=None):
     pending_tasks_by_target_rut = pending_tasks_by_target_rut or {}
     photo_fields = _get_colaborador_photo_fields()
-    active_people = (
+    active_people = list(
         Colaborador.objects.vigentes()
         .exclude(nombre_completo='')
-        .only('rut', 'nombre_completo', 'cargo', 'perfil_cargo_id', *photo_fields)
+        .only(
+            'rut',
+            'nombre_completo',
+            'cargo',
+            'cargo_estandar_id',
+            'area',
+            'seccion',
+            'supervisor_rut',
+            'supervisor_nombre',
+            *photo_fields,
+        )
         .order_by('nombre_completo')
     )
-    profiles = (
-        PerfilCargo.objects.filter(activo=True)
-        .select_related('jefatura_colaborador')
-        .prefetch_related(
-            Prefetch(
-                'relaciones',
-                queryset=PerfilCargoRelacion.objects.only('perfil_id', 'tipo', 'nombre_cargo', 'orden').order_by('tipo', 'orden', 'id'),
-            ),
-            Prefetch('colaboradores', queryset=active_people),
-        )
-        .only(
-            'id',
-            'nombre_cargo',
-            'gerencia',
-            'area',
-            'depende_de',
-            'jefatura_colaborador__nombre_completo',
-            'jefatura_colaborador__cargo',
-            'jefatura_colaborador__perfil_cargo_id',
-        )
-        .order_by('gerencia', 'area', 'nombre_cargo')
+    people_by_rut = {}
+    people_by_cargo_id = {}
+    for colab in active_people:
+        if colab.rut:
+            people_by_rut[colab.rut] = colab
+        if colab.cargo_estandar_id:
+            people_by_cargo_id.setdefault(colab.cargo_estandar_id, []).append(colab)
+
+    cargos = (
+        CargoEstandar.objects.filter(activo=True)
+        .select_related('seccion', 'seccion__gerencia')
+        .only('id', 'nombre', 'seccion__nombre', 'seccion__gerencia__nombre')
+        .order_by('seccion__gerencia__nombre', 'seccion__nombre', 'nombre')
     )
 
     grouped_nodes = {}
-    for profile in profiles:
-        gerencia_label = normalizar_gerencia_oficial(profile.gerencia) or 'Sin gerencia'
-        area_label = normalizar_seccion_estandar(profile.area) or 'SIN SECCION'
+    for cargo in cargos:
+        cargo_people = people_by_cargo_id.get(cargo.id, [])
+        gerencia_raw = cargo.seccion.gerencia.nombre if (cargo.seccion_id and cargo.seccion.gerencia_id) else ''
+        if not gerencia_raw and cargo_people:
+            gerencia_raw = cargo_people[0].area or ''
+        seccion_raw = cargo.seccion.nombre if cargo.seccion_id else (cargo_people[0].seccion if cargo_people else '')
+
+        gerencia_label = normalizar_gerencia_oficial(gerencia_raw) or 'Sin gerencia'
+        area_label = normalizar_seccion_estandar(seccion_raw) or 'SIN SECCION'
         gerencia_key = normalizar_texto_match(gerencia_label)
 
         people = []
         has_pending_people = False
         pending_people_count = 0
-        for colaborador in profile.colaboradores.all():
+        jefatura_name = ''
+        jefatura_cargo = ''
+        jefatura_cargo_id = None
+
+        for colaborador in cargo_people:
             pending_payload = pending_tasks_by_target_rut.get(colaborador.rut) or {}
             has_pending_evaluation = bool(pending_payload)
             if has_pending_evaluation:
                 has_pending_people = True
                 pending_people_count += 1
+            if not jefatura_name and colaborador.supervisor_nombre:
+                jefatura_name = colaborador.supervisor_nombre
+            if not jefatura_cargo_id and colaborador.supervisor_rut:
+                sup_obj = people_by_rut.get(colaborador.supervisor_rut)
+                if sup_obj:
+                    jefatura_name = jefatura_name or sup_obj.nombre_completo
+                    jefatura_cargo = sup_obj.cargo or ''
+                    jefatura_cargo_id = sup_obj.cargo_estandar_id
             people.append(
                 {
                     'rut': colaborador.rut,
@@ -626,11 +656,6 @@ def _build_org_dependency_tree(pending_tasks_by_target_rut=None):
             )
 
         people.sort(key=lambda item: (0 if item.get('has_pending_evaluation') else 1, item['name']))
-        supervisados = [relation.nombre_cargo for relation in profile.relaciones.all() if relation.tipo == PerfilCargoRelacion.Tipo.SUPERVISADO]
-        subrogantes = [relation.nombre_cargo for relation in profile.relaciones.all() if relation.tipo == PerfilCargoRelacion.Tipo.SUBROGANTE]
-        jefatura_name = profile.jefatura_colaborador.nombre_completo if profile.jefatura_colaborador_id else ''
-        jefatura_cargo = profile.jefatura_colaborador.cargo if profile.jefatura_colaborador_id else ''
-        jefatura_profile_id = profile.jefatura_colaborador.perfil_cargo_id if profile.jefatura_colaborador_id else None
 
         grouped_nodes.setdefault(
             gerencia_key,
@@ -643,21 +668,21 @@ def _build_org_dependency_tree(pending_tasks_by_target_rut=None):
         )
         grouped_nodes[gerencia_key]['nodes'].append(
             {
-                'id': profile.id,
-                'cargo': profile.nombre_cargo or 'Cargo sin nombre',
+                'id': cargo.id,
+                'cargo': cargo.nombre or 'Cargo sin nombre',
                 'area_label': area_label,
                 'section_label': area_label,
                 'section_key': normalizar_texto_match(area_label) or 'SIN_AREA',
-                'depende_de': (profile.depende_de or '').strip(),
+                'depende_de': jefatura_cargo or jefatura_name,
                 'jefatura_nombre': jefatura_name,
                 'jefatura_cargo': jefatura_cargo or '',
-                'jefatura_profile_id': jefatura_profile_id,
+                'jefatura_cargo_id': jefatura_cargo_id,
                 'people_preview': people[:2],
                 'people_extra_count': max(0, len(people) - 2),
                 'has_pending_people': has_pending_people,
                 'pending_people_count': pending_people_count,
-                'supervisados': supervisados,
-                'subrogantes': subrogantes,
+                'supervisados': [],
+                'subrogantes': [],
                 'children': [],
             }
         )
@@ -666,14 +691,14 @@ def _build_org_dependency_tree(pending_tasks_by_target_rut=None):
         child_id,
         child_depende_de,
         child_jefatura_cargo,
-        child_jefatura_profile_id,
+        child_jefatura_cargo_id,
         cargo_index,
         parent_map,
         valid_node_ids,
     ):
         candidate_ids = []
-        if child_jefatura_profile_id:
-            candidate_ids.append(child_jefatura_profile_id)
+        if child_jefatura_cargo_id:
+            candidate_ids.append(child_jefatura_cargo_id)
 
         dep_norm = normalizar_texto_match(child_depende_de)
         if dep_norm:
@@ -730,7 +755,7 @@ def _build_org_dependency_tree(pending_tasks_by_target_rut=None):
                 node['id'],
                 node['depende_de'],
                 node['jefatura_cargo'],
-                node['jefatura_profile_id'],
+                node['jefatura_cargo_id'],
                 cargo_index,
                 parent_map,
                 valid_node_ids,
@@ -756,8 +781,9 @@ def _build_org_dependency_tree(pending_tasks_by_target_rut=None):
         base_manager_id = manager_nodes[0]['id'] if manager_nodes else None
 
         related_node_ids = set(parent_map.keys()) | set(parent_map.values())
-        visible_node_ids = set(related_node_ids)
-        visible_node_ids.update(manager_node_ids)
+        visible_node_ids = set(related_node_ids) | manager_node_ids
+        if base_manager_id:
+            visible_node_ids = set(valid_node_ids)
 
         if not visible_node_ids:
             continue
@@ -770,8 +796,6 @@ def _build_org_dependency_tree(pending_tasks_by_target_rut=None):
             if child_id in visible_node_ids and parent_id in visible_node_ids
         }
 
-        # El cargo gerente debe actuar como base de la gerencia, incluso si su seccion
-        # difiere de la rama filtrada en pantalla.
         if base_manager_id in visible_node_ids:
             parent_map.pop(base_manager_id, None)
             for node in nodes:
@@ -1082,7 +1106,7 @@ def intranet_culture(request):
         'section_slug': 'organization',
         'section_title': 'Nuestra organizacion',
         'section_eyebrow': 'Intranet',
-        'section_description': 'Aqui se visualiza el arbol jerarquico de cargos con sus dependencias y relaciones segun la configuracion de perfiles.',
+        'section_description': 'Aqui se visualiza el arbol jerarquico de cargos por gerencia segun dotacion y estructura organizacional.',
         'org_tree_areas': org_tree_areas,
         'org_area_filters': org_area_filters,
     }
@@ -1416,9 +1440,9 @@ def intranet_organization_manager(request):
                     'icon': 'fa-address-book',
                 },
                 {
-                    'label': 'Perfiles y organigrama',
-                    'url': reverse('dotacion_perfiles'),
-                    'description': 'Gestiona gerencias, secciones, cargos y jefaturas que alimentan la estructura organizacional.',
+                    'label': 'Cargos y maestro organizacional',
+                    'url': reverse('dotacion_configuracion'),
+                    'description': 'Gestiona gerencias, secciones, cargos estandar y estructura que alimenta la organizacion.',
                     'icon': 'fa-sitemap',
                 },
             ],

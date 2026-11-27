@@ -5,43 +5,12 @@ from .models import (
     CargoEstandar,
     CargoPendienteHomologacion,
     Colaborador,
-    PerfilCargo,
-    PerfilCargoCompetencia,
-    PerfilCargoFuncionPrincipal,
-    PerfilCargoObjetivoEspecifico,
-    PerfilCargoRelacion,
-    PerfilCargoSistemaGestionItem,
     RotacionMensual,
     Region,
     Ciudad,
     Comuna,
     Sector,
 )
-
-
-class PerfilCargoObjetivoInline(admin.TabularInline):
-    model = PerfilCargoObjetivoEspecifico
-    extra = 0
-
-
-class PerfilCargoFuncionInline(admin.TabularInline):
-    model = PerfilCargoFuncionPrincipal
-    extra = 0
-
-
-class PerfilCargoRelacionInline(admin.TabularInline):
-    model = PerfilCargoRelacion
-    extra = 0
-
-
-class PerfilCargoSistemaGestionInline(admin.TabularInline):
-    model = PerfilCargoSistemaGestionItem
-    extra = 0
-
-
-class PerfilCargoCompetenciaInline(admin.TabularInline):
-    model = PerfilCargoCompetencia
-    extra = 0
 
 
 @admin.register(Colaborador)
@@ -52,9 +21,6 @@ class ColaboradorAdmin(admin.ModelAdmin):
         'cargo',
         'cargo_estandar',
         'faena',
-        'faena',
-        'perfil_cargo',
-        'modo_asignacion_perfil',
         'centro_costo',
         'nacionalidad',
         'sexo',
@@ -63,11 +29,9 @@ class ColaboradorAdmin(admin.ModelAdmin):
         'rol_privado',
         'estado',
     )
-    search_fields = ('rut', 'nombre_completo', 'email', 'cargo', 'cargo_estandar__nombre', 'perfil_cargo__nombre_cargo')
+    search_fields = ('rut', 'nombre_completo', 'email', 'cargo', 'cargo_estandar__nombre')
     list_filter = (
         'estado',
-        'modo_asignacion_perfil',
-        'perfil_cargo',
         'cargo_estandar',
         'sexo',
         'nacionalidad',
@@ -78,37 +42,12 @@ class ColaboradorAdmin(admin.ModelAdmin):
         'centro_costo',
         'fecha_ingreso',
     )
-    autocomplete_fields = ('perfil_cargo', 'cargo_estandar')
+    autocomplete_fields = ('cargo_estandar',)
 
     def edad(self, obj):
         return obj.edad
 
     edad.short_description = 'Edad'
-
-
-@admin.register(PerfilCargo)
-class PerfilCargoAdmin(admin.ModelAdmin):
-    list_display = (
-        'nombre_cargo',
-        'cargo_estandar',
-        'gerencia',
-        'area',
-        'jefatura_colaborador',
-        'depende_de',
-        'ocupantes',
-        'activo',
-    )
-    search_fields = ('nombre_cargo', 'cargo_estandar__nombre', 'gerencia', 'area', 'depende_de', 'jefatura_colaborador__nombre_completo')
-    list_filter = ('activo', 'gerencia')
-    autocomplete_fields = ('jefatura_colaborador', 'cargo_estandar')
-    filter_horizontal = ('colaboradores_a_cargo',)
-    inlines = (
-        PerfilCargoObjetivoInline,
-        PerfilCargoFuncionInline,
-        PerfilCargoRelacionInline,
-        PerfilCargoSistemaGestionInline,
-        PerfilCargoCompetenciaInline,
-    )
 
 
 @admin.register(RotacionMensual)

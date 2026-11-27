@@ -162,22 +162,6 @@
         </a>
     </div>
 
-    {% if tab == 'cargos' %}
-    <!-- Subnavegación Contextual: Cargos Estándar / Perfiles de Cargo -->
-    <div class="d-flex align-items-center gap-2 border-bottom border-gray-200 pb-3">
-        <a href="?tab=cargos" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-2">
-            <i data-feather="user-check" style="width: 14px; height: 14px;"></i>
-            <span>Cargos Estándar</span>
-            <span class="badge bg-white text-primary fw-bold ms-1">{{ total_cargos }}</span>
-        </a>
-        <a href="{% url 'dotacion_perfiles' %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2">
-            <i data-feather="file-text" style="width: 14px; height: 14px;"></i>
-            <span>Perfiles de Cargo</span>
-            <span class="badge bg-light text-dark fw-bold ms-1">{{ total_perfiles }}</span>
-        </a>
-    </div>
-    {% endif %}
-
     <!-- Barra de Búsqueda y Título de Catálogo Activo -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3">
@@ -256,7 +240,6 @@
                             <input type="checkbox" id="selectAllConfig" onchange="toggleSelectAllConfig(this)" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Seleccionar todos">
                         </th>
                         <th class="py-3 px-4">Nombre Oficial</th>
-                        <th class="py-3 px-4">Perfil de Cargo</th>
                         <th class="py-3 px-4">Sección Asociada</th>
                         <th class="py-3 px-4">Alias de Importación (Excel)</th>
                         <th class="py-3 px-4 text-center">Estado</th>
@@ -269,19 +252,6 @@
                             <input type="checkbox" class="item-config-select h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" data-id="{{ item.pk }}" data-nombre="{{ item.nombre }}" data-seccion="{{ item.seccion.pk|default:'' }}" data-aliases="{{ item.aliases|default:'' }}" data-activo="{{ item.activo|yesno:'1,0' }}" onchange="actualizarBarraConfiguracion()">
                         </td>
                         <td class="py-3 px-4 font-semibold text-slate-900">{{ item.nombre }}</td>
-                        <td class="py-3 px-4">
-                            {% with perfiles_lista=item.perfiles.all %}
-                                {% if perfiles_lista %}
-                                    {% for p in perfiles_lista %}
-                                        <a href="{% url 'dotacion_perfil_editar' p.pk %}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition mr-1 mb-1" title="Ver / Editar descriptor de perfil: {{ p.nombre_cargo }}">
-                                            <i class="fa-solid fa-file-lines text-[10px] text-emerald-600"></i> {{ p.nombre_cargo }}
-                                        </a>
-                                    {% endfor %}
-                                {% else %}
-                                    <span class="text-xs text-slate-300 italic">Sin perfil</span>
-                                {% endif %}
-                            {% endwith %}
-                        </td>
                         <td class="py-3 px-4 text-xs font-medium text-slate-700">
                             {% if item.seccion %}
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
@@ -308,7 +278,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="6" class="py-8 text-center text-slate-400 text-sm">No se encontraron cargos.</td>
+                        <td colspan="5" class="py-8 text-center text-slate-400 text-sm">No se encontraron cargos.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -788,12 +758,13 @@
 </div>
 
 <!-- MODAL GENÉRICO PARA CREACIÓN / EDICIÓN -->
-<div id="modalConfiguracion" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-100 max-w-lg w-full p-6 space-y-5">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 id="modalTitulo" class="text-lg font-bold text-slate-800">Elemento de Configuración</h3>
-            <button type="button" onclick="cerrarModal()" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+<div id="modalConfiguracion" class="fixed inset-0 z-[1060] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3 shadow-lg border border-gray-200 max-w-lg w-full overflow-hidden">
+        <div class="modal-header d-flex align-items-center justify-content-between">
+            <h5 id="modalTitulo" class="modal-title mb-0">Elemento de Configuración</h5>
+            <button type="button" class="btn-close" onclick="cerrarModal()" aria-label="Cerrar"></button>
         </div>
+        <div class="modal-body">
 
         <!-- Formulario Cargo -->
         <form id="formCargo" method="post" class="space-y-4 hidden">
@@ -1146,121 +1117,133 @@
                 <button type="submit" class="btn btn-primary">Guardar Faena</button>
             </div>
         </form>
+        </div>
     </div>
 </div>
 
 <!-- Modal Carga Masiva (Excel / Pegado Rápido) -->
-<div id="modalCargaMasiva" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm hidden p-4">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-100 max-w-2xl w-full p-6 space-y-5 animate-in fade-in zoom-in duration-150 max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
-                    <i class="fa-solid fa-cloud-arrow-up"></i>
+<div id="modalCargaMasiva" class="fixed inset-0 z-[1060] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm hidden p-4">
+    <div class="bg-white rounded-3 shadow-lg border border-gray-200 max-w-2xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="modal-header d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <div class="wd-40 ht-40 rounded-2 bg-soft-primary text-primary d-flex align-items-center justify-content-center shrink-0">
+                    <i data-feather="upload-cloud" style="width: 18px; height: 18px;"></i>
                 </div>
                 <div>
-                    <h3 class="text-lg font-bold text-slate-800">Carga Masiva de Catálogos</h3>
-                    <p class="text-xs text-slate-500">Carga múltiples cargos, gerencias, secciones, turnos, regiones, ciudades, comunas, sectores, etc. de una sola vez.</p>
+                    <h5 class="modal-title mb-0">Carga Masiva de Catálogos</h5>
+                    <p class="fs-12 text-muted mb-0 mt-0.5">Carga múltiples cargos, gerencias, secciones, turnos, regiones, ciudades, comunas o sectores de una sola vez.</p>
                 </div>
             </div>
-            <button type="button" onclick="cerrarModalCargaMasiva()" class="text-slate-400 hover:text-slate-600">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
+            <button type="button" class="btn-close" onclick="cerrarModalCargaMasiva()" aria-label="Cerrar"></button>
         </div>
 
-        <!-- Selector de Modo: Archivo Excel vs Pegado Rápido -->
-        <div class="flex rounded-xl bg-slate-100 p-1">
-            <button type="button" id="tabModoArchivo" onclick="cambiarModoCarga('archivo')" class="flex-1 py-2 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm">
-                <i class="fa-solid fa-file-excel mr-1.5"></i> 1. Archivo Excel (.xlsx)
-            </button>
-            <button type="button" id="tabModoPegado" onclick="cambiarModoCarga('pegado')" class="flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900">
-                <i class="fa-solid fa-paste mr-1.5"></i> 2. Pegado Rápido (Texto)
-            </button>
+        <!-- Selector de Modo Duralux Tabs -->
+        <div class="border-bottom px-4 bg-white">
+            <ul class="nav nav-tabs customers-nav-tabs border-0 mb-0" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button type="button" id="tabModoArchivo" onclick="cambiarModoCarga('archivo')" class="nav-link active d-inline-flex align-items-center gap-2 py-3 px-4" role="tab" aria-selected="true">
+                        <i data-feather="file-text" style="width: 15px; height: 15px;"></i>
+                        <span>1. Archivo Excel (.xlsx)</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button type="button" id="tabModoPegado" onclick="cambiarModoCarga('pegado')" class="nav-link d-inline-flex align-items-center gap-2 py-3 px-4" role="tab" aria-selected="false">
+                        <i data-feather="clipboard" style="width: 15px; height: 15px;"></i>
+                        <span>2. Pegado Rápido (Texto)</span>
+                    </button>
+                </li>
+            </ul>
         </div>
 
-        <!-- Opción 1: Archivo Excel -->
-        <form id="formCargaArchivo" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" enctype="multipart/form-data" class="space-y-4">
-            {% csrf_token %}
-            <input type="hidden" name="metodo_carga" value="archivo">
-            <input type="hidden" name="tab_origen" value="{{ tab }}">
+        <div class="modal-body overflow-y-auto">
+            <!-- Opción 1: Archivo Excel -->
+            <form id="formCargaArchivo" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" enctype="multipart/form-data" class="space-y-4" onsubmit="window.NimbusLoader?.show({ title: 'Importando Archivo Excel...', subtitle: 'Leyendo hojas y actualizando el Maestro Organizacional.', steps: ['Leyendo archivo Excel (.xlsx)...', 'Validando hojas y jerarquías...', 'Creando y actualizando catálogos...', 'Finalizando y recargando vista...'] });">
+                {% csrf_token %}
+                <input type="hidden" name="metodo_carga" value="archivo">
+                <input type="hidden" name="tab_origen" value="{{ tab }}">
 
-            <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-indigo-900 uppercase">Plantilla Oficial Multiórgano</span>
-                    <a href="{% url 'dotacion_configuracion_plantilla' %}" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 underline inline-flex items-center gap-1">
-                        <i class="fa-solid fa-download"></i> Descargar Plantilla .xlsx
-                    </a>
+                <div class="p-3 rounded-2 bg-soft-primary border border-primary-subtle space-y-2">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <span class="fs-11 fw-bold text-primary text-uppercase">Plantilla Oficial Multiórgano</span>
+                        <a href="{% url 'dotacion_configuracion_plantilla' %}" class="fs-12 fw-semibold text-primary text-decoration-none d-inline-flex align-items-center gap-1">
+                            <i data-feather="download" style="width: 13px; height: 13px;"></i>
+                            <span>Descargar Plantilla .xlsx</span>
+                        </a>
+                    </div>
+                    <p class="fs-12 text-dark mb-0">
+                        El archivo contiene 11 pestañas: <strong>Cargos</strong>, <strong>Gerencias</strong>, <strong>Secciones</strong>, <strong>Turnos</strong>, <strong>CentrosCosto</strong>, <strong>TiposContrato</strong>, <strong>Regiones</strong>, <strong>Ciudades</strong>, <strong>Comunas</strong>, <strong>Sectores</strong> y <strong>TallasRopa</strong>. Puedes completar todas o solo las que necesites.
+                    </p>
                 </div>
-                <p class="text-xs text-indigo-700">
-                    El archivo contiene 11 pestañas: <strong>Cargos</strong>, <strong>Gerencias</strong>, <strong>Secciones</strong>, <strong>Turnos</strong>, <strong>CentrosCosto</strong>, <strong>TiposContrato</strong>, <strong>Regiones</strong>, <strong>Ciudades</strong>, <strong>Comunas</strong>, <strong>Sectores</strong> y <strong>TallasRopa</strong>. Puedes completar todas o solo las que necesites.
-                </p>
-            </div>
 
-            <div class="space-y-1">
-                <label class="block text-xs font-bold text-slate-700 uppercase">Selecciona el archivo Excel (.xlsx)</label>
-                <input
-                    type="file"
-                    name="archivo_configuracion"
-                    accept=".xlsx, .xls"
-                    required
-                    class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer border border-slate-200 rounded-xl p-1 focus:outline-none"
-                >
-            </div>
+                <div>
+                    <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Selecciona el archivo Excel (.xlsx)</label>
+                    <input
+                        type="file"
+                        name="archivo_configuracion"
+                        accept=".xlsx, .xls"
+                        required
+                        class="form-control form-control-sm cursor-pointer"
+                    >
+                </div>
 
-            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModalCargaMasiva()" class="btn btn-light-brand">Cancelar</button>
-                <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
-                    <i class="fa-solid fa-upload text-xs"></i> Procesar Archivo Excel
-                </button>
-            </div>
-        </form>
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <button type="button" onclick="cerrarModalCargaMasiva()" class="btn btn-light-brand">Cancelar</button>
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i data-feather="upload" style="width: 14px; height: 14px;"></i>
+                        <span>Procesar Archivo Excel</span>
+                    </button>
+                </div>
+            </form>
 
-        <!-- Opción 2: Pegado Rápido -->
-        <form id="formCargaPegado" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" class="space-y-4 hidden">
-            {% csrf_token %}
-            <input type="hidden" name="metodo_carga" value="pegado">
-            <input type="hidden" name="tab_origen" value="{{ tab }}">
+            <!-- Opción 2: Pegado Rápido -->
+            <form id="formCargaPegado" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" class="space-y-4 hidden" onsubmit="window.NimbusLoader?.show({ title: 'Procesando Pegado Rápido...', subtitle: 'Incorporando registros al catálogo seleccionado.', steps: ['Leyendo texto ingresado...', 'Validando formato y duplicados...', 'Guardando registros en base de datos...', 'Finalizando y recargando vista...'] });">
+                {% csrf_token %}
+                <input type="hidden" name="metodo_carga" value="pegado">
+                <input type="hidden" name="tab_origen" value="{{ tab }}">
 
-            <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Catálogo a Cargar</label>
-                <select name="tipo_item" id="selectTipoPegado" onchange="actualizarAyudaPegado()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
-                    <option value="cargos" {% if tab == 'cargos' %}selected{% endif %}>Cargos Estándar</option>
-                    <option value="gerencias" {% if tab == 'gerencias' %}selected{% endif %}>Gerencias / Áreas</option>
-                    <option value="secciones" {% if tab == 'secciones' %}selected{% endif %}>Secciones</option>
-                    <option value="turnos" {% if tab == 'turnos' %}selected{% endif %}>Turnos</option>
-                    <option value="centros" {% if tab == 'centros' %}selected{% endif %}>Centros de Costo</option>
-                    <option value="contratos" {% if tab == 'contratos' %}selected{% endif %}>Tipos de Contrato</option>
-                    <option value="regiones" {% if tab == 'regiones' %}selected{% endif %}>Regiones</option>
-                    <option value="ciudades" {% if tab == 'ciudades' %}selected{% endif %}>Ciudades</option>
-                    <option value="comunas" {% if tab == 'comunas' %}selected{% endif %}>Comunas</option>
-                    <option value="sectores" {% if tab == 'sectores' %}selected{% endif %}>Sectores</option>
-                    <option value="tallas" {% if tab == 'tallas' %}selected{% endif %}>Tallas de Ropa</option>
-                    <option value="faenas" {% if tab == 'faenas' %}selected{% endif %}>Faenas / Plantas</option>
-                </select>
-            </div>
+                <div>
+                    <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Catálogo a Cargar</label>
+                    <select name="tipo_item" id="selectTipoPegado" onchange="actualizarAyudaPegado()" class="form-select">
+                        <option value="cargos" {% if tab == 'cargos' %}selected{% endif %}>Cargos Estándar</option>
+                        <option value="gerencias" {% if tab == 'gerencias' %}selected{% endif %}>Gerencias / Áreas</option>
+                        <option value="secciones" {% if tab == 'secciones' %}selected{% endif %}>Secciones</option>
+                        <option value="turnos" {% if tab == 'turnos' %}selected{% endif %}>Turnos</option>
+                        <option value="centros" {% if tab == 'centros' %}selected{% endif %}>Centros de Costo</option>
+                        <option value="contratos" {% if tab == 'contratos' %}selected{% endif %}>Tipos de Contrato</option>
+                        <option value="regiones" {% if tab == 'regiones' %}selected{% endif %}>Regiones</option>
+                        <option value="ciudades" {% if tab == 'ciudades' %}selected{% endif %}>Ciudades</option>
+                        <option value="comunas" {% if tab == 'comunas' %}selected{% endif %}>Comunas</option>
+                        <option value="sectores" {% if tab == 'sectores' %}selected{% endif %}>Sectores</option>
+                        <option value="tallas" {% if tab == 'tallas' %}selected{% endif %}>Tallas de Ropa</option>
+                        <option value="faenas" {% if tab == 'faenas' %}selected{% endif %}>Faenas / Plantas</option>
+                    </select>
+                </div>
 
-            <div id="boxAyudaPegado" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
-                <p class="font-bold text-slate-700" id="ayudaTitulo">Formato sugerido (copiar columnas desde Excel):</p>
-                <p id="ayudaTexto" class="font-mono text-[11px] text-slate-800 bg-white p-2 rounded border border-slate-100 whitespace-pre-line"></p>
-            </div>
+                <div id="boxAyudaPegado" class="p-3 rounded-2 bg-light border space-y-1">
+                    <p class="fs-12 fw-bold text-dark mb-1" id="ayudaTitulo">Formato sugerido (copiar columnas desde Excel):</p>
+                    <p id="ayudaTexto" class="font-monospace fs-11 text-dark bg-white p-2 rounded border whitespace-pre-line mb-0"></p>
+                </div>
 
-            <div class="space-y-1">
-                <label class="block text-xs font-bold text-slate-700 uppercase">Pega las filas aquí (una por línea o tabuladas desde Excel)</label>
-                <textarea
-                    name="texto_masivo"
-                    id="textoMasivo"
-                    rows="6"
-                    placeholder="Pega aquí las filas copiadas desde Excel..."
-                    class="w-full rounded-xl border border-slate-200 p-3 text-xs font-mono text-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-                ></textarea>
-            </div>
+                <div>
+                    <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1">Pega las filas aquí (una por línea o tabuladas desde Excel)</label>
+                    <textarea
+                        name="texto_masivo"
+                        id="textoMasivo"
+                        rows="6"
+                        placeholder="Pega aquí las filas copiadas desde Excel..."
+                        class="form-control font-monospace fs-12"
+                    ></textarea>
+                </div>
 
-            <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onclick="cerrarModalCargaMasiva()" class="btn btn-light-brand">Cancelar</button>
-                <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
-                    <i class="fa-solid fa-check text-xs"></i> Procesar Texto Pegado
-                </button>
-            </div>
-        </form>
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <button type="button" onclick="cerrarModalCargaMasiva()" class="btn btn-light-brand">Cancelar</button>
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i data-feather="check" style="width: 14px; height: 14px;"></i>
+                        <span>Procesar Texto Pegado</span>
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -1354,17 +1337,22 @@
         const formPegado = document.getElementById('formCargaPegado');
 
         if (modo === 'archivo') {
-            btnArchivo.className = 'flex-1 py-2 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm';
-            btnPegado.className = 'flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900';
+            btnArchivo.classList.add('active');
+            btnArchivo.setAttribute('aria-selected', 'true');
+            btnPegado.classList.remove('active');
+            btnPegado.setAttribute('aria-selected', 'false');
             formArchivo.classList.remove('hidden');
             formPegado.classList.add('hidden');
         } else {
-            btnPegado.className = 'flex-1 py-2 text-xs font-bold rounded-lg transition bg-white text-indigo-700 shadow-sm';
-            btnArchivo.className = 'flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900';
+            btnPegado.classList.add('active');
+            btnPegado.setAttribute('aria-selected', 'true');
+            btnArchivo.classList.remove('active');
+            btnArchivo.setAttribute('aria-selected', 'false');
             formPegado.classList.remove('hidden');
             formArchivo.classList.add('hidden');
             actualizarAyudaPegado();
         }
+        if (typeof feather !== 'undefined') feather.replace();
     }
 
     function actualizarAyudaPegado() {
@@ -1804,34 +1792,38 @@
 
 <!-- Modal para completar la jerarquía de cargos y secciones -->
 {% if tab == 'cargos' or tab == 'secciones' %}
-<div id="modalAsignarPadre" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center px-4">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6">
-        <h3 class="text-base font-bold text-slate-900">
-            {% if tab == 'cargos' %}Asignar sección a los cargos seleccionados{% else %}Asignar gerencia a las secciones seleccionadas{% endif %}
-        </h3>
-        <p class="text-xs text-slate-500 mt-1.5">
-            {% if tab == 'cargos' %}
-            El cargo quedará bajo esta sección y heredará su gerencia.
-            {% else %}
-            La sección quedará bajo esta gerencia y sus cargos la heredarán.
-            {% endif %}
-        </p>
+<div id="modalAsignarPadre" class="hidden fixed inset-0 z-[1060] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3 shadow-lg border border-gray-200 w-full max-w-md overflow-hidden">
+        <div class="modal-header d-flex align-items-center justify-content-between">
+            <h5 class="modal-title mb-0">
+                {% if tab == 'cargos' %}Asignar sección a los cargos{% else %}Asignar gerencia a las secciones{% endif %}
+            </h5>
+            <button type="button" class="btn-close" onclick="cerrarModalAsignarPadre()" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+            <p class="fs-12 text-muted mb-3">
+                {% if tab == 'cargos' %}
+                El cargo quedará bajo esta sección y heredará su gerencia.
+                {% else %}
+                La sección quedará bajo esta gerencia y sus cargos la heredarán.
+                {% endif %}
+            </p>
 
-        <select id="selectPadreAsignar" class="w-full mt-4 p-2.5 border border-slate-300 rounded-lg bg-white text-sm focus:ring-2 focus:ring-indigo-500">
-            <option value="">{% if tab == 'cargos' %}Selecciona una Sección{% else %}Selecciona una Gerencia / Área{% endif %}</option>
-            {% if tab == 'cargos' %}
-                {% for seccion in secciones_para_asignar %}
-                <option value="{{ seccion.pk }}">{{ seccion.nombre }}{% if seccion.gerencia %} — {{ seccion.gerencia.nombre }}{% endif %}</option>
-                {% endfor %}
-            {% else %}
-                {% for gerencia in gerencias_para_asignar %}
-                <option value="{{ gerencia.pk }}">{{ gerencia.nombre }}</option>
-                {% endfor %}
-            {% endif %}
-        </select>
-        <p id="errorAsignarPadre" class="hidden text-xs text-rose-600 font-semibold mt-2"></p>
-
-        <div class="flex items-center justify-end gap-3 mt-6">
+            <select id="selectPadreAsignar" class="form-select">
+                <option value="">{% if tab == 'cargos' %}Selecciona una Sección{% else %}Selecciona una Gerencia / Área{% endif %}</option>
+                {% if tab == 'cargos' %}
+                    {% for seccion in secciones_para_asignar %}
+                    <option value="{{ seccion.pk }}">{{ seccion.nombre }}{% if seccion.gerencia %} — {{ seccion.gerencia.nombre }}{% endif %}</option>
+                    {% endfor %}
+                {% else %}
+                    {% for gerencia in gerencias_para_asignar %}
+                    <option value="{{ gerencia.pk }}">{{ gerencia.nombre }}</option>
+                    {% endfor %}
+                {% endif %}
+            </select>
+            <p id="errorAsignarPadre" class="hidden fs-12 text-danger fw-semibold mt-2 mb-0"></p>
+        </div>
+        <div class="modal-footer d-flex align-items-center justify-content-end gap-2">
             <button type="button" onclick="cerrarModalAsignarPadre()" class="btn btn-light-brand">
                 Cancelar
             </button>

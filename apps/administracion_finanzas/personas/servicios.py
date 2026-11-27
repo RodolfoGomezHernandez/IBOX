@@ -1640,7 +1640,6 @@ _RELACIONES_QUE_IMPIDEN_ANULAR = {
     'permisos_salida': 'permisos de salida',
     'anomalias': 'anomalias de asistencia',
     'detalles_casino': 'consumos de casino',
-    'perfiles_como_jefatura': 'jefaturas asignadas',
     'announcement_evaluation_submissions': 'evaluaciones',
     'evaluation_task_submissions': 'evaluaciones',
 }

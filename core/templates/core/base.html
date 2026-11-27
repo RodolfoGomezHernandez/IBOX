@@ -350,6 +350,39 @@
             border-color: #13a856 !important;
         }
 
+        /* Reset de botones nativos sin clases Bootstrap/Tailwind (cero especificidad) y alineación Duralux para Modales */
+        :where(button:not(.btn):not(.btn-close)) {
+            background-color: transparent;
+            border-width: 0;
+            border-style: solid;
+            outline: none;
+        }
+        .modal-content,
+        div[id^="modal"] > div.bg-white {
+            border-radius: 6px !important;
+            border: 1px solid #e5e7eb !important;
+            box-shadow: 0 15px 40px rgba(40, 60, 80, 0.18) !important;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+        }
+        .modal-header {
+            padding: 16px 24px !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            background-color: #ffffff !important;
+        }
+        .modal-title {
+            font-weight: 700 !important;
+            color: #283c50 !important;
+            font-size: 15px !important;
+        }
+        .modal-body {
+            padding: 20px 24px !important;
+        }
+        .modal-footer {
+            padding: 14px 24px !important;
+            border-top: 1px solid #e5e7eb !important;
+            background-color: #f8fafc !important;
+        }
+
         /* Intercept legacy buttons / anchors to prevent un-styled or weird elements */
         button:not(.btn):not(.btn-close):not(.nxl-head-link):not(.dropdown-item),
         a.inline-flex.rounded-xl,
@@ -391,8 +424,30 @@
             border-radius: 5px !important;
         }
 
-        /* Strict Submenu and Minimenu Rules con transición fluida */
-        .nxl-navigation .nxl-submenu {
+        /* Strict Submenu and Minimenu Rules con transición fluida y espaciado uniforme */
+        .nxl-navigation .navbar-content .nxl-caption {
+            padding: 14px 18px 6px !important;
+        }
+        .nxl-navigation .navbar-content > .nxl-navbar > .nxl-item > .nxl-link {
+            display: flex !important;
+            align-items: center !important;
+            padding: 9px 14px !important;
+            margin: 2px 12px !important;
+            border-radius: 6px !important;
+        }
+        .nxl-navigation .navbar-content > .nxl-navbar > .nxl-item > .nxl-link .nxl-micon {
+            width: 20px !important;
+            min-width: 20px !important;
+            margin-right: 12px !important;
+            flex-shrink: 0 !important;
+        }
+        .nxl-navigation .navbar-content > .nxl-navbar > .nxl-item > .nxl-link .nxl-arrow {
+            margin-left: auto !important;
+            flex-shrink: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+        }
+        .nxl-navigation .navbar-content .nxl-submenu {
             display: block !important;
             max-height: 0 !important;
             opacity: 0 !important;
@@ -402,24 +457,63 @@
             margin: 0 !important;
             transition: max-height 0.3s cubic-bezier(0.2, 0, 0, 1), opacity 0.22s ease, visibility 0s 0.3s !important;
         }
-        .nxl-navigation .nxl-hasmenu.nxl-trigger > .nxl-submenu {
+        .nxl-navigation .navbar-content .nxl-hasmenu.nxl-trigger > .nxl-submenu {
             max-height: 700px !important;
             opacity: 1 !important;
             visibility: visible !important;
             padding: 2px 0 4px !important;
             transition: max-height 0.32s cubic-bezier(0.2, 0, 0, 1), opacity 0.25s ease, visibility 0s 0s !important;
         }
-        .nxl-navigation .nxl-submenu .nxl-link {
-            padding: 6px 14px 6px 36px !important;
-            margin: 0 12px 1px !important;
+        html:not(.minimenu) .nxl-navigation .navbar-content .nxl-submenu .nxl-item,
+        .nxl-navigation .navbar-content .nxl-submenu .nxl-item {
+            margin: 1px 0 !important;
+            padding: 0 !important;
+        }
+        html:not(.minimenu) .nxl-navigation .navbar-content .nxl-submenu .nxl-link,
+        .nxl-navigation .navbar-content .nxl-submenu .nxl-link {
+            display: flex !important;
+            align-items: center !important;
+            gap: 10px !important;
+            padding: 7px 12px !important;
+            margin: 1px 12px 1px 22px !important;
+            border-radius: 6px !important;
             white-space: nowrap !important;
             font-size: 13px !important;
+            font-weight: 500 !important;
         }
-        .nxl-navigation .nxl-submenu .nxl-submenu .nxl-link {
-            padding: 5px 12px 5px 46px !important;
-            margin: 0 12px 1px !important;
+        html:not(.minimenu) .nxl-navigation .navbar-content .nxl-submenu .nxl-submenu .nxl-link,
+        .nxl-navigation .navbar-content .nxl-submenu .nxl-submenu .nxl-link {
+            padding: 6px 12px !important;
+            margin: 1px 12px 1px 36px !important;
             white-space: nowrap !important;
             font-size: 12.5px !important;
+        }
+        .nxl-navigation .navbar-content .nxl-submenu .nxl-link svg,
+        .nxl-navigation .navbar-content .nxl-submenu .nxl-link i {
+            width: 15px !important;
+            height: 15px !important;
+            min-width: 15px !important;
+            min-height: 15px !important;
+            flex-shrink: 0 !important;
+            display: inline-block !important;
+            stroke-width: 2 !important;
+        }
+        .nxl-navigation .navbar-content .nxl-submenu .nxl-link > span:not(.nxl-arrow):not(.nxl-micon) {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+        .nxl-navigation .navbar-content .nxl-submenu .nxl-link > .nxl-arrow {
+            flex: 0 0 auto !important;
+            margin-left: auto !important;
+            display: inline-flex !important;
+            align-items: center !important;
+        }
+        .nxl-navigation .navbar-content .nxl-submenu .nxl-link > .nxl-arrow svg {
+            width: 14px !important;
+            height: 14px !important;
+            min-width: 14px !important;
         }
 
         .nxl-navigation .m-header .logo.logo-sm {
@@ -616,12 +710,12 @@
             width: 280px !important;
             transition: width 0.3s cubic-bezier(0.2, 0, 0, 1) !important;
         }
-        html.minimenu .nxl-navigation:hover .navbar-content .nxl-item {
+        html.minimenu .nxl-navigation:hover .navbar-content > .nxl-navbar > .nxl-item {
             display: block !important;
             width: auto !important;
             margin: 0 !important;
         }
-        html.minimenu .nxl-navigation:hover .navbar-content .nxl-link {
+        html.minimenu .nxl-navigation:hover .navbar-content > .nxl-navbar > .nxl-item > .nxl-link {
             display: flex !important;
             width: auto !important;
             height: auto !important;
@@ -631,25 +725,28 @@
             min-height: 0 !important;
             justify-content: flex-start !important;
             align-items: center !important;
-            padding: 10px 20px !important;
-            margin: 0 15px 3px !important;
-            border-radius: 5px !important;
+            padding: 9px 14px !important;
+            margin: 2px 12px !important;
+            border-radius: 6px !important;
             text-align: left !important;
             transition: background-color 0.2s ease, color 0.2s ease !important;
         }
-        html.minimenu .nxl-navigation:hover .navbar-content .nxl-micon {
+        html.minimenu .nxl-navigation:hover .navbar-content > .nxl-navbar > .nxl-item > .nxl-link .nxl-micon {
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: auto !important;
+            width: 20px !important;
+            min-width: 20px !important;
             height: auto !important;
             margin-right: 12px !important;
+            flex-shrink: 0 !important;
         }
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-mtext,
         html.minimenu .nxl-navigation:hover .navbar-content .nxl-arrow,
         html.minimenu .nxl-navigation:hover .nxl-mtext,
         html.minimenu .nxl-navigation:hover .nxl-arrow {
-            display: inline-block !important;
+            display: inline-flex !important;
+            align-items: center !important;
             opacity: 1 !important;
             visibility: visible !important;
             pointer-events: auto !important;
@@ -680,22 +777,39 @@
             content: none !important;
             display: none !important;
         }
-        html.minimenu .nxl-navigation:hover .nxl-hasmenu.nxl-trigger > .nxl-submenu {
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-hasmenu.nxl-trigger > .nxl-submenu {
             max-height: 700px !important;
             opacity: 1 !important;
             visibility: visible !important;
             padding: 2px 0 4px !important;
             transition: max-height 0.3s cubic-bezier(0.2, 0, 0, 1), opacity 0.25s ease !important;
         }
-        html.minimenu .nxl-navigation:hover .nxl-submenu .nxl-link {
-            padding: 6px 14px 6px 36px !important;
-            margin: 0 12px 1px !important;
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-submenu .nxl-item {
+            display: block !important;
+            width: auto !important;
+            margin: 1px 0 !important;
+            padding: 0 !important;
+        }
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-submenu .nxl-link {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 10px !important;
+            width: auto !important;
+            height: auto !important;
+            max-width: none !important;
+            min-width: 0 !important;
+            padding: 7px 12px !important;
+            margin: 1px 12px 1px 22px !important;
+            border-radius: 6px !important;
             white-space: nowrap !important;
             font-size: 13px !important;
+            font-weight: 500 !important;
+            text-align: left !important;
         }
-        html.minimenu .nxl-navigation:hover .nxl-submenu .nxl-submenu .nxl-link {
-            padding: 5px 12px 5px 46px !important;
-            margin: 0 12px 1px !important;
+        html.minimenu .nxl-navigation:hover .navbar-content .nxl-submenu .nxl-submenu .nxl-link {
+            padding: 6px 12px !important;
+            margin: 1px 12px 1px 36px !important;
             white-space: nowrap !important;
             font-size: 12.5px !important;
         }
@@ -901,8 +1015,8 @@
                             {% if request.user|tiene_permiso:"asistencia.ver" or request.user.is_superuser %}
                             <li class="nxl-item nxl-hasmenu {% if 'asistencia' in request.path %}nxl-trigger active{% endif %}">
                                 <a href="javascript:void(0);" class="nxl-link d-flex align-items-center gap-2" onclick="toggleSubmenu(this)">
-                                    <i data-feather="clock" style="width: 14px; height: 14px;"></i>
-                                    <span class="nxl-mtext">Asistencia</span>
+                                    <i data-feather="clock" style="width: 15px; height: 15px;"></i>
+                                    <span>Asistencia</span>
                                     <span class="nxl-arrow ms-auto"><i data-feather="chevron-right"></i></span>
                                 </a>
                                 <ul class="nxl-submenu">
@@ -920,7 +1034,7 @@
                                     </li>
                                     <li class="nxl-item {% if request.resolver_match.url_name == 'asistencia_incidencias' %}active{% endif %}">
                                         <a href="{% url 'asistencia_incidencias' %}" class="nxl-link d-flex align-items-center gap-2">
-                                            <i data-feather="calendar" style="width: 14px; height: 14px;"></i>
+                                            <i data-feather="alert-circle" style="width: 15px; height: 15px;"></i>
                                             <span>Incidencia</span>
                                         </a>
                                     </li>
@@ -995,6 +1109,9 @@
 
                     <!-- MÓDULO: CONFIGURACIÓN -->
                     {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_auditoria" or request.user|tiene_permiso:"configuracion.ver_organizacion" or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
+                    <li class="nxl-item nxl-caption">
+                        <label>Sistema</label>
+                    </li>
                     <li class="nxl-item nxl-hasmenu {% if 'configuracion' in request.path %}nxl-trigger active{% endif %}">
                         <a href="javascript:void(0);" class="nxl-link" onclick="toggleSubmenu(this)">
                             <span class="nxl-micon"><i data-feather="settings"></i></span>
@@ -1393,6 +1510,315 @@
         function getCsrfToken() {
             return getCookie('csrftoken') || document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
         }
+
+        // 8. Overlay Global de Carga Bloqueante (sin logos)
+        window.NimbusLoader = (function () {
+            let timerId = null;
+
+            function ensureOverlay() {
+                let overlay = document.getElementById('nimbusLoadingOverlay');
+                if (overlay) return overlay;
+
+                const style = document.createElement('style');
+                style.textContent = `
+                    #nimbusLoadingOverlay {
+                        position: fixed;
+                        inset: 0;
+                        z-index: 99999;
+                        display: none;
+                        align-items: center;
+                        justify-content: center;
+                        background: rgba(15, 23, 42, 0.58);
+                        backdrop-filter: blur(6px);
+                        -webkit-backdrop-filter: blur(6px);
+                        padding: 1rem;
+                        pointer-events: all;
+                        user-select: none;
+                    }
+                    #nimbusLoadingOverlay.active {
+                        display: flex;
+                        animation: nimbusFadeIn 0.2s ease-out;
+                    }
+                    .nimbus-loader-card {
+                        width: 100%;
+                        max-width: 440px;
+                        background: #ffffff;
+                        border: 1px solid #e5e7eb;
+                        border-radius: 14px;
+                        box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+                        padding: 2rem 1.75rem;
+                        text-align: center;
+                    }
+                    .nimbus-orbital-wrap {
+                        position: relative;
+                        width: 68px;
+                        height: 68px;
+                        margin: 0 auto 1.25rem;
+                    }
+                    .nimbus-orbital-ring {
+                        position: absolute;
+                        inset: 0;
+                        border-radius: 50%;
+                        border: 3px solid transparent;
+                        border-top-color: #3454d1;
+                        border-right-color: #3454d1;
+                        animation: nimbusSpin 1s cubic-bezier(0.55, 0.2, 0.35, 0.85) infinite;
+                    }
+                    .nimbus-orbital-ring-inner {
+                        position: absolute;
+                        inset: 10px;
+                        border-radius: 50%;
+                        border: 3px solid transparent;
+                        border-bottom-color: #60a5fa;
+                        border-left-color: #60a5fa;
+                        animation: nimbusSpinReverse 0.85s linear infinite;
+                    }
+                    .nimbus-orbital-core {
+                        position: absolute;
+                        inset: 24px;
+                        border-radius: 50%;
+                        background: linear-gradient(135deg, #3454d1, #60a5fa);
+                        animation: nimbusPulse 1.4s ease-in-out infinite;
+                    }
+                    .nimbus-steps-list {
+                        text-align: left;
+                        margin-top: 1.25rem;
+                        padding: 0.85rem 1rem;
+                        background: #f8fafc;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 10px;
+                    }
+                    .nimbus-step-item {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.65rem;
+                        font-size: 12.5px;
+                        padding: 0.32rem 0;
+                        color: #94a3b8;
+                        transition: color 0.25s ease, font-weight 0.25s ease;
+                    }
+                    .nimbus-step-item.is-active {
+                        color: #1e293b;
+                        font-weight: 600;
+                    }
+                    .nimbus-step-item.is-done {
+                        color: #16a34a;
+                        font-weight: 500;
+                    }
+                    .nimbus-step-dot {
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 50%;
+                        background: #cbd5e1;
+                        flex-shrink: 0;
+                        transition: all 0.25s ease;
+                    }
+                    .nimbus-step-item.is-active .nimbus-step-dot {
+                        background: #3454d1;
+                        box-shadow: 0 0 0 4px rgba(52, 84, 209, 0.18);
+                    }
+                    .nimbus-step-item.is-done .nimbus-step-dot {
+                        background: #16a34a;
+                    }
+                    @keyframes nimbusSpin { to { transform: rotate(360deg); } }
+                    @keyframes nimbusSpinReverse { to { transform: rotate(-360deg); } }
+                    @keyframes nimbusPulse {
+                        0%, 100% { transform: scale(0.85); opacity: 0.85; }
+                        50% { transform: scale(1.05); opacity: 1; }
+                    }
+                    @keyframes nimbusFadeIn {
+                        from { opacity: 0; }
+                        to { opacity: 1; }
+                    }
+                `;
+                document.head.appendChild(style);
+
+                overlay = document.createElement('div');
+                overlay.id = 'nimbusLoadingOverlay';
+                overlay.setAttribute('role', 'status');
+                overlay.setAttribute('aria-live', 'assertive');
+                overlay.innerHTML = `
+                    <div class="nimbus-loader-card">
+                        <div class="nimbus-orbital-wrap">
+                            <div class="nimbus-orbital-ring"></div>
+                            <div class="nimbus-orbital-ring-inner"></div>
+                            <div class="nimbus-orbital-core"></div>
+                        </div>
+                        <h5 id="nimbusLoaderTitle" class="fw-bold text-dark mb-1 fs-16">Procesando solicitud...</h5>
+                        <p id="nimbusLoaderSubtitle" class="text-muted fs-12 mb-3">Por favor espera, no cierres ni recargues la ventana.</p>
+                        <div class="progress mb-2" style="height: 6px; border-radius: 999px; background: #e2e8f0;">
+                            <div id="nimbusLoaderProgress" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 15%; transition: width 0.45s ease;"></div>
+                        </div>
+                        <div id="nimbusLoaderSteps" class="nimbus-steps-list"></div>
+                    </div>
+                `;
+                document.body.appendChild(overlay);
+                return overlay;
+            }
+
+            let isVisible = false;
+
+            function show(options = {}) {
+                isVisible = true;
+                const overlay = ensureOverlay();
+                const titleEl = document.getElementById('nimbusLoaderTitle');
+                const subtitleEl = document.getElementById('nimbusLoaderSubtitle');
+                const stepsEl = document.getElementById('nimbusLoaderSteps');
+                const progressEl = document.getElementById('nimbusLoaderProgress');
+
+                const steps = Array.isArray(options.steps) && options.steps.length
+                    ? options.steps
+                    : [
+                        'Leyendo datos de entrada...',
+                        'Validando estructura y catálogos...',
+                        'Guardando registros en base de datos...',
+                        'Finalizando y actualizando vista...'
+                    ];
+
+                titleEl.textContent = options.title || 'Procesando solicitud...';
+                subtitleEl.textContent = options.subtitle || 'Por favor espera, no cierres ni recargues la ventana.';
+                stepsEl.innerHTML = steps
+                    .map((label, idx) => `<div class="nimbus-step-item ${idx === 0 ? 'is-active' : ''}" data-step-idx="${idx}"><span class="nimbus-step-dot"></span><span>${label}</span></div>`)
+                    .join('');
+
+                let currentIdx = 0;
+                progressEl.style.width = `${Math.max(15, Math.round(100 / (steps.length + 1)))}%`;
+
+                if (timerId) clearInterval(timerId);
+                timerId = setInterval(() => {
+                    if (currentIdx < steps.length - 1) {
+                        const prev = stepsEl.querySelector(`[data-step-idx="${currentIdx}"]`);
+                        if (prev) {
+                            prev.classList.remove('is-active');
+                            prev.classList.add('is-done');
+                        }
+                        currentIdx += 1;
+                        const next = stepsEl.querySelector(`[data-step-idx="${currentIdx}"]`);
+                        if (next) next.classList.add('is-active');
+                        const pct = Math.min(92, Math.round(((currentIdx + 1) / (steps.length + 0.3)) * 100));
+                        progressEl.style.width = `${pct}%`;
+                    }
+                }, options.intervalMs || 1400);
+
+                document.body.style.overflow = 'hidden';
+                overlay.classList.add('active');
+            }
+
+            function hide() {
+                isVisible = false;
+                if (timerId) {
+                    clearInterval(timerId);
+                    timerId = null;
+                }
+                const overlay = document.getElementById('nimbusLoadingOverlay');
+                if (overlay) overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+
+            // Activación global automática para envíos de formularios y navegación de vistas pesadas
+            let navDelayId = null;
+
+            document.addEventListener('submit', (e) => {
+                if (e.defaultPrevented) return;
+                const form = e.target;
+                if (!form || form.hasAttribute('data-no-loader') || form.target === '_blank') return;
+                if (!isVisible) {
+                    show({
+                        title: form.dataset.loadingTitle || 'Procesando solicitud...',
+                        subtitle: form.dataset.loadingSubtitle || 'Por favor espera mientras se completa la operación.',
+                        steps: [
+                            'Enviando datos al servidor...',
+                            'Validando información y reglas de negocio...',
+                            'Actualizando registros...',
+                            'Cargando respuesta...'
+                        ]
+                    });
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                const link = e.target.closest('a[href]');
+                if (!link) return;
+                const href = (link.getAttribute('href') || '').trim();
+                if (
+                    !href ||
+                    href.startsWith('#') ||
+                    href.startsWith('javascript:') ||
+                    href.startsWith('mailto:') ||
+                    href.startsWith('tel:') ||
+                    link.hasAttribute('download') ||
+                    link.hasAttribute('data-no-loader') ||
+                    link.hasAttribute('data-bs-toggle') ||
+                    link.target === '_blank' ||
+                    /\/(exportar|plantilla|descargar|ficha-pdf)\b/i.test(href)
+                ) {
+                    return;
+                }
+
+                if (navDelayId) clearTimeout(navDelayId);
+                navDelayId = setTimeout(() => {
+                    if (!isVisible) {
+                        show({
+                            title: link.dataset.loadingTitle || 'Cargando vista...',
+                            subtitle: 'Preparando la información solicitada, por favor espera.',
+                            steps: [
+                                'Conectando con el módulo...',
+                                'Consultando base de datos...',
+                                'Renderizando interfaz...'
+                            ],
+                            intervalMs: 1200
+                        });
+                    }
+                }, 180);
+            });
+
+            window.addEventListener('pageshow', (e) => {
+                if (navDelayId) {
+                    clearTimeout(navDelayId);
+                    navDelayId = null;
+                }
+                if (e.persisted) hide();
+            });
+
+            return { show, hide };
+        })();
+
+        // 9. Formateador Global de RUT Chileno (puntos y guion)
+        window.formatearRutChileno = function (valor) {
+            const limpio = String(valor || '')
+                .replace(/[^0-9kK]/g, '')
+                .toUpperCase();
+            if (!limpio) return '';
+            if (limpio.length === 1) return limpio;
+            const cuerpo = limpio.slice(0, -1).replace(/^0+(?=\d)/, '');
+            const dv = limpio.slice(-1);
+            const cuerpoFormateado = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return cuerpoFormateado ? `${cuerpoFormateado}-${dv}` : dv;
+        };
+
+        (function () {
+            const RUT_INPUT_SELECTOR = [
+                'input[data-rut-input]',
+                'input[name*="rut" i]:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([data-no-rut-format])',
+                'input[id*="rut" i]:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([data-no-rut-format])'
+            ].join(', ');
+
+            function aplicarFormatoRut(input) {
+                if (!input || !input.matches || !input.matches(RUT_INPUT_SELECTOR)) return;
+                const formateado = window.formatearRutChileno(input.value);
+                if (input.value !== formateado) {
+                    input.value = formateado;
+                }
+            }
+
+            document.addEventListener('input', (e) => aplicarFormatoRut(e.target));
+            document.addEventListener('change', (e) => aplicarFormatoRut(e.target));
+            document.addEventListener('blur', (e) => aplicarFormatoRut(e.target), true);
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll(RUT_INPUT_SELECTOR).forEach(aplicarFormatoRut);
+            });
+        })();
     </script>
 
     {% block extra_scripts %}{% endblock %}

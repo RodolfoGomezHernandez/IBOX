@@ -25,17 +25,6 @@ from .bloqueados_views import (
     exportar_bloqueados_xlsx,
     carga_masiva_bloqueados,
 )
-from .perfiles_views import (
-    _formsets_perfil_validos,
-    _guardar_formsets_perfil,
-    _catalogo_distinto_colaborador,
-    _obtener_catalogos_perfiles,
-    mantenedor_perfiles,
-    crear_perfil_cargo,
-    editar_perfil_cargo,
-    alternar_estado_perfil_cargo,
-    accion_masiva_perfiles_cargo,
-)
 from .export_views import (
     descargar_plantilla_dotacion,
     exportar_dotacion_xlsx,
@@ -106,15 +95,6 @@ __all__ = [
     'descargar_plantilla_bloqueados',
     'exportar_bloqueados_xlsx',
     'carga_masiva_bloqueados',
-    '_formsets_perfil_validos',
-    '_guardar_formsets_perfil',
-    '_catalogo_distinto_colaborador',
-    '_obtener_catalogos_perfiles',
-    'mantenedor_perfiles',
-    'crear_perfil_cargo',
-    'editar_perfil_cargo',
-    'alternar_estado_perfil_cargo',
-    'accion_masiva_perfiles_cargo',
     'descargar_plantilla_dotacion',
     'exportar_dotacion_xlsx',
     'descargar_fichas_contratacion_pdf',

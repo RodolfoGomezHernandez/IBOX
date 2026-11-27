@@ -21,7 +21,6 @@ from apps.operaciones.faenas.models import Faena
 from apps.operaciones.faenas.services.faenas_service import resolver_faena_estandar
 from .models import (
     ModificacionLaboral,
-    resolver_perfil_cargo_activo,
     Colaborador,
     HistorialEstado,
     PersonaBloqueada,
@@ -851,7 +850,7 @@ def obtener_contexto_evaluacion_colaborador(rut=None, colaborador=None):
         if not rut:
             raise ValueError('Debes indicar un rut o una instancia de colaborador.')
         colaborador = (
-            Colaborador.objects.select_related('perfil_cargo')
+            Colaborador.objects.select_related('cargo_estandar', 'cargo_estandar__seccion', 'cargo_estandar__seccion__gerencia')
             .filter(rut__in=rut_variantes(rut))
             .first()
         )
@@ -859,53 +858,20 @@ def obtener_contexto_evaluacion_colaborador(rut=None, colaborador=None):
     if colaborador is None:
         return None
 
-    if colaborador.perfil_cargo_id:
-        colaborador = (
-            Colaborador.objects.select_related('perfil_cargo')
-            .filter(pk=colaborador.pk)
-            .first()
-            or colaborador
-        )
-
-    perfil = colaborador.perfil_cargo
-    if not perfil:
-        return {
-            'colaborador': {
-                'rut': colaborador.rut_formateado,
-                'nombre_completo': colaborador.nombre_completo,
-                'cargo': colaborador.cargo or '',
-                'area': colaborador.area or '',
-                'modo_asignacion_perfil': colaborador.modo_asignacion_perfil,
-            },
-            'perfil': None,
-            'dependencia_directa': '',
-            'personas_a_cargo': [],
-            'subrogantes': [],
-            'competencias_esperadas': [],
-        }
-    dependencia_directa = ''
-    if perfil.jefatura_colaborador_id:
-        dependencia_directa = perfil.jefatura_colaborador.nombre_completo
-    elif perfil.depende_de:
-        dependencia_directa = perfil.depende_de
+    cargo_estandar = colaborador.cargo_estandar
+    dependencia_directa = colaborador.supervisor_nombre or ''
+    subordinados_qs = Colaborador.objects.vigentes().none()
+    if colaborador.rut:
+        subordinados_qs = Colaborador.objects.vigentes().filter(supervisor_rut=colaborador.rut).order_by('nombre_completo')
 
     return {
         'colaborador': {
             'rut': colaborador.rut_formateado,
             'nombre_completo': colaborador.nombre_completo,
-            'cargo': colaborador.cargo or '',
+            'cargo': colaborador.cargo or (cargo_estandar.nombre if cargo_estandar else ''),
             'area': colaborador.area or '',
-            'modo_asignacion_perfil': colaborador.modo_asignacion_perfil,
         },
-        'perfil': {
-            'id': perfil.pk,
-            'nombre_cargo': perfil.nombre_cargo,
-            'area': perfil.gerencia,
-            'seccion': perfil.area,
-            'depende_de': dependencia_directa,
-            'objetivo_cargo': perfil.objetivo_cargo,
-            'activo': perfil.activo,
-        },
+        'perfil': None,
         'dependencia_directa': dependencia_directa,
         'personas_a_cargo': [
             {
@@ -916,22 +882,10 @@ def obtener_contexto_evaluacion_colaborador(rut=None, colaborador=None):
                 'seccion': persona.seccion or '',
                 'foto': None,
             }
-            for persona in perfil.colaboradores_a_cargo.all().order_by('nombre_completo')
+            for persona in subordinados_qs
         ],
-        'subrogantes': [
-            relacion.nombre_cargo
-            for relacion in perfil.relaciones.filter(tipo='SUBROGANTE').order_by('orden', 'id')
-        ],
-        'competencias_esperadas': [
-            {
-                'categoria': competencia.categoria,
-                'criterio': competencia.criterio,
-                'nivel_esperado': competencia.nivel_esperado,
-                'descripcion_nivel': competencia.descripcion_nivel,
-                'orden': competencia.orden,
-            }
-            for competencia in perfil.competencias.all().order_by('orden', 'id')
-        ],
+        'subrogantes': [],
+        'competencias_esperadas': [],
     }
 
 
@@ -995,6 +949,18 @@ def procesar_fichas(archivo_file):
     rechazados_incompatibles = []
     ruts_presentes = set()
     fecha_carga = date.today()
+
+    from apps.administracion_finanzas.personas.models import Temporada
+    temporada_defecto = (
+        Temporada.objects.filter(es_vigente_defecto=True).first()
+        or Temporada.objects.filter(estado='EN_CURSO').first()
+        or Temporada.objects.first()
+    )
+    faena_defecto = (
+        Faena.objects.filter(activo=True, temporada=temporada_defecto).order_by('orden', 'id').first()
+        if temporada_defecto
+        else None
+    ) or Faena.objects.filter(activo=True).order_by('orden', 'id').first()
 
     cargos_pendientes_registrados = set()
     colaboradores_db = list(Colaborador.objects.all().order_by('created_at'))
@@ -1267,6 +1233,17 @@ def procesar_fichas(archivo_file):
                 turno_guardar = turno_obj.nombre_turno if turno_obj else turno_raw
                 cc_guardar = cc_obj.codigo if cc_obj else cc_raw
 
+                faena_guardar = (
+                    faena_obj
+                    or (colaborador_existente.faena if colaborador_existente else None)
+                    or faena_defecto
+                )
+                temporada_guardar = (
+                    (faena_guardar.temporada if faena_guardar and faena_guardar.temporada_id else None)
+                    or (colaborador_existente.temporada if colaborador_existente else None)
+                    or temporada_defecto
+                )
+
                 defaults = {
                     'nombres': nombres,
                     'primer_apellido': paterno,
@@ -1275,7 +1252,8 @@ def procesar_fichas(archivo_file):
                     'codigo_ficha': _limpiar_str_upper(col(row, 'codigo ficha')) or None,
                     'cargo': cargo_estandar.nombre if cargo_estandar else cargo_limpio,
                     'cargo_estandar': cargo_estandar,
-                    'faena': faena_obj if faena_obj else (colaborador_existente.faena if colaborador_existente else None),
+                    'faena': faena_guardar,
+                    'temporada': temporada_guardar,
                     'centro_costo': cc_guardar,
                     'area': area_guardar,
                     'seccion': seccion_guardar,
@@ -1703,12 +1681,6 @@ def aplicar_modificacion_masiva_colaboradores(
                     colab.seccion = nueva_seccion
                     fields_to_update.append('seccion')
                 a_str = f"Área: {colab.area or '-'} | Sección: {colab.seccion or '-'}"
-                # Reasignar perfil si esta en automatico
-                if colab.modo_asignacion_perfil == Colaborador.ModoAsignacionPerfil.AUTO:
-                    nuevo_perfil = resolver_perfil_cargo_activo(colab.cargo, colab.area, colab.seccion)
-                    if colab.perfil_cargo_id != getattr(nuevo_perfil, 'id', None):
-                        colab.perfil_cargo = nuevo_perfil
-                        fields_to_update.append('perfil_cargo')
                 cambios_colab.append(
                     ModificacionLaboral(
                         colaborador=colab,
@@ -1757,11 +1729,6 @@ def aplicar_modificacion_masiva_colaboradores(
                 if cargo_std:
                     colab.cargo_estandar = cargo_std
                     fields_to_update.append('cargo_estandar')
-                if colab.modo_asignacion_perfil == Colaborador.ModoAsignacionPerfil.AUTO:
-                    nuevo_perfil = resolver_perfil_cargo_activo(colab.cargo, colab.area, colab.seccion)
-                    if colab.perfil_cargo_id != getattr(nuevo_perfil, 'id', None):
-                        colab.perfil_cargo = nuevo_perfil
-                        fields_to_update.append('perfil_cargo')
                 cambios_colab.append(
                     ModificacionLaboral(
                         colaborador=colab,

@@ -38,15 +38,6 @@ CATALOGO_PERMISOS = [
     {
         'modulo': 'Dotación',
         'icono_modulo': 'fa-solid fa-users',
-        'categoria': 'VER',
-        'codename': 'dotacion.ver_perfiles',
-        'nombre': 'Ver Perfiles de Cargo',
-        'descripcion': 'Permite consultar descriptores de cargo, requisitos y perfiles organizacionales.',
-        'grupos_default': ['RRHH_Dotacion', 'Administrador', 'GDO'],
-    },
-    {
-        'modulo': 'Dotación',
-        'icono_modulo': 'fa-solid fa-users',
         'categoria': 'HACER',
         'codename': 'dotacion.crear',
         'nombre': 'Crear Colaboradores',

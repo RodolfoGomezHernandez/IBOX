@@ -160,3 +160,13 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 2. **Saneamiento Continuo**:
    - Ningún remanente de código o textos provenientes de desarrollos anteriores o prototipos (*"People Analytics"*, *"Aurora"*) puede persistir en archivos del proyecto.
    - La suite de tests oficial debe residir exclusivamente en la carpeta `tests/` designada para cada módulo o en los archivos de test formales de Django.
+
+---
+
+## 7. Estandarización Obligatoria de Inputs de RUT Chileno
+
+1. **Formato Único (Puntos y Guion)**:
+   - Todo campo de entrada (`<input>`) que solicite un **RUT** (ya sea en búsquedas, filtros, creación, edición, login o modales) **DEBE** formatear el valor al estándar chileno con puntos y guion (`XX.XXX.XXX-X`) utilizando la función global `window.formatearRutChileno(valor)` definida en `core/templates/core/base.html`.
+2. **Integración Obligatoria en Formularios y Buscadores**:
+   - En frontend, incluir explícitamente el atributo `data-rut-input="true"` en cualquier input de RUT (especialmente si su `name` o `id` no contiene `"rut"`), para garantizar el formateo automático en vivo y al perder foco.
+   - En backend, normalizar y consultar siempre usando `formatear_rut()` y `rut_variantes()` (`apps/administracion_finanzas/rrhh/rut.py`).

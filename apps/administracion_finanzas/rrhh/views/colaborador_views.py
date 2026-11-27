@@ -31,7 +31,6 @@ from ..forms import (
     CargaFichasForm,
     CargaRotacionForm,
     ColaboradorForm,
-    PerfilCargoForm,
     GerenciaAreaForm,
     SeccionForm,
     TurnoForm,
@@ -44,11 +43,9 @@ from ..forms import (
     SectorForm,
     TallaRopaForm,
     FaenaForm,
-    construir_perfil_formsets,
 )
 from ..models import (
     Colaborador,
-    PerfilCargo,
     PersonaBloqueada,
     AdjuntoPersonaBloqueada,
     CargoEstandar,
@@ -182,7 +179,7 @@ def index(request):
 
     # con_bloqueo() evita una consulta a la lista negra por cada fila al pintar
     # el estado de la tabla.
-    colaboradores = Colaborador.objects.con_bloqueo().select_related('perfil_cargo', 'temporada', 'faena', 'cargo_estandar').all()
+    colaboradores = Colaborador.objects.con_bloqueo().select_related('temporada', 'faena', 'cargo_estandar').all()
 
     # Contexto de Temporada ERP (Opción B)
     # El personal INDEFINIDO es permanente de planta y se mantiene siempre visible.
@@ -227,12 +224,10 @@ def index(request):
                 condicion = (
                     Q(nombre_completo__icontains=palabra)
                     | Q(cargo__icontains=palabra)
+                    | Q(cargo_estandar__nombre__icontains=palabra)
                     | Q(area__icontains=palabra)
                     | Q(seccion__icontains=palabra)
                     | Q(centro_costo__icontains=palabra)
-                    | Q(perfil_cargo__nombre_cargo__icontains=palabra)
-                    | Q(perfil_cargo__gerencia__icontains=palabra)
-                    | Q(perfil_cargo__area__icontains=palabra)
                 )
                 score_cases.append(
                     Case(
@@ -290,16 +285,13 @@ def index(request):
 
     # Filtro por Área
     if area_filtro and area_filtro.upper() != 'TODAS':
-        colaboradores = colaboradores.filter(
-            Q(area__iexact=area_filtro) | Q(perfil_cargo__area__iexact=area_filtro)
-        )
+        colaboradores = colaboradores.filter(area__iexact=area_filtro)
 
     # Filtro por Cargo
     if cargo_filtro and cargo_filtro.upper() != 'TODOS':
         colaboradores = colaboradores.filter(
             Q(cargo__iexact=cargo_filtro)
             | Q(cargo_estandar__nombre__iexact=cargo_filtro)
-            | Q(perfil_cargo__nombre_cargo__iexact=cargo_filtro)
         )
 
     # Filtro por Sección
@@ -311,11 +303,21 @@ def index(request):
             Q(email__isnull=True) | Q(email='') | Q(telefono__isnull=True) | Q(telefono='')
         )
 
+    rol_privado_filtro = request.GET.get('rol_privado', '').strip()
+    if rol_privado_filtro == '1':
+        colaboradores = colaboradores.filter(rol_privado=True)
+
+    hoy = date.today()
+    finiquitados_mes_filtro = request.GET.get('finiquitados_mes', '').strip()
+    if finiquitados_mes_filtro == '1':
+        colaboradores = colaboradores.filter(
+            fecha_termino_contrato__year=hoy.year,
+            fecha_termino_contrato__month=hoy.month,
+        )
+
     paginator = Paginator(colaboradores, 25)
     page = request.GET.get('page', 1)
     page_obj = paginator.get_page(page)
-
-    hoy = date.today()
     meses_es_upper = [
         '', 'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
         'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
@@ -367,7 +369,6 @@ def index(request):
         'rol_privado': total_rol_privado,
         'finiquitados_periodo': finiquitos_periodo['total'],
         'finiquitados_periodo_recontratados': finiquitos_periodo['recontratados'],
-        'sin_perfil_incompletos': vigentes_qs.filter(perfil_cargo__isnull=True).count(),
         'finiquitados_mes': finiquitos_mes['total'],
         'finiquitados_mes_recontratados': finiquitos_mes['recontratados'],
         'total_general_personas': total_general_personas,
@@ -381,6 +382,21 @@ def index(request):
         .distinct()
     )
     tipos_contrato = sorted(list(set([t.strip().upper() for t in (tipos_cat + tipos_colab) if t and t.strip()])))
+
+    kpis_contratos = []
+    for tc in tipos_contrato:
+        tc_upper = tc.upper()
+        if 'OBRA' in tc_upper or 'FAENA' in tc_upper:
+            cnt = vigentes_qs.filter(
+                Q(tipo_contrato__iexact=tc) | Q(tipo_contrato__icontains='OBRA') | Q(tipo_contrato__icontains='FAENA')
+            ).count()
+        elif 'INDEFINIDO' in tc_upper:
+            cnt = vigentes_qs.filter(tipo_contrato__icontains='INDEFINIDO').count()
+        elif 'PLAZO' in tc_upper:
+            cnt = vigentes_qs.filter(tipo_contrato__icontains='PLAZO').count()
+        else:
+            cnt = vigentes_qs.filter(tipo_contrato__iexact=tc).count()
+        kpis_contratos.append({'nombre': tc, 'cantidad': cnt})
 
     # Catálogos de opciones para filtros organizacionales
     areas_cat = list(GerenciaArea.objects.filter(activo=True).values_list('nombre', flat=True))
@@ -443,6 +459,9 @@ def index(request):
         'filtros_avanzados_activos': filtros_avanzados_activos,
         'estado_choices': Colaborador.ESTADO_CHOICES_FILTRO,
         'kpis': kpis,
+        'kpis_contratos': kpis_contratos,
+        'rol_privado_filtro': rol_privado_filtro,
+        'finiquitados_mes_filtro': finiquitados_mes_filtro,
         'puede_ver_prescindibles': puede_ver_prescindibles,
         'vista_activa': vista_activa,
         'prescindibles_standalone': False,
@@ -809,7 +828,6 @@ def api_buscar(request):
             'rut': colaborador.rut_formateado,
             'nombre_completo': colaborador.nombre_completo,
             'cargo': colaborador.cargo,
-            'perfil_cargo': str(colaborador.perfil_cargo) if colaborador.perfil_cargo else '',
             'centro_costo': colaborador.centro_costo,
             'estado': colaborador.estado_visible,
             'motivo_bloqueo': colaborador.motivo_bloqueo,
@@ -838,7 +856,6 @@ def api_buscar_colaborador_por_rut(request):
             'estado': colaborador.estado_visible,
             'cargo': colaborador.cargo or '',
             'area': colaborador.area or '',
-            'perfil_cargo': str(colaborador.perfil_cargo) if colaborador.perfil_cargo else '',
             'motivo_bloqueo': colaborador.motivo_bloqueo or '',
         }
     )

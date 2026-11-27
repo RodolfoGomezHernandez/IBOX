@@ -183,7 +183,7 @@
             <div id="tab-laborales" class="tab-panel hidden space-y-6">
                 <div>
                     <h3 class="text-sm font-bold text-slate-800 mb-1">Contrato y Estructura Organizacional</h3>
-                    <p class="text-xs text-slate-400">Información contractual, cargo, área y modo de asignación de perfil.</p>
+                    <p class="text-xs text-slate-400">Información contractual, cargo estándar y ubicación organizacional.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -213,22 +213,6 @@
                         {% include 'dotacion/partials/_field.html' with field=form.cargo_estandar %}
                         {% include 'dotacion/partials/_field.html' with field=form.area %}
                         {% include 'dotacion/partials/_field.html' with field=form.seccion %}
-                    </div>
-                </div>
-
-                <div class="border-t border-slate-100 pt-4 space-y-3">
-                    <div>
-                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Perfil de Cargo Asociado</h4>
-                        <p class="text-xs text-slate-400">Define si el perfil se autodetecta por cargo y área o si se asigna de forma manual.</p>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {% include 'dotacion/partials/_field.html' with field=form.modo_asignacion_perfil %}
-                        <div id="perfilAutoWrap">
-                            {% include 'dotacion/partials/_field.html' with field=form.perfil_auto_detectado %}
-                        </div>
-                        <div id="perfilManualWrap" class="hidden">
-                            {% include 'dotacion/partials/_field.html' with field=form.perfil_cargo %}
-                        </div>
                     </div>
                 </div>
             </div>
@@ -687,22 +671,6 @@
             }
         } else {
             switchTab('tab-personales');
-        }
-
-        // Modo Perfil de Cargo
-        const modo = document.getElementById('{{ form.modo_asignacion_perfil.id_for_label }}');
-        const manualWrap = document.getElementById('perfilManualWrap');
-        const autoWrap = document.getElementById('perfilAutoWrap');
-
-        function syncPerfilMode() {
-            const isManual = modo && modo.value === 'MANUAL';
-            if (manualWrap) manualWrap.classList.toggle('hidden', !isManual);
-            if (autoWrap) autoWrap.classList.toggle('hidden', isManual);
-        }
-
-        if (modo) {
-            modo.addEventListener('change', syncPerfilMode);
-            syncPerfilMode();
         }
 
         // Isapre condicional

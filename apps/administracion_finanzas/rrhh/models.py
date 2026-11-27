@@ -818,6 +818,8 @@ def asegurar_configuraciones_base():
     pendientes = set(CLAVES_SEMILLA_BASE) - set(
         SemillaCatalogo.objects.filter(clave__in=CLAVES_SEMILLA_BASE).values_list('clave', flat=True)
     )
+    if not pendientes:
+        return
 
     # 1. Gerencias oficiales
     if _debe_sembrar('gerencias', GerenciaArea, pendientes):
@@ -828,7 +830,7 @@ def asegurar_configuraciones_base():
             )
 
     # 2. Turnos sincronizados desde ReglaAsistencia o estándar
-    if _debe_sembrar('turnos', Turno, pendientes) or not Turno.objects.exists():
+    if _debe_sembrar('turnos', Turno, pendientes):
         sembrado_asistencia = False
         if apps.is_installed('apps.administracion_finanzas.rrhh.asistencia'):
             try:
@@ -1008,7 +1010,7 @@ def asegurar_configuraciones_base():
             ciu.save(update_fields=['region'])
 
     # 6. Sectores representativos para zonas operacionales clave de todas las ciudades vigentes
-    if _debe_sembrar('sectores', Sector, pendientes) or Sector.objects.count() < 120:
+    if _debe_sembrar('sectores', Sector, pendientes):
         sectores_data = {
             # Región de Tarapacá (I) - Iquique
             'IQUIQUE': ['CENTRO', 'PLAYA BRAVA', 'CAVANCHA', 'EL MORRO', 'ZOFRI', 'BAJO MOLLE', 'HUANTALAJAYA'],
@@ -1173,7 +1175,7 @@ def asegurar_configuraciones_base():
             )
 
     # 9. Centros de Costo estándar
-    if _debe_sembrar('centros_costo', CentroCosto, pendientes) or not CentroCosto.objects.exists():
+    if _debe_sembrar('centros_costo', CentroCosto, pendientes):
         centros_base = [
             ('CC-101', 'OPERACIONES PLANTA PROCESOS', 'Gerencia Operaciones'),
             ('CC-102', 'PACKING Y EMBALAJE', 'Gerencia Operaciones'),
@@ -1274,218 +1276,6 @@ def derivar_area_clave_asignacion(area, gerencia=None):
     return area_limpia
 
 
-def resolver_perfil_cargo_activo(cargo, area, seccion=None, queryset=None):
-    cargo_ref = resolver_cargo_estandar(cargo)
-    cargo_normalizado = normalizar_texto_match(cargo_ref.nombre if cargo_ref else cargo)
-    area_normalizada = normalizar_texto_match(normalizar_gerencia_oficial(area))
-    seccion_normalizada = normalizar_seccion_estandar(seccion)
-
-    if not cargo_normalizado:
-        return None
-
-    if queryset is None:
-        queryset = PerfilCargo.objects.filter(activo=True).select_related('cargo_estandar')
-
-    perfiles = list(queryset)
-    coincidencias_cargo_area_seccion = []
-    coincidencias_cargo_area = []
-    coincidencias_por_cargo = []
-
-    for perfil in perfiles:
-        perfil_normalizado = normalizar_texto_match(
-            perfil.cargo_estandar.nombre if perfil.cargo_estandar_id else perfil.nombre_cargo
-        )
-        if perfil_normalizado != cargo_normalizado:
-            continue
-
-        coincidencias_por_cargo.append(perfil)
-        if area_normalizada and normalizar_texto_match(normalizar_gerencia_oficial(perfil.gerencia)) == area_normalizada:
-            coincidencias_cargo_area.append(perfil)
-            if seccion_normalizada and normalizar_seccion_estandar(perfil.area) == seccion_normalizada:
-                coincidencias_cargo_area_seccion.append(perfil)
-
-    if len(coincidencias_cargo_area_seccion) == 1:
-        return coincidencias_cargo_area_seccion[0]
-    if coincidencias_cargo_area_seccion:
-        return None
-    if len(coincidencias_cargo_area) == 1:
-        return coincidencias_cargo_area[0]
-    if coincidencias_cargo_area:
-        return None
-    if len(coincidencias_por_cargo) == 1:
-        return coincidencias_por_cargo[0]
-    return None
-
-
-class PerfilCargo(models.Model):
-    nombre_cargo = models.CharField(max_length=150)
-    cargo_estandar = models.ForeignKey(
-        CargoEstandar,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='perfiles',
-    )
-    gerencia = models.CharField(max_length=150, blank=True)
-    area = models.CharField(max_length=150, blank=True, verbose_name='Subgerencia / Area')
-    area_clave_asignacion = models.CharField(
-        max_length=150,
-        help_text='Campo interno para vinculo automatico con dotacion.',
-    )
-    codigo_documento = models.CharField(max_length=50, blank=True)
-    version_documento = models.CharField(max_length=20, blank=True)
-    fecha_descriptor = models.DateField(null=True, blank=True)
-    ocupantes = models.PositiveIntegerField(null=True, blank=True)
-    activo = models.BooleanField(default=True, db_index=True)
-    jefatura_colaborador = models.ForeignKey(
-        'Colaborador',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='perfiles_como_jefatura',
-    )
-    colaboradores_a_cargo = models.ManyToManyField(
-        'Colaborador',
-        blank=True,
-        related_name='perfiles_que_supervisan',
-    )
-
-    depende_de = models.CharField(max_length=150, blank=True, verbose_name='Depende directamente de')
-    n_supervisados_directos = models.PositiveIntegerField(null=True, blank=True)
-    total_personal_supervisado = models.PositiveIntegerField(null=True, blank=True)
-    supervision_jerarquica = models.PositiveIntegerField(null=True, blank=True)
-    supervision_funcional = models.PositiveIntegerField(null=True, blank=True)
-
-    objetivo_cargo = models.TextField(blank=True)
-    estructura_area = models.TextField(blank=True)
-
-    nivel_estudios_valor = models.PositiveSmallIntegerField(null=True, blank=True)
-    nivel_estudios_descripcion = models.TextField(blank=True)
-    formacion_academica = models.TextField(blank=True)
-    conocimientos_especificos = models.TextField(blank=True)
-    nivel_ingles_valor = models.PositiveSmallIntegerField(null=True, blank=True)
-    nivel_ingles_descripcion = models.TextField(blank=True)
-    observaciones_requisitos = models.TextField(blank=True)
-    experiencia_total_valor = models.PositiveSmallIntegerField(null=True, blank=True)
-    experiencia_total_descripcion = models.TextField(blank=True)
-    experiencia_area_valor = models.PositiveSmallIntegerField(null=True, blank=True)
-    experiencia_cargo_valor = models.PositiveSmallIntegerField(null=True, blank=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    @property
-    def etiqueta_area(self):
-        area = self.gerencia or 'Sin area'
-        if self.area:
-            return f'{area} / {self.area}'
-        return area
-
-    @property
-    def area_dotacion(self):
-        return self.gerencia
-
-    @property
-    def seccion_dotacion(self):
-        return self.area
-
-    def save(self, *args, **kwargs):
-        cargo_ref = resolver_cargo_estandar(self.nombre_cargo)
-        if cargo_ref:
-            self.cargo_estandar = cargo_ref
-            self.nombre_cargo = cargo_ref.nombre
-        self.gerencia = normalizar_gerencia_oficial(self.gerencia)
-        self.area = normalizar_seccion_estandar(self.area)
-        if self.jefatura_colaborador_id:
-            self.depende_de = self.jefatura_colaborador.cargo or self.jefatura_colaborador.nombre_completo
-        self.area_clave_asignacion = (
-            derivar_area_clave_asignacion(self.gerencia, self.gerencia)
-            if normalizar_texto_match(self.area_clave_asignacion) in {'', NO_APLICA_NORMALIZADO, 'N A', 'NA'}
-            else (self.area_clave_asignacion or '').strip()
-        )
-        if not self.area_clave_asignacion:
-            self.area_clave_asignacion = derivar_area_clave_asignacion(self.gerencia, self.gerencia)
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return f'{self.nombre_cargo} | {self.etiqueta_area}'
-
-    class Meta:
-        ordering = ['nombre_cargo', 'gerencia', 'area']
-        constraints = [
-            models.UniqueConstraint(
-                fields=['nombre_cargo', 'gerencia', 'area'],
-                name='uniq_perfil_cargo_area_seccion',
-            )
-        ]
-        verbose_name = 'Perfil de Cargo'
-        verbose_name_plural = 'Perfiles de Cargo'
-
-
-class PerfilCargoObjetivoEspecifico(models.Model):
-    perfil = models.ForeignKey(PerfilCargo, on_delete=models.CASCADE, related_name='objetivos_especificos')
-    accion = models.TextField()
-    resultado_esperado = models.TextField(blank=True)
-    orden = models.PositiveIntegerField(default=1)
-
-    class Meta:
-        ordering = ['orden', 'id']
-        verbose_name = 'Objetivo especifico de perfil'
-        verbose_name_plural = 'Objetivos especificos de perfil'
-
-
-class PerfilCargoFuncionPrincipal(models.Model):
-    perfil = models.ForeignKey(PerfilCargo, on_delete=models.CASCADE, related_name='funciones_principales')
-    descripcion = models.TextField()
-    orden = models.PositiveIntegerField(default=1)
-
-    class Meta:
-        ordering = ['orden', 'id']
-        verbose_name = 'Funcion principal de perfil'
-        verbose_name_plural = 'Funciones principales de perfil'
-
-
-class PerfilCargoRelacion(models.Model):
-    class Tipo(models.TextChoices):
-        SUBROGANTE = 'SUBROGANTE', 'Subrogante'
-        SUPERVISADO = 'SUPERVISADO', 'Supervisado'
-
-    perfil = models.ForeignKey(PerfilCargo, on_delete=models.CASCADE, related_name='relaciones')
-    tipo = models.CharField(max_length=20, choices=Tipo.choices)
-    nombre_cargo = models.CharField(max_length=150)
-    orden = models.PositiveIntegerField(default=1)
-
-    class Meta:
-        ordering = ['tipo', 'orden', 'id']
-        verbose_name = 'Relacion de perfil'
-        verbose_name_plural = 'Relaciones de perfil'
-
-
-class PerfilCargoSistemaGestionItem(models.Model):
-    perfil = models.ForeignKey(PerfilCargo, on_delete=models.CASCADE, related_name='sistema_gestion_items')
-    nombre = models.CharField(max_length=120)
-    orden = models.PositiveIntegerField(default=1)
-
-    class Meta:
-        ordering = ['orden', 'id']
-        verbose_name = 'Item de sistema de gestion'
-        verbose_name_plural = 'Items de sistema de gestion'
-
-
-class PerfilCargoCompetencia(models.Model):
-    perfil = models.ForeignKey(PerfilCargo, on_delete=models.CASCADE, related_name='competencias')
-    categoria = models.CharField(max_length=150)
-    criterio = models.TextField()
-    nivel_esperado = models.PositiveSmallIntegerField(null=True, blank=True)
-    descripcion_nivel = models.TextField(blank=True)
-    orden = models.PositiveIntegerField(default=1)
-
-    class Meta:
-        ordering = ['orden', 'id']
-        verbose_name = 'Competencia de perfil'
-        verbose_name_plural = 'Competencias de perfil'
-
-
 class ColaboradorQuerySet(models.QuerySet):
     """
     Consultas de dotacion que respetan el bloqueo.
@@ -1535,10 +1325,6 @@ class Colaborador(models.Model):
         # FINIQUITADO, perdiendo el dato de que ya no trabajaba en la empresa.
         VIGENTE = 'VIGENTE', 'Vigente'
         FINIQUITADO = 'FINIQUITADO', 'Finiquitado'
-
-    class ModoAsignacionPerfil(models.TextChoices):
-        AUTO = 'AUTO', 'Automatico'
-        MANUAL = 'MANUAL', 'Manual'
 
     class Sexo(models.TextChoices):
         MASCULINO = 'MASCULINO', 'Masculino'
@@ -1713,19 +1499,6 @@ class Colaborador(models.Model):
     supervisor_nombre = models.CharField(max_length=200, null=True, blank=True)
     numero_casillero = models.CharField(max_length=50, null=True, blank=True)
     numero_tarjeta = models.CharField(max_length=50, null=True, blank=True)
-    perfil_cargo = models.ForeignKey(
-        PerfilCargo,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='colaboradores',
-    )
-    modo_asignacion_perfil = models.CharField(
-        max_length=10,
-        choices=ModoAsignacionPerfil.choices,
-        default=ModoAsignacionPerfil.AUTO,
-        db_index=True,
-    )
     rol_privado = models.BooleanField(
         default=False,
         db_index=True,
@@ -1786,20 +1559,6 @@ class Colaborador(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    def _resolver_perfil_auto(self):
-        return resolver_perfil_cargo_activo(self.cargo, self.area, self.seccion)
-
-    def _aplicar_asignacion_perfil(self):
-        if self.modo_asignacion_perfil == self.ModoAsignacionPerfil.MANUAL:
-            return set()
-
-        perfil_resuelto = self._resolver_perfil_auto()
-        if self.perfil_cargo_id == getattr(perfil_resuelto, 'id', None):
-            return set()
-
-        self.perfil_cargo = perfil_resuelto
-        return {'perfil_cargo'}
-
     def save(self, *args, **kwargs):
         cargo_ref = resolver_cargo_estandar(self.cargo)
         if cargo_ref:
@@ -1808,12 +1567,9 @@ class Colaborador(models.Model):
         self.area = normalizar_gerencia_oficial(self.area) or None
         self.seccion = normalizar_seccion_estandar(self.seccion) or None
         update_fields = kwargs.get('update_fields')
-        campos_perfil = self._aplicar_asignacion_perfil()
 
         if update_fields is not None:
             update_fields_set = set(update_fields)
-            if campos_perfil:
-                update_fields_set |= campos_perfil
             if 'area' not in update_fields_set:
                 update_fields_set.add('area')
             if 'seccion' not in update_fields_set:

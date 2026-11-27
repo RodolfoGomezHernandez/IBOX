@@ -33,7 +33,6 @@ from ..forms import (
     CargaFichasForm,
     CargaRotacionForm,
     ColaboradorForm,
-    PerfilCargoForm,
     GerenciaAreaForm,
     SeccionForm,
     TurnoForm,
@@ -46,11 +45,9 @@ from ..forms import (
     SectorForm,
     TallaRopaForm,
     FaenaForm,
-    construir_perfil_formsets,
 )
 from ..models import (
     Colaborador,
-    PerfilCargo,
     PersonaBloqueada,
     AdjuntoPersonaBloqueada,
     CargoEstandar,

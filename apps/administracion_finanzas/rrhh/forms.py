@@ -19,15 +19,8 @@ from .models import (
     Comuna,
     Sector,
     TallaRopa,
-    PerfilCargo,
-    PerfilCargoCompetencia,
-    PerfilCargoFuncionPrincipal,
-    PerfilCargoObjetivoEspecifico,
-    PerfilCargoRelacion,
-    PerfilCargoSistemaGestionItem,
     normalizar_gerencia_oficial,
     normalizar_seccion_estandar,
-    resolver_perfil_cargo_activo,
 )
 from .rut import es_rut_valido, formatear_rut, rut_variantes
 
@@ -174,338 +167,11 @@ class CargaRotacionForm(forms.Form):
         return tabla
 
 
-class PerfilCargoForm(forms.ModelForm):
-    cargo_estandar = forms.ModelChoiceField(
-        queryset=CargoEstandar.objects.filter(activo=True).order_by('nombre'),
-        required=False,
-        label='Cargo Estándar Oficial',
-        help_text='Cargo nominal homologado para contratos y solicitudes de dotación.',
-        empty_label='-- Selecciona Cargo Estándar --',
-    )
-    nivel_educacional = forms.ChoiceField(
-        choices=NIVELES_EDUCACIONALES_CHILE,
-        required=False,
-        label='Nivel educacional',
-    )
-    requiere_ingles = forms.BooleanField(
-        required=False,
-        label='Requiere ingles',
-    )
-    experiencia_requerida = forms.CharField(
-        required=False,
-        label='Experiencia requerida',
-        widget=forms.Textarea(attrs={'rows': 2}),
-    )
-    requisitos_adicionales = forms.CharField(
-        required=False,
-        label='Requisitos adicionales',
-        widget=forms.Textarea(attrs={'rows': 2}),
-    )
-    jefatura_colaborador = ColaboradorMultipleChoiceField(
-        queryset=Colaborador.objects.none(),
-        required=False,
-        label='Depende directamente de',
-        widget=forms.CheckboxSelectMultiple,
-    )
-    colaboradores_a_cargo = ColaboradorMultipleChoiceField(
-        queryset=Colaborador.objects.none(),
-        required=False,
-        label='Personas a cargo',
-        widget=forms.CheckboxSelectMultiple,
-    )
-
-    class Meta:
-        model = PerfilCargo
-        fields = [
-            'cargo_estandar',
-            'nombre_cargo',
-            'gerencia',
-            'area',
-            'codigo_documento',
-            'version_documento',
-            'fecha_descriptor',
-            'ocupantes',
-            'activo',
-            'jefatura_colaborador',
-            'colaboradores_a_cargo',
-            'total_personal_supervisado',
-            'objetivo_cargo',
-            'formacion_academica',
-            'conocimientos_especificos',
-        ]
-        widgets = {
-            'fecha_descriptor': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
-            'objetivo_cargo': forms.Textarea(attrs={'rows': 3}),
-            'formacion_academica': forms.TextInput(),
-            'conocimientos_especificos': forms.Textarea(attrs={'rows': 2}),
-            'activo': forms.CheckboxInput(),
-        }
-
-    def __init__(self, *args, **kwargs):
-        self.catalogos = kwargs.pop('catalogos', {}) or {}
-        super().__init__(*args, **kwargs)
-        _style_form_fields(self)
-
-        colaboradores_qs = Colaborador.objects.order_by('cargo', 'nombre_completo')
-        self.fields['jefatura_colaborador'].queryset = colaboradores_qs
-        self.fields['colaboradores_a_cargo'].queryset = colaboradores_qs
-        self.fields['jefatura_colaborador'].widget.attrs.update({'data-filter-mode': 'cargo'})
-        self.fields['colaboradores_a_cargo'].widget.attrs.update({'data-filter-mode': 'cargo'})
-
-        self.fields['cargo_estandar'].label = 'Cargo Estándar Oficial (Dotación)'
-        self.fields['cargo_estandar'].help_text = 'Vincula este descriptor al cargo nominal usado en contratos y dotación.'
-        self.fields['gerencia'].label = 'Area / Gerencia'
-        self.fields['area'].label = 'Seccion / Subgerencia'
-        self.fields['area'].required = False
-        self.fields['gerencia'].help_text = 'Usa el mismo valor de Area que manejan hoy en dotacion.'
-        self.fields['area'].help_text = 'Opcional. Usa la Subgerencia o Seccion si este cargo necesita ese nivel de detalle.'
-        self.fields['ocupantes'].label = 'N° ocupantes del cargo'
-        self.fields['total_personal_supervisado'].label = 'Total personal supervisado'
-        self.fields['total_personal_supervisado'].help_text = 'Usa este campo si quieres registrar supervisados indirectos o totales del area.'
-        self.fields['objetivo_cargo'].help_text = 'Resume para que existe el cargo dentro del area.'
-        self.fields['formacion_academica'].label = 'Carrera o formacion requerida'
-        self.fields['formacion_academica'].help_text = 'Puedes sugerir una carrera principal o dejar una descripcion breve.'
-        self.fields['conocimientos_especificos'].label = 'Conocimientos especificos'
-        self.fields['colaboradores_a_cargo'].help_text = (
-            'Busca por cargo en tiempo real y marca una o mas personas actuales a cargo.'
-        )
-        self.fields['jefatura_colaborador'].help_text = (
-            'Busca por cargo en tiempo real y marca una sola jefatura dentro de la dotacion actual.'
-        )
-        self.fields['nivel_educacional'].help_text = 'Listado referencial basado en niveles educacionales usados en Chile.'
-        self.fields['requiere_ingles'].help_text = 'Marca solo si el cargo realmente exige ingles.'
-        self.fields['experiencia_requerida'].help_text = 'Consolida aqui la experiencia total, en area o en cargo que realmente se necesita.'
-        self.fields['requisitos_adicionales'].help_text = 'Usa este espacio solo para condiciones puntuales que no quedaron en los campos anteriores.'
-
-        self.fields['nombre_cargo'].widget.attrs.update({'placeholder': 'Ej: Jefe de Calidad'})
-        self.fields['gerencia'].widget.attrs.update({'placeholder': 'Ej: Gerencia de Aseguramiento de Calidad'})
-        self.fields['area'].widget.attrs.update({'placeholder': 'Ej: Calidad / Planta / Packing'})
-        self.fields['objetivo_cargo'].widget.attrs.update(
-            {'placeholder': 'Ej: Asegurar el cumplimiento de calidad, inocuidad y estandares del proceso.'}
-        )
-        self.fields['experiencia_requerida'].widget.attrs.update(
-            {'placeholder': 'Ej: 3 anos liderando equipos de calidad y experiencia en auditorias o inocuidad.'}
-        )
-        self.fields['requisitos_adicionales'].widget.attrs.update(
-            {'placeholder': 'Ej: Disponibilidad para auditorias, viajes o trabajo con turnos de planta.'}
-        )
-
-        _configurar_datalist(self.fields['nombre_cargo'], 'datalist-cargos')
-        _configurar_datalist(self.fields['gerencia'], 'datalist-areas')
-        _configurar_datalist(self.fields['area'], 'datalist-secciones')
-        _configurar_datalist(self.fields['formacion_academica'], 'datalist-escolaridad')
-
-        nivel_actual = (self.instance.nivel_estudios_descripcion or '').strip()
-        if self.instance.pk:
-            if self.instance.jefatura_colaborador_id:
-                self.fields['jefatura_colaborador'].initial = [self.instance.jefatura_colaborador_id]
-            self.fields['nivel_educacional'].initial = (
-                nivel_actual
-                if nivel_actual in NIVELES_EDUCACIONALES_MAP
-                else NIVELES_EDUCACIONALES_REVERSE_MAP.get(nivel_actual, '')
-            )
-        self.fields['requiere_ingles'].initial = bool(
-            (self.instance.nivel_ingles_valor or 0) > 0
-            or (self.instance.nivel_ingles_descripcion or '').strip().lower().startswith('requiere')
-        )
-        self.fields['experiencia_requerida'].initial = self.instance.experiencia_total_descripcion
-        self.fields['requisitos_adicionales'].initial = self.instance.observaciones_requisitos
-
-    def clean_gerencia(self):
-        return normalizar_gerencia_oficial(self.cleaned_data.get('gerencia'))
-
-    def clean_area(self):
-        return normalizar_seccion_estandar(self.cleaned_data.get('area'))
-
-    def clean_jefatura_colaborador(self):
-        seleccion = self.cleaned_data.get('jefatura_colaborador')
-        if not seleccion:
-            return None
-
-        seleccion = list(seleccion)
-        if len(seleccion) > 1:
-            raise forms.ValidationError('Solo puedes marcar una jefatura en "Depende directamente de".')
-        return seleccion[0]
-
-    def save(self, commit=True):
-        perfil = super().save(commit=False)
-        if perfil.cargo_estandar and not (perfil.nombre_cargo or '').strip():
-            perfil.nombre_cargo = perfil.cargo_estandar.nombre
-        nivel_educacional = self.cleaned_data.get('nivel_educacional') or ''
-        perfil.area_clave_asignacion = perfil.gerencia or ''
-        perfil.nivel_estudios_valor = (
-            list(NIVELES_EDUCACIONALES_MAP.keys()).index(nivel_educacional) + 1
-            if nivel_educacional in NIVELES_EDUCACIONALES_MAP
-            else None
-        )
-        perfil.nivel_estudios_descripcion = NIVELES_EDUCACIONALES_MAP.get(nivel_educacional, '')
-        perfil.nivel_ingles_valor = 1 if self.cleaned_data.get('requiere_ingles') else 0
-        perfil.nivel_ingles_descripcion = 'Requiere ingles' if self.cleaned_data.get('requiere_ingles') else 'No requiere'
-        perfil.experiencia_total_valor = None
-        perfil.experiencia_area_valor = None
-        perfil.experiencia_cargo_valor = None
-        perfil.experiencia_total_descripcion = (self.cleaned_data.get('experiencia_requerida') or '').strip()
-        perfil.observaciones_requisitos = (self.cleaned_data.get('requisitos_adicionales') or '').strip()
-
-        if commit:
-            perfil.save()
-            self.save_m2m()
-            total_directos = perfil.colaboradores_a_cargo.count()
-            campos_update = ['n_supervisados_directos', 'updated_at']
-            perfil.n_supervisados_directos = total_directos
-            if not perfil.total_personal_supervisado:
-                perfil.total_personal_supervisado = total_directos
-                campos_update.append('total_personal_supervisado')
-            perfil.save(update_fields=campos_update)
-        return perfil
-
-
-class PerfilCargoObjetivoEspecificoForm(forms.ModelForm):
-    class Meta:
-        model = PerfilCargoObjetivoEspecifico
-        fields = ['accion', 'resultado_esperado', 'orden']
-        widgets = {
-            'accion': forms.Textarea(attrs={'rows': 2}),
-            'resultado_esperado': forms.Textarea(attrs={'rows': 2}),
-            'orden': forms.HiddenInput(),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        _style_form_fields(self)
-
-
-class PerfilCargoFuncionPrincipalForm(forms.ModelForm):
-    class Meta:
-        model = PerfilCargoFuncionPrincipal
-        fields = ['descripcion', 'orden']
-        widgets = {
-            'descripcion': forms.Textarea(attrs={'rows': 2}),
-            'orden': forms.HiddenInput(),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        _style_form_fields(self)
-
-
-class PerfilCargoRelacionForm(forms.ModelForm):
-    class Meta:
-        model = PerfilCargoRelacion
-        fields = ['tipo', 'nombre_cargo', 'orden']
-        widgets = {
-            'tipo': forms.HiddenInput(),
-            'orden': forms.HiddenInput(),
-        }
-
-    def __init__(self, *args, **kwargs):
-        catalogos = kwargs.pop('catalogos', {}) or {}
-        super().__init__(*args, **kwargs)
-        _style_form_fields(self)
-        self.fields['tipo'].initial = PerfilCargoRelacion.Tipo.SUBROGANTE
-        self.fields['nombre_cargo'].label = 'Cargo subrogante'
-        _configurar_datalist(self.fields['nombre_cargo'], 'datalist-cargos')
-        self.catalogos = catalogos
-
-
-class PerfilCargoSistemaGestionItemForm(forms.ModelForm):
-    class Meta:
-        model = PerfilCargoSistemaGestionItem
-        fields = ['nombre', 'orden']
-        widgets = {
-            'orden': forms.HiddenInput(),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        _style_form_fields(self)
-        self.fields['nombre'].widget.attrs['placeholder'] = 'Ej: HACCP, BRCGS, SMETA, COC'
-
-
-class PerfilCargoCompetenciaForm(forms.ModelForm):
-    class Meta:
-        model = PerfilCargoCompetencia
-        fields = ['categoria', 'criterio', 'nivel_esperado', 'descripcion_nivel', 'orden']
-        widgets = {
-            'criterio': forms.Textarea(attrs={'rows': 2}),
-            'descripcion_nivel': forms.Textarea(attrs={'rows': 2}),
-            'orden': forms.HiddenInput(),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        _style_form_fields(self)
-
-
-PerfilCargoObjetivoFormSet = inlineformset_factory(
-    PerfilCargo,
-    PerfilCargoObjetivoEspecifico,
-    form=PerfilCargoObjetivoEspecificoForm,
-    formset=OrderedInlineFormSet,
-    extra=1,
-    can_delete=True,
-)
-PerfilCargoFuncionFormSet = inlineformset_factory(
-    PerfilCargo,
-    PerfilCargoFuncionPrincipal,
-    form=PerfilCargoFuncionPrincipalForm,
-    formset=OrderedInlineFormSet,
-    extra=1,
-    can_delete=True,
-)
-PerfilCargoRelacionFormSet = inlineformset_factory(
-    PerfilCargo,
-    PerfilCargoRelacion,
-    form=PerfilCargoRelacionForm,
-    formset=OrderedInlineFormSet,
-    extra=1,
-    can_delete=True,
-)
-PerfilCargoSistemaGestionFormSet = inlineformset_factory(
-    PerfilCargo,
-    PerfilCargoSistemaGestionItem,
-    form=PerfilCargoSistemaGestionItemForm,
-    formset=OrderedInlineFormSet,
-    extra=1,
-    can_delete=True,
-)
-PerfilCargoCompetenciaFormSet = inlineformset_factory(
-    PerfilCargo,
-    PerfilCargoCompetencia,
-    form=PerfilCargoCompetenciaForm,
-    formset=OrderedInlineFormSet,
-    extra=1,
-    can_delete=True,
-)
-
-
-def construir_perfil_formsets(data=None, instance=None, catalogos=None):
-    instance = instance or PerfilCargo()
-    formsets = {
-        'objetivos': PerfilCargoObjetivoFormSet(data=data, instance=instance, prefix='objetivos'),
-        'funciones': PerfilCargoFuncionFormSet(data=data, instance=instance, prefix='funciones'),
-        'relaciones': PerfilCargoRelacionFormSet(
-            data=data,
-            instance=instance,
-            prefix='relaciones',
-            form_kwargs={'catalogos': catalogos or {}},
-        ),
-        'sistema_gestion': PerfilCargoSistemaGestionFormSet(data=data, instance=instance, prefix='sig'),
-        'competencias': PerfilCargoCompetenciaFormSet(data=data, instance=instance, prefix='competencias'),
-    }
-    return formsets
-
-
 class ColaboradorForm(forms.ModelForm):
     no_recomendable = forms.BooleanField(
         required=False,
         label='No recomendable',
         help_text='Al marcarlo, el colaborador quedara bloqueado y aparecera en la lista de bloqueados.',
-    )
-    perfil_auto_detectado = forms.CharField(
-        required=False,
-        disabled=True,
-        label='Perfil detectado automaticamente',
     )
 
     class Meta:
@@ -522,7 +188,7 @@ class ColaboradorForm(forms.ModelForm):
             'cargo', 'cargo_estandar', 'centro_costo', 'area', 'seccion', 'turno', 'tipo_contrato', 'temporada', 'faena',
             'fecha_ingreso', 'fecha_termino_contrato', 'fecha_renovacion_contrato',
             'supervisor_rut', 'supervisor_nombre', 'numero_casillero', 'numero_tarjeta',
-            'perfil_cargo', 'modo_asignacion_perfil', 'rol_privado', 'acceso_intranet_habilitado',
+            'rol_privado', 'acceso_intranet_habilitado',
             # 4. Previsión, Salud e Imponibles
             'afp', 'sistema_salud', 'isapre', 'es_pensionado', 'tipo_pension',
             'tiene_discapacidad', 'tipo_discapacidad', 'seguro_cesantia', 'trabajo_pesado',
@@ -623,14 +289,6 @@ class ColaboradorForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         _style_form_fields(self)
 
-        perfiles_qs = PerfilCargo.objects.order_by('nombre_cargo', 'gerencia', 'area')
-        if self.instance and self.instance.perfil_cargo_id:
-            perfiles_qs = perfiles_qs.filter(Q(activo=True) | Q(pk=self.instance.perfil_cargo_id))
-        else:
-            perfiles_qs = perfiles_qs.filter(activo=True)
-        self.fields['perfil_cargo'].queryset = perfiles_qs
-        self.fields['perfil_cargo'].required = False
-        self.fields['perfil_cargo'].help_text = 'Obligatorio cuando el modo es Manual.'
         if 'faena' in self.fields:
             self.fields['faena'].queryset = Faena.objects.filter(activo=True).order_by('orden', 'nombre')
             self.fields['faena'].empty_label = 'Selecciona una Faena / Planta'
@@ -645,16 +303,6 @@ class ColaboradorForm(forms.ModelForm):
         self.fields['acceso_intranet_habilitado'].label = 'Acceso intranet habilitado'
         self.fields['acceso_intranet_habilitado'].help_text = (
             'Si se desmarca, no podra iniciar sesion en intranet aunque tenga cuenta creada.'
-        )
-        self.fields['modo_asignacion_perfil'].required = False
-        self.fields['modo_asignacion_perfil'].initial = (
-            self.instance.modo_asignacion_perfil
-            if self.instance and self.instance.pk
-            else Colaborador.ModoAsignacionPerfil.AUTO
-        )
-        self.fields['modo_asignacion_perfil'].help_text = 'En Automatico se resuelve segun Cargo + Area, y si existe, tambien Seccion.'
-        self.fields['perfil_auto_detectado'].help_text = (
-            'Vista previa del perfil que se asignara si el modo queda en Automatico.'
         )
         self.fields['foto'].required = False
         self.fields['foto'].help_text = 'Carga una foto individual para directorio y organigrama.'
@@ -818,25 +466,6 @@ class ColaboradorForm(forms.ModelForm):
                 'placeholder': 'Ej: Técnico Agrícola, Contador, Ingeniero, etc.',
             })
 
-        self.fields['perfil_auto_detectado'].initial = self._resolver_etiqueta_perfil_auto()
-        self.fields['perfil_auto_detectado'].widget.attrs.update({
-            'class': BASE_INPUT_CLASS + ' bg-slate-100 cursor-not-allowed text-slate-600 font-medium',
-        })
-
-    def _resolver_dato_bound(self, field_name, fallback=''):
-        if self.is_bound:
-            return self.data.get(self.add_prefix(field_name), fallback)
-        return getattr(self.instance, field_name, None) or self.initial.get(field_name, fallback)
-
-    def _resolver_etiqueta_perfil_auto(self):
-        cargo = self._resolver_dato_bound('cargo')
-        area = normalizar_gerencia_oficial(self._resolver_dato_bound('area'))
-        seccion = normalizar_seccion_estandar(self._resolver_dato_bound('seccion'))
-        perfil = resolver_perfil_cargo_activo(cargo, area, seccion)
-        if perfil:
-            return str(perfil)
-        return 'Sin coincidencia automatica'
-
     def clean_rut(self):
         if self.instance and self.instance.pk:
             return self.instance.pk
@@ -885,17 +514,6 @@ class ColaboradorForm(forms.ModelForm):
         cleaned_data['seccion'] = normalizar_seccion_estandar(cleaned_data.get('seccion')) or None
         no_recomendable = cleaned_data.get('no_recomendable')
         motivo = (cleaned_data.get('motivo_bloqueo') or '').strip()
-        modo_asignacion = cleaned_data.get('modo_asignacion_perfil') or Colaborador.ModoAsignacionPerfil.AUTO
-
-        if modo_asignacion == Colaborador.ModoAsignacionPerfil.MANUAL and not cleaned_data.get('perfil_cargo'):
-            self.add_error('perfil_cargo', 'Selecciona un perfil cuando el modo de asignacion es Manual.')
-
-        if modo_asignacion == Colaborador.ModoAsignacionPerfil.AUTO:
-            cleaned_data['perfil_cargo'] = resolver_perfil_cargo_activo(
-                cleaned_data.get('cargo'),
-                cleaned_data.get('area'),
-                cleaned_data.get('seccion'),
-            )
 
         # La casilla es el único control del bloqueo. Marcarla es una
         # desvinculación: la ficha queda finiquitada, así que se fuerza el
