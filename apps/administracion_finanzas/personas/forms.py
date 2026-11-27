@@ -610,30 +610,11 @@ class CandidatoBaseForm(forms.ModelForm):
     ]
 
     def clean_nacionalidad(self):
+        from apps.administracion_finanzas.rrhh.nacionalidades import normalizar_nacionalidad
         nac = self.cleaned_data.get('nacionalidad')
         if not nac:
             return nac
-        nac_str = str(nac).strip().upper()
-        mapeo = {
-            'CHILENA': 'CHILENA', 'CHILENO': 'CHILENA', 'CHILE': 'CHILENA',
-            'VENEZOLANA': 'VENEZOLANA', 'VENEZOLANO': 'VENEZOLANA', 'VENEZUELA': 'VENEZOLANA',
-            'COLOMBIANA': 'COLOMBIANA', 'COLOMBIANO': 'COLOMBIANA', 'COLOMBIA': 'COLOMBIANA',
-            'PERUANA': 'PERUANA', 'PERUANO': 'PERUANA', 'PERU': 'PERUANA',
-            'HAITIANA': 'HAITIANA', 'HAITIANO': 'HAITIANA', 'HAITI': 'HAITIANA',
-            'BOLIVIANA': 'BOLIVIANA', 'BOLIVIANO': 'BOLIVIANA', 'BOLIVIA': 'BOLIVIANA',
-            'ECUATORIANA': 'ECUATORIANA', 'ECUATORIANO': 'ECUATORIANA', 'ECUADOR': 'ECUATORIANA',
-            'BRASILEÑA': 'BRASILEÑA', 'BRASILENA': 'BRASILEÑA', 'BRASILERO': 'BRASILEÑA', 'BRASILEÑO': 'BRASILEÑA', 'BRASIL': 'BRASILEÑA',
-            'ARGENTINA': 'ARGENTINA', 'ARGENTINO': 'ARGENTINA',
-            'PARAGUAYA': 'PARAGUAYA', 'PARAGUAYO': 'PARAGUAYA', 'PARAGUAY': 'PARAGUAYA',
-            'URUGUAYA': 'URUGUAYA', 'URUGUAYO': 'URUGUAYA', 'URUGUAY': 'URUGUAYA',
-            'CUBANA': 'CUBANA', 'CUBANO': 'CUBANA', 'CUBA': 'CUBANA',
-            'DOMINICANA': 'DOMINICANA', 'DOMINICANO': 'DOMINICANA', 'REPUBLICA DOMINICANA': 'DOMINICANA',
-            'ESPAÑOLA': 'ESPAÑOLA', 'ESPANOLA': 'ESPAÑOLA', 'ESPAÑOL': 'ESPAÑOLA', 'ESPANOL': 'ESPAÑOLA', 'ESPAÑA': 'ESPAÑOLA', 'ESPANA': 'ESPAÑOLA',
-            'RUSA': 'RUSA', 'RUSO': 'RUSA', 'RUSIA': 'RUSA',
-            'SUDAFRICANA': 'SUDAFRICANA', 'SUDAFRICANO': 'SUDAFRICANA', 'SUDAFRICA': 'SUDAFRICANA',
-            'OTRA': 'OTRA', 'OTRO': 'OTRA',
-        }
-        return mapeo.get(nac_str, nac_str)
+        return normalizar_nacionalidad(nac)
 
     def clean_rut(self):
         return normalizar_rut(self.cleaned_data.get('rut', ''))

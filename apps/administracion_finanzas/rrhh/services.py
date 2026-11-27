@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 import uuid
 from apps.operaciones.faenas.models import Faena
 from apps.operaciones.faenas.services.faenas_service import resolver_faena_estandar
+from .nacionalidades import normalizar_nacionalidad
 from .models import (
     ModificacionLaboral,
     Colaborador,
@@ -104,8 +105,9 @@ def enriquecer_colaborador_desde_candidato(colaborador, guardar=True):
         if not colaborador.estado_civil and c.estado_civil:
             colaborador.estado_civil = c.estado_civil
             modificado = True
-        if (not colaborador.nacionalidad or colaborador.nacionalidad == 'CHILENA') and c.nacionalidad and c.nacionalidad != 'CHILENA':
-            colaborador.nacionalidad = c.nacionalidad
+        nac_cand = normalizar_nacionalidad(c.nacionalidad)
+        if (not colaborador.nacionalidad or colaborador.nacionalidad == 'CHILENA') and nac_cand and nac_cand != 'CHILENA':
+            colaborador.nacionalidad = nac_cand
             modificado = True
         if not colaborador.escolaridad and c.escolaridad:
             colaborador.escolaridad = c.escolaridad
@@ -1264,7 +1266,7 @@ def procesar_fichas(archivo_file):
                     'fecha_termino_contrato': fecha_termino,
                     'fecha_nacimiento': _parse_fecha(col(row, 'fecha nacimiento')),
                     'sexo': _limpiar_str_upper(col(row, 'sexo')) or None,
-                    'nacionalidad': _limpiar_str_upper(col(row, 'nacionalidad')) or None,
+                    'nacionalidad': normalizar_nacionalidad(col(row, 'nacionalidad')) or None,
                     'region': _limpiar_str_upper(col(row, 'region')) or None,
                     'ciudad': _limpiar_str_upper(col(row, 'ciudad')) or None,
                     'comuna': _limpiar_str_upper(col(row, 'comuna')) or None,

@@ -64,6 +64,7 @@ from ..models import (
     normalizar_seccion_estandar,
 )
 from apps.operaciones.faenas.models import Faena
+from ..nacionalidades import NACIONALIDADES_OFICIALES
 from ..rut import formatear_rut, rut_variantes
 from ..services import (
     aplicar_modificacion_masiva_colaboradores,
@@ -225,7 +226,7 @@ def _preparar_hoja_dotacion(ws, titulo, instrucciones=None, filas_validacion=500
             'K': ('TALLAS', list(TallaRopa.objects.filter(activo=True).values_list('nombre', flat=True)) or ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL']),
             'L': ('SEXO', ['MASCULINO', 'FEMENINO', 'OTRO']),
             'M': ('ESTADO_CIVIL', ['SOLTERO', 'CASADO', 'DIVORCIADO', 'VIUDO', 'CONVIVIENTE_CIVIL']),
-            'N': ('NACIONALIDAD', ['CHILENA', 'VENEZOLANA', 'COLOMBIANA', 'PERUANA', 'HAITIANA', 'BOLIVIANA', 'ARGENTINA', 'OTRA']),
+            'N': ('NACIONALIDAD', [clave for clave, _ in NACIONALIDADES_OFICIALES]),
             'O': ('SISTEMA_SALUD', ['FONASA', 'ISAPRE']),
             'P': ('ISAPRE', ['BANMEDICA', 'COLMENA', 'CONSALUD', 'CRUZBLANCA', 'NUEVA_MASVIDA', 'VIDA_TRES', 'ESENCIAL', 'DIPRECA']),
             'Q': ('AFP', ['CAPITAL', 'CUPRUM', 'HABITAT', 'MODELO', 'PLANVITAL', 'PROVIDA', 'UNO', 'NO_COTIZA']),

@@ -8,6 +8,7 @@ from django.apps import apps
 from django.contrib.auth.models import User
 from django.db import models
 
+from .nacionalidades import NACIONALIDADES_OFICIALES, normalizar_nacionalidad
 from .rut import formatear_rut, rut_variantes
 
 
@@ -1441,7 +1442,7 @@ class Colaborador(models.Model):
     fecha_nacimiento = models.DateField(null=True, blank=True)
     sexo = models.CharField(max_length=20, choices=Sexo.choices, null=True, blank=True)
     estado_civil = models.CharField(max_length=30, choices=EstadoCivil.choices, null=True, blank=True)
-    nacionalidad = models.CharField(max_length=50, choices=Nacionalidad.choices, default=Nacionalidad.CHILENA, null=True, blank=True)
+    nacionalidad = models.CharField(max_length=50, choices=NACIONALIDADES_OFICIALES, default=Nacionalidad.CHILENA, null=True, blank=True)
     escolaridad = models.CharField(max_length=100, null=True, blank=True)
     titulo_profesional = models.CharField(max_length=150, null=True, blank=True)
     talla_ropa = models.CharField(max_length=10, null=True, blank=True, help_text='Talla uniforme / EPP (XS, S, M, L, XL, XXL, etc.)')
@@ -1566,6 +1567,8 @@ class Colaborador(models.Model):
             self.cargo = cargo_ref.nombre
         self.area = normalizar_gerencia_oficial(self.area) or None
         self.seccion = normalizar_seccion_estandar(self.seccion) or None
+        if self.nacionalidad:
+            self.nacionalidad = normalizar_nacionalidad(self.nacionalidad)
         update_fields = kwargs.get('update_fields')
 
         if update_fields is not None:

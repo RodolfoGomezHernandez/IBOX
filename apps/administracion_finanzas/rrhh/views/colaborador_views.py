@@ -65,6 +65,7 @@ from ..models import (
     normalizar_seccion_estandar,
 )
 from apps.operaciones.faenas.models import Faena
+from ..nacionalidades import normalizar_nacionalidad
 from ..rut import formatear_rut, rut_variantes
 from ..services import (
     aplicar_modificacion_masiva_colaboradores,
@@ -668,13 +669,20 @@ def api_kpis(request):
         .annotate(total=Count('rut'))
         .order_by('-total')
     )
-    nacionalidad_data = list(
+    nacionalidad_raw = (
         colaboradores_demografia.exclude(nacionalidad__isnull=True)
         .exclude(nacionalidad='')
         .values('nacionalidad')
         .annotate(total=Count('rut'))
-        .order_by('-total')
     )
+    nacionalidad_consolidada = {}
+    for item in nacionalidad_raw:
+        clave = normalizar_nacionalidad(item['nacionalidad']) or 'OTRA'
+        nacionalidad_consolidada[clave] = nacionalidad_consolidada.get(clave, 0) + item['total']
+    nacionalidad_data = [
+        {'nacionalidad': k, 'total': v}
+        for k, v in sorted(nacionalidad_consolidada.items(), key=lambda x: (-x[1], x[0]))
+    ]
     comuna_data = list(
         colaboradores_demografia.exclude(comuna__isnull=True)
         .exclude(comuna='')

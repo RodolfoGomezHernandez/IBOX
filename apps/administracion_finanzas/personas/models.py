@@ -3,6 +3,7 @@ from django.db import models
 from django.utils import timezone
 from django.contrib.auth.models import User
 
+from apps.administracion_finanzas.rrhh.nacionalidades import NACIONALIDADES_OFICIALES, normalizar_nacionalidad
 from apps.administracion_finanzas.rrhh.rut import es_rut_valido, formatear_rut
 
 class ResponsableCharla(models.Model):
@@ -615,25 +616,7 @@ class Candidato(models.Model):
         ('OTRO', 'Otro'),
     ]
 
-    NACIONALIDAD_OPCIONES = [
-        ('CHILENA', 'Chilena'),
-        ('VENEZOLANA', 'Venezolana'),
-        ('COLOMBIANA', 'Colombiana'),
-        ('PERUANA', 'Peruana'),
-        ('HAITIANA', 'Haitiana'),
-        ('BOLIVIANA', 'Boliviana'),
-        ('ECUATORIANA', 'Ecuatoriana'),
-        ('BRASILEÑA', 'Brasileña'),
-        ('ARGENTINA', 'Argentina'),
-        ('PARAGUAYA', 'Paraguaya'),
-        ('URUGUAYA', 'Uruguaya'),
-        ('CUBANA', 'Cubana'),
-        ('DOMINICANA', 'Dominicana'),
-        ('ESPAÑOLA', 'Española'),
-        ('RUSA', 'Rusa'),
-        ('SUDAFRICANA', 'Sudafricana'),
-        ('OTRA', 'Otra'),
-    ]
+    NACIONALIDAD_OPCIONES = list(NACIONALIDADES_OFICIALES)
 
     # Otros datos
     estado_civil = models.CharField(max_length=30, choices=ESTADO_CIVIL_OPCIONES, blank=True, null=True)
@@ -973,6 +956,10 @@ class Candidato(models.Model):
             valor = getattr(self, campo, None)
             if valor:
                 setattr(self, campo, normalizar_texto_etl(valor))
+
+        if self.nacionalidad:
+            from apps.administracion_finanzas.rrhh.nacionalidades import normalizar_nacionalidad
+            self.nacionalidad = normalizar_nacionalidad(self.nacionalidad)
 
         if self.nombres and self.primer_apellido:
             self.nombre_completo = f"{self.nombres} {self.primer_apellido} {self.segundo_apellido or ''}".strip()

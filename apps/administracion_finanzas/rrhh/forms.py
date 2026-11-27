@@ -22,6 +22,7 @@ from .models import (
     normalizar_gerencia_oficial,
     normalizar_seccion_estandar,
 )
+from .nacionalidades import NACIONALIDADES_MAP
 from .rut import es_rut_valido, formatear_rut, rut_variantes
 
 
@@ -243,25 +244,7 @@ class ColaboradorForm(forms.ModelForm):
                     'DIVORCIADO': 'DIVORCIADO', 'DIVORCIADA': 'DIVORCIADO', 'DIVORCIADO(A)': 'DIVORCIADO',
                     'CONVIVIENTE_CIVIL': 'CONVIVIENTE_CIVIL', 'CONVIVIENTE CIVIL': 'CONVIVIENTE_CIVIL',
                 },
-                'nacionalidad': {
-                    'CHILENA': 'CHILENA', 'CHILENO': 'CHILENA', 'CHILE': 'CHILENA',
-                    'VENEZOLANA': 'VENEZOLANA', 'VENEZOLANO': 'VENEZOLANA', 'VENEZUELA': 'VENEZOLANA',
-                    'COLOMBIANA': 'COLOMBIANA', 'COLOMBIANO': 'COLOMBIANA', 'COLOMBIA': 'COLOMBIANA',
-                    'PERUANA': 'PERUANA', 'PERUANO': 'PERUANA', 'PERU': 'PERUANA',
-                    'HAITIANA': 'HAITIANA', 'HAITIANO': 'HAITIANA', 'HAITI': 'HAITIANA',
-                    'BOLIVIANA': 'BOLIVIANA', 'BOLIVIANO': 'BOLIVIANA', 'BOLIVIA': 'BOLIVIANA',
-                    'ECUATORIANA': 'ECUATORIANA', 'ECUATORIANO': 'ECUATORIANA', 'ECUADOR': 'ECUATORIANA',
-                    'BRASILEÑA': 'BRASILEÑA', 'BRASILENA': 'BRASILEÑA', 'BRASILERO': 'BRASILEÑA', 'BRASILEÑO': 'BRASILEÑA', 'BRASIL': 'BRASILEÑA',
-                    'ARGENTINA': 'ARGENTINA', 'ARGENTINO': 'ARGENTINA',
-                    'PARAGUAYA': 'PARAGUAYA', 'PARAGUAYO': 'PARAGUAYA', 'PARAGUAY': 'PARAGUAYA',
-                    'URUGUAYA': 'URUGUAYA', 'URUGUAYO': 'URUGUAYA', 'URUGUAY': 'URUGUAYA',
-                    'CUBANA': 'CUBANA', 'CUBANO': 'CUBANA', 'CUBA': 'CUBANA',
-                    'DOMINICANA': 'DOMINICANA', 'DOMINICANO': 'DOMINICANA', 'REPUBLICA DOMINICANA': 'DOMINICANA',
-                    'ESPAÑOLA': 'ESPAÑOLA', 'ESPANOLA': 'ESPAÑOLA', 'ESPAÑOL': 'ESPAÑOLA', 'ESPANOL': 'ESPAÑOLA', 'ESPAÑA': 'ESPAÑOLA', 'ESPANA': 'ESPAÑOLA',
-                    'RUSA': 'RUSA', 'RUSO': 'RUSA', 'RUSIA': 'RUSA',
-                    'SUDAFRICANA': 'SUDAFRICANA', 'SUDAFRICANO': 'SUDAFRICANA', 'SUDAFRICA': 'SUDAFRICANA',
-                    'OTRA': 'OTRA', 'OTRO': 'OTRA',
-                },
+                'nacionalidad': NACIONALIDADES_MAP,
                 'sistema_salud': {
                     'FONASA': 'FONASA',
                     'ISAPRE': 'ISAPRE',
