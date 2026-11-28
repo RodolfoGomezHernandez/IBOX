@@ -170,3 +170,13 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 2. **Integración Obligatoria en Formularios y Buscadores**:
    - En frontend, incluir explícitamente el atributo `data-rut-input="true"` en cualquier input de RUT (especialmente si su `name` o `id` no contiene `"rut"`), para garantizar el formateo automático en vivo y al perder foco.
    - En backend, normalizar y consultar siempre usando `formatear_rut()` y `rut_variantes()` (`apps/administracion_finanzas/rrhh/rut.py`).
+
+---
+
+## 8. Estandarización Obligatoria de Filtros y Selectores Buscables
+
+1. **Búsqueda Interactiva en Todo Filtro con Listado**:
+   - Todo filtro de búsqueda o campo `<select>` que presente un listado de opciones en **Nimbus ERP** **DEBE** permitir al usuario escribir para filtrar y resaltar coincidencias en vivo de forma clara y legible mediante el componente global `window.NimbusSearchableSelect` (`core/templates/core/base.html`).
+2. **Aplicación Global y Control Explícito**:
+   - Todos los `<select>` dentro de barras/formularios de filtros (`form[method="get"]`), así como cualquier `<select>` con 6 o más opciones, se transforman automáticamente manteniendo sincronizado el `<select>` nativo y sus eventos `change`.
+   - Incluir `data-searchable-select="true"` cuando se desee habilitar explícitamente en selectores cortos; usar `data-no-search="true"` únicamente en selectores fijos muy breves (2–3 opciones) donde la búsqueda no aporte valor.
