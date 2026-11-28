@@ -5,8 +5,6 @@
 {% block header_title %}Dotacion{% endblock %}
 
 {% block content %}
-<script src="{% static 'dotacion/vendor/chart/chart.umd.min.js' %}"></script>
-<script src="{% static 'dotacion/vendor/chart/chartjs-plugin-datalabels.min.js' %}"></script>
 
 <!-- Tabs de Navegación Principal: Directorio vs Dashboard y KPIs (Estilo Canónico Duralux) -->
 <div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white overflow-hidden" role="tablist">
@@ -171,11 +169,18 @@
                     <p class="text-primary fs-12 fw-semibold mb-0 mt-0.5" id="subtituloEvolucionPeriodo">{{ periodo_texto }}</p>
                 </div>
             </div>
-            <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-2 bg-soft-primary border border-primary-subtle">
-                <i data-feather="users" class="text-primary" style="width: 15px; height: 15px;"></i>
-                <span class="fs-11 fw-bold text-uppercase text-muted">Dotación Actual:</span>
-                <span class="fs-18 fw-bold text-primary lh-1" id="badgeEvolucionTotal">{{ kpis.vigentes }}</span>
-                <span class="fs-11 fw-bold text-uppercase text-dark">Colaboradores</span>
+            <div class="d-flex align-items-center gap-3">
+                <div class="duralux-chart-dots d-none d-sm-inline-flex" aria-hidden="true">
+                    <span class="duralux-dot-danger"></span>
+                    <span class="duralux-dot-warning"></span>
+                    <span class="duralux-dot-success"></span>
+                </div>
+                <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-2 bg-soft-primary border border-primary-subtle">
+                    <i data-feather="users" class="text-primary" style="width: 15px; height: 15px;"></i>
+                    <span class="fs-11 fw-bold text-uppercase text-muted">Dotación Actual:</span>
+                    <span class="fs-18 fw-bold text-primary lh-1" id="badgeEvolucionTotal">{{ kpis.vigentes }}</span>
+                    <span class="fs-11 fw-bold text-uppercase text-dark">Colaboradores</span>
+                </div>
             </div>
         </div>
         <div class="card-body p-4">
@@ -188,13 +193,20 @@
     <!-- PANEL 3: CONTRATACIONES Y ROTACIÓN -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="card border border-gray-200 rounded-3 shadow-sm bg-white mb-0">
-            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center gap-3">
-                <div class="wd-38 ht-38 rounded-2 bg-soft-primary text-primary d-flex align-items-center justify-content-center shrink-0">
-                    <i data-feather="user-plus" style="width: 17px; height: 17px;"></i>
+            <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="wd-38 ht-38 rounded-2 bg-soft-primary text-primary d-flex align-items-center justify-content-center shrink-0">
+                        <i data-feather="user-plus" style="width: 17px; height: 17px;"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold text-dark mb-0 fs-14">Contrataciones por Semana</h6>
+                        <p class="text-muted fs-11 mb-0">Ingresos semanales en el rango seleccionado</p>
+                    </div>
                 </div>
-                <div>
-                    <h6 class="fw-bold text-dark mb-0 fs-14">Contrataciones por Semana</h6>
-                    <p class="text-muted fs-11 mb-0">Ingresos semanales en el rango seleccionado</p>
+                <div class="duralux-chart-dots" aria-hidden="true">
+                    <span class="duralux-dot-danger"></span>
+                    <span class="duralux-dot-warning"></span>
+                    <span class="duralux-dot-success"></span>
                 </div>
             </div>
             <div class="card-body p-4">
@@ -858,250 +870,19 @@ function formatMetric(value, suffix = '', decimals = 0) {
 }
 
 function upsertChart(id, type, labels, values, label, options = {}) {
-    if (!window.Chart) return;
-    const canvas = document.getElementById(id);
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-
-    if (charts[id]) charts[id].destroy();
-
-    const isMultiColor = ['doughnut', 'pie'].includes(type);
-    const color = options.color || '#3454d1';
-    const borderColor = options.borderColor || color;
-    const suffix = options.valueSuffix || '';
-    const decimals = options.valueDecimals || 0;
-    const pieMinLabelPercent = options.pieMinLabelPercent !== undefined ? options.pieMinLabelPercent : 5;
-    const piePercentDecimals = options.piePercentDecimals !== undefined ? options.piePercentDecimals : 1;
-
-    const isPieFamily = type === 'doughnut' || type === 'pie';
-    const isExternalPieLabels = isPieFamily && !!options.externalDataLabels;
-    const externalPadding = options.externalLabelPadding || {};
-
-    let datalabelsConfig = { display: false };
-    if (isPieFamily) {
-        const externalDataLabels = !!options.externalDataLabels;
-        datalabelsConfig = {
-            display: externalDataLabels ? 'auto' : true,
-            color: externalDataLabels ? '#283c50' : '#ffffff',
-            anchor: externalDataLabels ? 'end' : 'center',
-            align: externalDataLabels ? 'end' : 'center',
-            offset: externalDataLabels ? (options.externalLabelOffset || 10) : 0,
-            clamp: true,
-            clip: false,
-            font: { family: DURALUX_FONT, weight: '600', size: externalDataLabels ? 10 : 11 },
-            formatter: (val, ctxChart) => {
-                const total = ctxChart.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
-                if (!total) return '';
-                const pct = (Number(val) / total) * 100;
-                const pctText = formatMetric(pct, '%', piePercentDecimals);
-                const valueText = formatMetric(val, suffix, decimals);
-                const pieLabelMode = options.pieLabelMode || (externalDataLabels ? 'value' : 'value_percent');
-
-                if (pct < pieMinLabelPercent) return '';
-
-                if (pieLabelMode === 'percent') {
-                    return pctText;
-                }
-                if (pieLabelMode === 'value') {
-                    return valueText;
-                }
-                return `${valueText}\n(${pctText})`;
-            },
-            textAlign: 'center',
-        };
-    } else if (type === 'bar' && options.horizontal) {
-        datalabelsConfig = {
-            display: true,
-            anchor: 'end',
-            align: 'right',
-            offset: 4,
-            color: '#283c50',
-            font: { family: DURALUX_FONT, weight: '600', size: 10 },
-            formatter: val => val !== 0 ? formatMetric(val, suffix, decimals) : '',
-        };
-    } else if (type === 'bar') {
-        datalabelsConfig = {
-            display: true,
-            anchor: 'end',
-            align: 'top',
-            offset: 3,
-            color: '#283c50',
-            font: { family: DURALUX_FONT, weight: '600', size: 11 },
-            formatter: val => val !== 0 ? formatMetric(val, suffix, decimals) : '',
-        };
-    } else if (type === 'line') {
-        datalabelsConfig = {
-            display: true,
-            anchor: 'top',
-            align: 'top',
-            offset: 6,
-            color: '#283c50',
-            font: { family: DURALUX_FONT, weight: '600', size: 11 },
-            formatter: val => val !== 0 ? formatMetric(val, suffix, decimals) : '',
-        };
+    if (!window.NimbusCharts) return;
+    if (charts[id] && typeof charts[id].destroy === 'function') {
+        try { charts[id].destroy(); } catch (_) {}
     }
-
-    const legendConfig = {
-        display: isMultiColor,
-        position: options.legendPosition || 'bottom',
-        labels: {
-            usePointStyle: true,
-            pointStyle: 'circle',
-            boxWidth: 8,
-            boxHeight: 8,
-            padding: 14,
-            color: '#64748b',
-            font: { family: DURALUX_FONT, size: 11, weight: '600' },
-        },
-    };
-
-    if (isPieFamily && options.legendShowValues) {
-        legendConfig.labels = {
-            ...legendConfig.labels,
-            generateLabels: (chart) => {
-                const pieLegendGenerator = Chart?.overrides?.[type]?.plugins?.legend?.labels?.generateLabels;
-                const defaultLegendGenerator = Chart.defaults.plugins.legend.labels.generateLabels;
-                const generator = typeof pieLegendGenerator === 'function' ? pieLegendGenerator : defaultLegendGenerator;
-                const base = generator(chart);
-                const series = chart.data.datasets?.[0]?.data || [];
-                const legendValueSuffix = options.legendValueSuffix || '';
-                const legendValueDecimals = options.legendValueDecimals || 0;
-
-                return base.map((item) => {
-                    const itemIndex = Number(item.index);
-                    const value = Number.isFinite(itemIndex) ? Number(series[itemIndex] ?? 0) : 0;
-                    return {
-                        ...item,
-                        text: `${item.text}: ${formatMetric(value, legendValueSuffix, legendValueDecimals)}`,
-                    };
-                });
-            },
-        };
-    }
-
-    // Fondo para gráficos de línea o barras (Estilo Duralux)
-    let backgroundFinal;
-    if (Array.isArray(options.barColors)) {
-        backgroundFinal = options.barColors;
-    } else if (isMultiColor) {
-        backgroundFinal = COLORES;
-    } else if (type === 'line' && options.gradientFill) {
-        const grad = ctx.createLinearGradient(0, 0, 0, 280);
-        grad.addColorStop(0, options.gradientColorStart || 'rgba(52, 84, 209, 0.22)');
-        grad.addColorStop(1, options.gradientColorEnd || 'rgba(52, 84, 209, 0.01)');
-        backgroundFinal = grad;
-    } else if (options.fill) {
-        backgroundFinal = `${color}20`;
-    } else {
-        backgroundFinal = color;
-    }
-
-    charts[id] = new Chart(ctx, {
-        type,
-        data: {
-            labels,
-            datasets: [{
-                label,
-                data: values,
-                backgroundColor: backgroundFinal,
-                borderColor: isMultiColor ? '#ffffff' : borderColor,
-                borderWidth: isMultiColor ? 2 : (type === 'line' ? (options.borderWidth || 2.5) : 0),
-                fill: options.fill !== undefined ? options.fill : (!!options.gradientFill),
-                radius: options.radius || undefined,
-                cutout: type === 'doughnut' ? (options.cutout || '66%') : undefined,
-                tension: options.tension !== undefined ? options.tension : 0.4,
-                borderRadius: type === 'bar' ? 6 : undefined,
-                maxBarThickness: type === 'bar' ? 38 : undefined,
-                pointRadius: type === 'line' ? (options.pointRadius || 4) : undefined,
-                pointHoverRadius: type === 'line' ? 6 : undefined,
-                pointBackgroundColor: options.pointBackgroundColor || (type === 'line' ? '#3454d1' : undefined),
-                pointBorderColor: options.pointBorderColor || (type === 'line' ? '#ffffff' : undefined),
-                pointBorderWidth: type === 'line' ? (options.pointBorderWidth || 2) : undefined,
-            }],
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            indexAxis: options.horizontal ? 'y' : 'x',
-            layout: {
-                padding: {
-                    top: (type === 'bar' && !options.horizontal ? 24 : (type === 'line' ? 22 : 0)) + (isExternalPieLabels ? (externalPadding.top || 0) : 0),
-                    right: (options.horizontal ? 48 : 12) + (isExternalPieLabels ? (externalPadding.right || 0) : 0),
-                    left: isExternalPieLabels ? (externalPadding.left || 0) : 0,
-                    bottom: isExternalPieLabels ? (externalPadding.bottom || 0) : 0,
-                },
-            },
-            plugins: {
-                legend: legendConfig,
-                datalabels: datalabelsConfig,
-                tooltip: {
-                    backgroundColor: '#283c50',
-                    titleColor: '#ffffff',
-                    bodyColor: '#f8fafc',
-                    padding: 10,
-                    cornerRadius: 6,
-                    titleFont: { family: DURALUX_FONT, size: 12, weight: '700' },
-                    bodyFont: { family: DURALUX_FONT, size: 12, weight: '500' },
-                },
-            },
-            scales: isMultiColor ? {} : {
-                x: options.horizontal ? {
-                    beginAtZero: options.beginAtZero !== undefined ? options.beginAtZero : true,
-                    border: { display: false, dash: [4, 4] },
-                    grid: { color: '#e5e7eb', tickLength: 0 },
-                    ticks: {
-                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
-                        color: '#64748b',
-                        stepSize: options.stepSize || undefined,
-                        callback: value => formatMetric(value, options.tickSuffix || '', decimals),
-                    },
-                } : {
-                    border: { display: false },
-                    grid: { display: false },
-                    ticks: {
-                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
-                        color: '#64748b',
-                        maxTicksLimit: options.maxTicks || 20,
-                        autoSkip: options.autoSkipX !== undefined ? options.autoSkipX : true,
-                        maxRotation: options.maxRotationX !== undefined ? options.maxRotationX : 0,
-                        minRotation: options.minRotationX !== undefined ? options.minRotationX : 0,
-                    },
-                },
-                y: options.horizontal ? {
-                    border: { display: false },
-                    grid: { display: false },
-                    ticks: {
-                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
-                        color: '#283c50',
-                        autoSkip: false,
-                        callback: (value) => {
-                            const labelIndex = Number(value);
-                            if (Number.isInteger(labelIndex) && labels[labelIndex] !== undefined) {
-                                return labels[labelIndex];
-                            }
-                            return value;
-                        },
-                    },
-                } : {
-                    beginAtZero: options.beginAtZero !== undefined ? options.beginAtZero : true,
-                    border: { display: false, dash: [4, 4] },
-                    grid: { color: '#e5e7eb', tickLength: 0 },
-                    title: options.yTitle ? {
-                        display: true,
-                        text: options.yTitle,
-                        color: '#64748b',
-                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
-                        padding: { bottom: 8 }
-                    } : { display: false },
-                    ticks: {
-                        font: { family: DURALUX_FONT, size: 10, weight: '600' },
-                        color: '#64748b',
-                        stepSize: options.stepSize || undefined,
-                        callback: value => formatMetric(value, options.tickSuffix || '', decimals),
-                    },
-                },
-            },
-        },
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isPie = type === 'doughnut' || type === 'pie';
+    charts[id] = window.NimbusCharts.render(el, type, labels, values, label, {
+        ...options,
+        monochromeBlue: isPie ? (id === 'chartSexo' || id === 'chartTipoContrato') : undefined,
+        colors: isPie && id === 'chartNacionalidad'
+            ? ['#3454d1', '#17c666', '#3dc7be', '#ffa21d', '#ea4d4d', '#64748b']
+            : options.colors,
     });
 }
 
