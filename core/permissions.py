@@ -104,7 +104,7 @@ CATALOGO_PERMISOS = [
         'categoria': 'HACER',
         'codename': 'dotacion.configurar',
         'nombre': 'Configuración y Sincronización',
-        'descripcion': 'Permite ajustar parámetros de dotación y sincronizar accesos con la Intranet.',
+        'descripcion': 'Permite ajustar parámetros de configuración de dotación.',
         'grupos_default': ['RRHH_Dotacion', 'Administrador'],
     },
 
@@ -442,44 +442,6 @@ CATALOGO_PERMISOS = [
         'nombre': 'Registrar Salida de Visitas',
         'descripcion': 'Permite marcar la salida física de visitantes y contratistas.',
         'grupos_default': ['Guardias', 'Administrador'],
-    },
-
-    # ── MÓDULO: GESTIÓN INTRANET ──────────────────────────────────
-    {
-        'modulo': 'Intranet',
-        'icono_modulo': 'fa-solid fa-bullhorn',
-        'categoria': 'VER',
-        'codename': 'intranet.ver_gestion',
-        'nombre': 'Ver Panel de Gestión Intranet',
-        'descripcion': 'Permite ingresar al área administrativa de contenidos de la Intranet.',
-        'grupos_default': ['Administrador', 'GDO'],
-    },
-    {
-        'modulo': 'Intranet',
-        'icono_modulo': 'fa-solid fa-bullhorn',
-        'categoria': 'HACER',
-        'codename': 'intranet.gestionar_noticias',
-        'nombre': 'Publicar Noticias y Comunicados',
-        'descripcion': 'Permite redactar, publicar, fijar y eliminar comunicados corporativos.',
-        'grupos_default': ['Administrador', 'GDO'],
-    },
-    {
-        'modulo': 'Intranet',
-        'icono_modulo': 'fa-solid fa-bullhorn',
-        'categoria': 'HACER',
-        'codename': 'intranet.gestionar_minutas',
-        'nombre': 'Administrar Minutas Casino',
-        'descripcion': 'Permite cargar minutas en Excel o crearlas para el casino corporativo.',
-        'grupos_default': ['Administrador', 'GDO'],
-    },
-    {
-        'modulo': 'Intranet',
-        'icono_modulo': 'fa-solid fa-bullhorn',
-        'categoria': 'HACER',
-        'codename': 'intranet.gestionar_recursos',
-        'nombre': 'Administrar Recursos y Enlaces',
-        'descripcion': 'Permite gestionar accesos a plataformas, enlaces y beneficios internos.',
-        'grupos_default': ['Administrador', 'GDO'],
     },
 
     # ── MÓDULO: EVALUACIONES (GDO) ────────────────────────────────

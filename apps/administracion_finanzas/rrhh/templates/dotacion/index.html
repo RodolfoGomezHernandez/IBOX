@@ -580,7 +580,6 @@
                         <th class="px-5 py-3.5 text-left">Faena</th>
                         <th class="px-5 py-3.5 text-left">Tipo Contrato</th>
                         <th class="px-5 py-3.5 text-left">Estado</th>
-                        <th class="px-5 py-3.5 text-left">Acceso</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100" id="tablaColaboradoresBody">
@@ -665,17 +664,6 @@
                             {% endif %}
                             {% if colaborador.esta_bloqueado and colaborador.estado != 'BLOQUEADO' %}
                                 <span class="mt-1 block text-[10px] font-semibold text-rose-700" title="En lista de prescindibles">Prescindible</span>
-                            {% endif %}
-                        </td>
-                        <td class="px-5 py-4">
-                            {% if colaborador.acceso_intranet_habilitado %}
-                                <span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                    <i class="fa-solid fa-check text-[10px]"></i> Sí
-                                </span>
-                            {% else %}
-                                <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                                    <i class="fa-solid fa-xmark text-[10px]"></i> No
-                                </span>
                             {% endif %}
                         </td>
                     </tr>
@@ -1837,8 +1825,6 @@ async function ejecutarAccionMasiva(accion) {
         if (Array.isArray(data.detalle)) {
             const titulos = {
                 reactivar: 'Reactivación masiva',
-                intranet_activar: 'Habilitar acceso a intranet',
-                intranet_desactivar: 'Deshabilitar acceso a intranet',
                 eliminar: 'Eliminación masiva',
             };
             mostrarReporteMasivo(data, titulos[accion] || 'Acción masiva');
@@ -2317,15 +2303,6 @@ window.addEventListener('pageshow', (event) => {
                     <i data-feather="camera" class="text-info" style="width: 13px; height: 13px;"></i>
                     <span id="btnDescargarFotosTexto">Fotos ZIP</span>
                 </button>
-                {% if request.user|tiene_permiso:"dotacion.configurar" %}
-                <div class="border-t border-slate-100 my-1"></div>
-                <button type="button" onclick="ejecutarAccionMasiva('intranet_activar'); document.getElementById('panelMasAccionesSeleccion').classList.add('hidden');" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 font-semibold text-primary d-flex align-items-center gap-2">
-                    <i data-feather="user-check" style="width: 13px; height: 13px;"></i> Habilitar acceso Intranet
-                </button>
-                <button type="button" onclick="ejecutarAccionMasiva('intranet_desactivar'); document.getElementById('panelMasAccionesSeleccion').classList.add('hidden');" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 font-semibold text-muted d-flex align-items-center gap-2">
-                    <i data-feather="user-x" style="width: 13px; height: 13px;"></i> Deshabilitar acceso Intranet
-                </button>
-                {% endif %}
                 {% if request.user|tiene_permiso:"dotacion.bloquear" or request.user|tiene_permiso:"dotacion.finiquitar" %}
                 <div class="border-t border-slate-100 my-1"></div>
                 {% endif %}
@@ -2492,7 +2469,7 @@ window.addEventListener('pageshow', (event) => {
         <div class="text-xs text-slate-600 space-y-2">
             <p>Para personas que <strong>nunca se presentaron o no firmaron contrato</strong>. A las <strong id="anulacionMasivaCantidad">0</strong> seleccionadas:</p>
             <ul class="list-disc pl-5 space-y-1">
-                <li>Se elimina su ficha de Dotación y se desactiva su acceso a la intranet.</li>
+                <li>Se elimina su ficha de Dotación.</li>
                 <li>Vuelven a Reclutamiento como postulantes, y en su solicitud quedan como <em>No contratado</em>.</li>
                 <li>No se registra finiquito, así que no suman en los finiquitos del mes.</li>
             </ul>

@@ -180,3 +180,12 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 2. **Aplicación Global y Control Explícito**:
    - Todos los `<select>` dentro de barras/formularios de filtros (`form[method="get"]`), así como cualquier `<select>` con 6 o más opciones, se transforman automáticamente manteniendo sincronizado el `<select>` nativo y sus eventos `change`.
    - Incluir `data-searchable-select="true"` cuando se desee habilitar explícitamente en selectores cortos; usar `data-no-search="true"` únicamente en selectores fijos muy breves (2–3 opciones) donde la búsqueda no aporte valor.
+
+---
+
+## 9. Actualización Obligatoria de Manuales y Documentación Técnica
+
+- **Regla General de Desarrollo**: Todo cambio funcional, de interfaz, de rutas, permisos, modelos o reglas de negocio **DEBE** ir acompañado de la actualización correspondiente en:
+  - **Manuales de Usuario** (`docs/manual_usuario/<gerencia>/<modulo>.md`).
+  - **Documentación Técnica** (`docs/tecnica/<gerencia>/...` y/o `docs/tecnica/ARQUITECTURA_MODULAR.md`).
+- No se considera completo un desarrollo o refactorización hasta que tanto el código como sus manuales y documentación técnica reflejen fielmente el comportamiento actual del sistema.

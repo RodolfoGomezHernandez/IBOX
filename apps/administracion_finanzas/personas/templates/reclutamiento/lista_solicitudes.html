@@ -92,79 +92,69 @@
     </div>
 
     <!-- FILTRO DE RANGO DE FECHAS Y BÚSQUEDA -->
-    <div class="mb-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-        <form method="GET" action="" class="space-y-4" id="formFiltroSolicitudes">
-            <input type="hidden" name="tab" value="{{ tab_actual }}">
-            
-            <div class="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-9 gap-3 flex-1 items-end">
-                    <!-- Fecha Desde -->
-                    <div>
-                        <label for="fecha_desde_sol" class="block text-xs font-bold uppercase text-slate-600 mb-1 leading-tight" title="{% if tab_actual == 'cerradas' %}Fecha de cierre desde{% else %}Fecha de requerimiento desde{% endif %}">
-                            <i class="fa-regular fa-calendar text-sky-500 mr-1"></i> Fecha desde
-                        </label>
-                        <input type="date" name="fecha_desde" id="fecha_desde_sol" value="{{ fecha_desde }}" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-medium focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                    </div>
+    <div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white">
+        <div class="card-body p-4">
+            <form method="GET" action="" id="formFiltroSolicitudes">
+                <input type="hidden" name="tab" value="{{ tab_actual }}">
 
-                    <!-- Fecha Hasta -->
-                    <div>
-                        <label for="fecha_hasta_sol" class="block text-xs font-bold uppercase text-slate-600 mb-1 leading-tight" title="{% if tab_actual == 'cerradas' %}Fecha de cierre hasta{% else %}Fecha de requerimiento hasta{% endif %}">
-                            <i class="fa-regular fa-calendar-check text-sky-500 mr-1"></i> Fecha hasta
-                        </label>
-                        <input type="date" name="fecha_hasta" id="fecha_hasta_sol" value="{{ fecha_hasta }}" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-medium focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                    </div>
-
+                <!-- Fila 1: Filtros principales de búsqueda y segmentación -->
+                <div class="row g-3 mb-3">
                     <!-- Buscar por RUT -->
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1 leading-tight">
-                            <i class="fa-solid fa-id-card text-sky-500 mr-1"></i> Buscar por RUT
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <label for="q_rut_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
+                            <i data-feather="credit-card" class="text-primary" style="width: 13px; height: 13px;"></i>
+                            <span>RUT Postulante</span>
                         </label>
-                        <input type="text" name="q_rut" id="q_rut_sol" value="{{ query_rut }}" data-rut-input="true" placeholder="Ej: 12.345.678-9" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-medium font-mono focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                        <input type="text" name="q_rut" id="q_rut_sol" value="{{ query_rut }}" data-rut-input="true" placeholder="Ej: 12.345.678-9" class="form-control form-control-sm font-mono">
                     </div>
 
-                    <!-- Buscar por Nombre / Cargo -->
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1 leading-tight">
-                            <i class="fa-solid fa-magnifying-glass text-sky-500 mr-1"></i> Nombre / Cargo
+                    <!-- Buscar por Nombre del Postulante -->
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <label for="q_nombre_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
+                            <i data-feather="user" class="text-primary" style="width: 13px; height: 13px;"></i>
+                            <span>Nombre Postulante</span>
                         </label>
-                        <input type="text" name="q_nombre" id="q_nombre_sol" value="{{ query_nombre }}" placeholder="Ej: Juan Pérez o Operario..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-medium focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                        <input type="text" name="q_nombre" id="q_nombre_sol" value="{{ query_nombre }}" placeholder="Ej: Juan Pérez..." class="form-control form-control-sm">
                     </div>
 
-                    <!-- Filtrar por Turno (nombres largos: ocupa doble ancho) -->
-                    <div class="md:col-span-2 xl:col-span-2">
-                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1 leading-tight">
-                            <i class="fa-solid fa-clock text-sky-500 mr-1"></i> Turno
+                    <!-- Filtrar por Cargo (solo cargos disponibles en las solicitudes de la pestaña) -->
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <label for="q_cargo_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
+                            <i data-feather="briefcase" class="text-primary" style="width: 13px; height: 13px;"></i>
+                            <span>Cargo</span>
                         </label>
-                        <select name="q_turno" id="q_turno_sol" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-medium focus:ring-2 focus:ring-sky-500 focus:bg-white transition truncate">
+                        <select name="q_cargo" id="q_cargo_sol" class="form-select form-select-sm">
+                            <option value="">-- Todos los Cargos --</option>
+                            {% for c in cargos_solicitudes %}
+                            <option value="{{ c }}" {% if query_cargo == c %}selected{% endif %} title="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Filtrar por Turno -->
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <label for="q_turno_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
+                            <i data-feather="clock" class="text-primary" style="width: 13px; height: 13px;"></i>
+                            <span>Turno</span>
+                        </label>
+                        <select name="q_turno" id="q_turno_sol" class="form-select form-select-sm">
                             <option value="">-- Todos los Turnos --</option>
                             {% for t in turnos_solicitudes %}
                             <option value="{{ t }}" {% if query_turno == t %}selected{% endif %} title="{{ t }}">{{ t }}</option>
                             {% endfor %}
                         </select>
                     </div>
+                </div>
 
-                    <!-- Filtrar por Charla -->
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1 leading-tight">
-                            <i class="fa-solid fa-chalkboard-user text-sky-500 mr-1"></i> Charla
-                        </label>
-                        <input type="text" name="q_charla" id="q_charla_sol" value="{{ query_charla }}" placeholder="Ej: 1, 2..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-medium text-center focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                    </div>
-
-                    <!-- Filtrar por Asiento -->
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1 leading-tight">
-                            <i class="fa-solid fa-chair text-sky-500 mr-1"></i> Asiento / Silla
-                        </label>
-                        <input type="text" name="q_asiento" id="q_asiento_sol" value="{{ query_asiento }}" placeholder="Ej: 14, 25..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-medium text-center focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                    </div>
-
+                <!-- Fila 2: Seguimiento, Fechas, Charla/Silla y Acciones -->
+                <div class="row g-3 align-items-end">
                     <!-- Filtrar por Seguimiento -->
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1 leading-tight">
-                            <i class="fa-solid fa-timeline text-sky-500 mr-1"></i> Seguimiento
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                        <label for="q_seguimiento_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
+                            <i data-feather="activity" class="text-primary" style="width: 13px; height: 13px;"></i>
+                            <span>Seguimiento</span>
                         </label>
-                        <select name="q_seguimiento" id="q_seguimiento_sol" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-medium focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                        <select name="q_seguimiento" id="q_seguimiento_sol" class="form-select form-select-sm">
                             <option value="">-- Todos --</option>
                             <option value="pendiente" {% if query_seguimiento == 'pendiente' %}selected{% endif %}>Pendiente / Sin Contactar</option>
                             <option value="fue_llamado" {% if query_seguimiento == 'fue_llamado' %}selected{% endif %}>Llamado</option>
@@ -172,28 +162,64 @@
                             <option value="se_presento" {% if query_seguimiento == 'se_presento' %}selected{% endif %}>Se Presentó / Asistió</option>
                         </select>
                     </div>
+
+                    <!-- Fecha Desde -->
+                    <div class="col-6 col-sm-3 col-md-2 col-xl-2">
+                        <label for="fecha_desde_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap" title="{% if tab_actual == 'cerradas' %}Fecha de cierre desde{% else %}Fecha de requerimiento desde{% endif %}">
+                            <i data-feather="calendar" class="text-primary" style="width: 13px; height: 13px;"></i>
+                            <span>Fecha desde</span>
+                        </label>
+                        <input type="date" name="fecha_desde" id="fecha_desde_sol" value="{{ fecha_desde }}" class="form-control form-control-sm">
+                    </div>
+
+                    <!-- Fecha Hasta -->
+                    <div class="col-6 col-sm-3 col-md-2 col-xl-2">
+                        <label for="fecha_hasta_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap" title="{% if tab_actual == 'cerradas' %}Fecha de cierre hasta{% else %}Fecha de requerimiento hasta{% endif %}">
+                            <i data-feather="calendar" class="text-primary" style="width: 13px; height: 13px;"></i>
+                            <span>Fecha hasta</span>
+                        </label>
+                        <input type="date" name="fecha_hasta" id="fecha_hasta_sol" value="{{ fecha_hasta }}" class="form-control form-control-sm">
+                    </div>
+
+                    <!-- Filtrar por Charla -->
+                    <div class="col-6 col-sm-3 col-md-2 col-xl-1">
+                        <label for="q_charla_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
+                            <i data-feather="message-square" class="text-primary" style="width: 13px; height: 13px;"></i>
+                            <span>Charla</span>
+                        </label>
+                        <input type="text" name="q_charla" id="q_charla_sol" value="{{ query_charla }}" placeholder="Ej: 1, 2" class="form-control form-control-sm text-center">
+                    </div>
+
+                    <!-- Filtrar por Asiento -->
+                    <div class="col-6 col-sm-3 col-md-2 col-xl-2">
+                        <label for="q_asiento_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
+                            <i data-feather="hash" class="text-primary" style="width: 13px; height: 13px;"></i>
+                            <span>Asiento / Silla</span>
+                        </label>
+                        <input type="text" name="q_asiento" id="q_asiento_sol" value="{{ query_asiento }}" placeholder="Ej: 14, 25" class="form-control form-control-sm text-center">
+                    </div>
+
+                    <!-- Botones de Acción de Filtro -->
+                    <div class="col-12 col-xl-2 d-flex align-items-center justify-content-xl-end gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 text-nowrap">
+                            <i data-feather="filter" style="width: 14px; height: 14px;"></i> Filtrar
+                        </button>
+                        <a href="?tab={{ tab_actual }}&limpiar=1" id="btnLimpiarFiltrosSol" onclick="limpiarFiltrosSolicitudes(event, '{{ tab_actual }}')" class="btn btn-light-brand btn-sm d-inline-flex align-items-center gap-1 text-nowrap {% if not fecha_desde and not fecha_hasta and not query_q and not query_rut and not query_nombre and not query_cargo and not query_turno and not query_charla and not query_asiento and not query_seguimiento and not query_sexo %}d-none{% endif %}" title="Limpiar filtros">
+                            <i data-feather="rotate-ccw" style="width: 14px; height: 14px;"></i> Limpiar
+                        </a>
+                    </div>
                 </div>
 
-                <!-- Botones de Acción de Filtro -->
-                <div class="d-flex align-items-center gap-2 shrink-0">
-                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 text-nowrap">
-                        <i data-feather="filter" style="width: 14px; height: 14px;"></i> Filtrar
-                    </button>
-                    <a href="?tab={{ tab_actual }}&limpiar=1" id="btnLimpiarFiltrosSol" onclick="limpiarFiltrosSolicitudes(event, '{{ tab_actual }}')" class="btn btn-light-brand d-inline-flex align-items-center gap-1 text-nowrap {% if not fecha_desde and not fecha_hasta and not query_q and not query_rut and not query_nombre and not query_turno and not query_charla and not query_asiento and not query_seguimiento and not query_sexo %}d-none{% endif %}" title="Limpiar filtros">
-                        <i data-feather="rotate-ccw" style="width: 14px; height: 14px;"></i> Limpiar
-                    </a>
+                <!-- Presets Rápidos de Fechas -->
+                <div class="d-flex flex-wrap align-items-center gap-2 pt-3 mt-3 border-top">
+                    <span class="text-muted fw-semibold text-uppercase fs-11 me-1">Atajos rápidos:</span>
+                    <button type="button" onclick="aplicarRangoRapido('hoy')" class="btn btn-light-brand btn-sm text-nowrap">Hoy</button>
+                    <button type="button" onclick="aplicarRangoRapido('7dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 7 días</button>
+                    <button type="button" onclick="aplicarRangoRapido('30dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 30 días</button>
+                    <button type="button" onclick="aplicarRangoRapido('este_mes')" class="btn btn-light-brand btn-sm text-nowrap">Este Mes</button>
                 </div>
-            </div>
-
-            <!-- Presets Rápidos de Fechas -->
-            <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top text-xs">
-                <span class="text-muted fw-semibold text-uppercase fs-11 me-1">Atajos rápidos:</span>
-                <button type="button" onclick="aplicarRangoRapido('hoy')" class="btn btn-light-brand btn-sm text-nowrap">Hoy</button>
-                <button type="button" onclick="aplicarRangoRapido('7dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 7 días</button>
-                <button type="button" onclick="aplicarRangoRapido('30dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 30 días</button>
-                <button type="button" onclick="aplicarRangoRapido('este_mes')" class="btn btn-light-brand btn-sm text-nowrap">Este Mes</button>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 
     <!-- PESTAÑAS ACTIVAS VS HISTORIAL CERRADAS Y SELECTOR DE EXPORTACIÓN -->
@@ -1836,6 +1862,7 @@ function filtrarSexoEnSolicitud(solicitudId, sexo) {
 function filtrarEnTiempoReal() {
     const inputRut = document.getElementById('q_rut_sol');
     const inputNombre = document.getElementById('q_nombre_sol');
+    const selectCargo = document.getElementById('q_cargo_sol');
     const selectTurno = document.getElementById('q_turno_sol');
     const inputCharla = document.getElementById('q_charla_sol');
     const inputAsiento = document.getElementById('q_asiento_sol');
@@ -1844,14 +1871,15 @@ function filtrarEnTiempoReal() {
     const filtroRutRaw = inputRut ? inputRut.value.trim() : '';
     const filtroRut = filtroRutRaw.replace(/[^0-9kK]/g, '').toLowerCase();
     const filtroNombre = inputNombre ? limpiarTextoBusqueda(inputNombre.value) : '';
+    const filtroCargo = selectCargo ? limpiarTextoBusqueda(selectCargo.value.trim()) : '';
     const filtroTurnoRaw = selectTurno ? selectTurno.value.trim() : '';
     const filtroTurno = limpiarTextoBusqueda(filtroTurnoRaw);
     const filtroCharla = inputCharla ? inputCharla.value.trim().toLowerCase() : '';
     const filtroAsiento = inputAsiento ? inputAsiento.value.trim().toLowerCase() : '';
     const filtroSeguimiento = selectSeguimiento ? selectSeguimiento.value.trim() : '';
 
-    const hayFiltroGlobal = Boolean(filtroRut || filtroNombre || filtroTurno || filtroCharla || filtroAsiento || filtroSeguimiento);
-    // Buscar a una persona obliga a desplegar para mostrarla; filtrar por turno no.
+    const hayFiltroGlobal = Boolean(filtroRut || filtroNombre || filtroCargo || filtroTurno || filtroCharla || filtroAsiento || filtroSeguimiento);
+    // Buscar a una persona obliga a desplegar para mostrarla; filtrar por cargo o turno no.
     const hayBusquedaPersona = Boolean(filtroRut || filtroNombre || filtroCharla || filtroAsiento || filtroSeguimiento);
 
     const abiertos = obtenerSetStorage(STORAGE_KEY_CARGOS_ABIERTOS);
@@ -1864,7 +1892,7 @@ function filtrarEnTiempoReal() {
 
         seccion.querySelectorAll('.solicitud-fila').forEach(filaCargo => {
             const solId = filaCargo.getAttribute('data-solicitud-id');
-            const textoCargo = limpiarTextoBusqueda((filaCargo.getAttribute('data-cargo') || '') + ' ' + (seccion.getAttribute('data-contexto') || ''));
+            const cargoSolo = limpiarTextoBusqueda(filaCargo.getAttribute('data-cargo') || '');
             const textoTurno = limpiarTextoBusqueda(filaCargo.getAttribute('data-turno') || '');
             const filaPostulantes = document.getElementById(`postulantes-${solId}`);
             const tablaPost = document.getElementById(`tabla-postulantes-${solId}`);
@@ -1886,9 +1914,9 @@ function filtrarEnTiempoReal() {
                     const pSexo = (filaP.getAttribute('data-sexo') || '').trim().toUpperCase();
 
                     let matchRut = !filtroRut || pRut.includes(filtroRut) || pRutRaw.toLowerCase().includes(filtroRutRaw.toLowerCase());
-                    let matchNombre = !filtroNombre || pNombre.includes(filtroNombre) || textoCargo.includes(filtroNombre);
+                    let matchNombre = !filtroNombre || pNombre.includes(filtroNombre);
                     let matchCharla = !filtroCharla || pCharla === filtroCharla || pCharla.includes(filtroCharla);
-                    let matchAsiento = !filtroAsiento || pAsiento === filtroAsiento || pAsiento.includes(filtroAsiento);
+                    let matchAsiento = !filtroAsiento || pAsiento === filtroAsiento;
                     let matchSeguimiento = !filtroSeguimiento || pSeguimiento === filtroSeguimiento;
 
                     let matchGlobal = matchRut && matchNombre && matchCharla && matchAsiento && matchSeguimiento;
@@ -1932,14 +1960,13 @@ function filtrarEnTiempoReal() {
                 }
             }
 
-            // Si hay filtros globales de búsqueda (RUT, charla, asiento, seguimiento, nombre, turno)
-            let matchCargoTurno = !filtroTurno || textoTurno === filtroTurno || textoTurno.includes(filtroTurno);
+            // Si hay filtros globales de búsqueda (RUT, nombre, charla, asiento, seguimiento, cargo, turno)
+            const matchCargo = !filtroCargo || cargoSolo === filtroCargo;
+            const matchCargoTurno = matchCargo && (!filtroTurno || textoTurno === filtroTurno || textoTurno.includes(filtroTurno));
 
-            if (filtroRut || filtroCharla || filtroAsiento || filtroSeguimiento) {
+            if (filtroRut || filtroNombre || filtroCharla || filtroAsiento || filtroSeguimiento) {
                 cargoCoincide = (postulantesCoincidenGlobal > 0) && matchCargoTurno;
-            } else if (filtroNombre) {
-                cargoCoincide = (postulantesCoincidenGlobal > 0 || textoCargo.includes(filtroNombre)) && matchCargoTurno;
-            } else if (filtroTurno) {
+            } else if (filtroCargo || filtroTurno) {
                 cargoCoincide = matchCargoTurno;
             } else {
                 cargoCoincide = true;
@@ -2027,10 +2054,12 @@ function filtrarEnTiempoReal() {
             return;
         }
         const texto = limpiarTextoBusqueda(fila.textContent || '');
+        const cargoFila = limpiarTextoBusqueda(fila.getAttribute('data-cargo') || '');
         const textoTurno = limpiarTextoBusqueda(fila.getAttribute('data-turno') || '');
         const matchNombre = (!filtroNombre || texto.includes(filtroNombre));
+        const matchCargo = (!filtroCargo || cargoFila === filtroCargo);
         const matchTurno = (!filtroTurno || textoTurno === filtroTurno || textoTurno.includes(filtroTurno));
-        const match = matchNombre && matchTurno;
+        const match = matchNombre && matchCargo && matchTurno;
         fila.classList.toggle('hidden', !match);
         if (!match) {
             const cb = fila.querySelector('.solicitud-checkbox');
@@ -2052,7 +2081,7 @@ function filtrarEnTiempoReal() {
 }
 
 function hayFiltroActivoPresente() {
-    return ['q_rut_sol', 'q_nombre_sol', 'q_turno_sol', 'q_charla_sol', 'q_asiento_sol',
+    return ['q_rut_sol', 'q_nombre_sol', 'q_cargo_sol', 'q_turno_sol', 'q_charla_sol', 'q_asiento_sol',
             'q_seguimiento_sol', 'fecha_desde_sol', 'fecha_hasta_sol']
         .some(id => (document.getElementById(id)?.value || '').trim() !== '')
         || Boolean("{{ query_q|escapejs }}");
@@ -2366,6 +2395,7 @@ let temporizadorSincronizacionBackend = null;
 function sincronizarFiltrosSolicitudes() {
     const inputRut = document.getElementById('q_rut_sol');
     const inputNombre = document.getElementById('q_nombre_sol');
+    const selectCargo = document.getElementById('q_cargo_sol');
     const selectTurno = document.getElementById('q_turno_sol');
     const inputCharla = document.getElementById('q_charla_sol');
     const inputAsiento = document.getElementById('q_asiento_sol');
@@ -2377,6 +2407,7 @@ function sincronizarFiltrosSolicitudes() {
         tab: TAB_SOLICITUDES_ACTUAL,
         q_rut: inputRut ? inputRut.value.trim() : '',
         q_nombre: inputNombre ? inputNombre.value.trim() : '',
+        q_cargo: selectCargo ? selectCargo.value.trim() : '',
         q_turno: selectTurno ? selectTurno.value.trim() : '',
         q_charla: inputCharla ? inputCharla.value.trim() : '',
         q_asiento: inputAsiento ? inputAsiento.value.trim() : '',
@@ -2421,11 +2452,11 @@ function sincronizarFiltrosSolicitudes() {
     const btnLimpiar = document.getElementById('btnLimpiarFiltrosSol');
     if (btnLimpiar) {
         const hayFiltros = Boolean(
-            filtros.q_rut || filtros.q_nombre || filtros.q_turno ||
+            filtros.q_rut || filtros.q_nombre || filtros.q_cargo || filtros.q_turno ||
             filtros.q_charla || filtros.q_asiento || filtros.q_seguimiento ||
             filtros.fecha_desde || filtros.fecha_hasta
         );
-        btnLimpiar.classList.toggle('hidden', !hayFiltros);
+        btnLimpiar.classList.toggle('d-none', !hayFiltros);
     }
 
     // 5. Sincronización en segundo plano con backend session (debounced)
@@ -2461,6 +2492,7 @@ function restaurarFiltrosDesdeStorageOUrl() {
     const mapa = {
         'q_rut': 'q_rut_sol',
         'q_nombre': 'q_nombre_sol',
+        'q_cargo': 'q_cargo_sol',
         'q_turno': 'q_turno_sol',
         'q_charla': 'q_charla_sol',
         'q_asiento': 'q_asiento_sol',
@@ -2511,7 +2543,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    ['q_seguimiento_sol', 'q_turno_sol', 'fecha_desde_sol', 'fecha_hasta_sol'].forEach(id => {
+    ['q_cargo_sol', 'q_seguimiento_sol', 'q_turno_sol', 'fecha_desde_sol', 'fecha_hasta_sol'].forEach(id => {
         const select = document.getElementById(id);
         if (select) {
             select.addEventListener('change', function() {

@@ -8,7 +8,7 @@ Este documento describe la arquitectura oficial por Gerencias de **Nimbus ERP**,
 
 | Gerencia / Núcleo | Ubicación en Repositorio | `app_label` Django | Responsabilidad Principal |
 | :--- | :--- | :--- | :--- |
-| **Núcleo Transversal** | `core/` | `core` | Autenticación, Jerarquía Delegada, RBAC, Auditoría SU, Notificaciones, Intranet, Configuraciones globales |
+| **Núcleo Transversal** | `core/` | `core` | Autenticación, Jerarquía Delegada, RBAC, Auditoría SU, Notificaciones, Configuraciones globales |
 | **Administración y Finanzas — Personas** | `apps/administracion_finanzas/personas/` | `reclutamiento` | Solicitudes de selección, portal público de postulación, citaciones, base de postulantes, contratación hacia Dotación y métricas de temporada |
 | **Administración y Finanzas — RRHH** | `apps/administracion_finanzas/rrhh/` | `dotacion` | Maestro Organizacional, directorio de colaboradores, fichas, modificaciones laborales, historial de estados y prescindibles |
 | **Administración y Finanzas — Asistencia** | `apps/administracion_finanzas/rrhh/asistencia/` | `asistencia` | Reglas de turno, biometría local, marcajes, incidencias y cierre mensual |
@@ -108,7 +108,7 @@ Todos los permisos se validan en backend con `@group_required` / `tiene_permiso(
 | Auditoría | HACER | `auditoria.administrar_permisos` | Administrar Usuarios y Permisos | Superusuario |
 | Auditoría | HACER | `auditoria.cerrar_sesiones` | Cerrar Sesiones Activas (Pánico) | Superusuario |
 
-*(El catálogo incluye además definiciones base para `Transporte`, `Casino`, `Accesos`, `Intranet`, `Evaluaciones`, `Proyectos y Cronogramas`, `Servicios Externos` y `Comunicaciones` registradas en `core/permissions.py`.)*
+*(El catálogo incluye además definiciones base para `Transporte`, `Casino`, `Accesos`, `Evaluaciones`, `Proyectos y Cronogramas`, `Servicios Externos` y `Comunicaciones` registradas en `core/permissions.py`.)*
 
 ---
 

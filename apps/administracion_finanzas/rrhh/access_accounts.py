@@ -183,16 +183,12 @@ def _buscar_usuario_por_identificador(email, username_base, rut=None):
 
 
 def colaborador_habilitado_para_acceso(colaborador):
-    """Regla unica de acceso: ficha VIGENTE, sin bloqueo y con acceso habilitado."""
+    """Regla unica de acceso: ficha VIGENTE y sin bloqueo."""
     if not isinstance(colaborador, Colaborador):
         return False
     if colaborador.estado != Colaborador.Estado.VIGENTE:
         return False
-    # El bloqueo dejo de vivir dentro de `estado`, asi que ya no alcanza con
-    # mirarlo: sin esta linea un bloqueado conservaria su login de intranet.
     if colaborador.esta_bloqueado:
-        return False
-    if not getattr(colaborador, 'acceso_intranet_habilitado', True):
         return False
     return True
 

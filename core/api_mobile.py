@@ -9,12 +9,6 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from core.models import (
-    IntranetAnnouncement,
-    IntranetMinute,
-    IntranetResource,
-    IntranetConfig,
-)
 from core.auth_backends import resolver_usuario_por_identificador
 from core.mobile_auth import (
     CAPACIDAD_DOTACION,
@@ -38,95 +32,6 @@ def _formatear_fecha(valor_fecha):
         return valor_fecha.strftime('%d/%m/%Y')
     return str(valor_fecha)
 
-
-def _normalizar_items_menu(items):
-    """
-    Convierte items del menú que pueden venir como objetos {name, kcal, option}
-    o como strings planos en un formato uniforme para el frontend móvil:
-    cada elemento es un dict con {name, kcal, option, label}.
-    """
-    if not items or not isinstance(items, list):
-        return []
-    resultado = []
-    for it in items:
-        if isinstance(it, dict):
-            name = str(it.get('name', '')).strip()
-            kcal = it.get('kcal')
-            option = str(it.get('option', '')).strip()
-            label = name
-            if kcal:
-                label = f"{name} ({kcal} kcal)"
-            resultado.append({
-                'name': name,
-                'kcal': kcal,
-                'option': option,
-                'label': label,
-            })
-        elif isinstance(it, str):
-            clean_str = it.strip()
-            resultado.append({
-                'name': clean_str,
-                'kcal': None,
-                'option': '',
-                'label': clean_str,
-            })
-    return resultado
-
-
-def _serializar_noticia(noticia_obj, user=None):
-    if not noticia_obj:
-        return None
-    
-    galeria = []
-    for p in noticia_obj.album_images.all():
-        if p.image:
-            galeria.append({
-                'url': p.image.url,
-                'esVideo': p.is_video,
-            })
-
-    ya_respondida = False
-    if user and getattr(user, 'is_authenticated', False) and getattr(noticia_obj, 'evaluation_enabled', False):
-        from core.models import IntranetAnnouncementEvaluationSubmission
-        ya_respondida = IntranetAnnouncementEvaluationSubmission.objects.filter(
-            announcement=noticia_obj, user=user
-        ).exists()
-
-    return {
-        'id': noticia_obj.id,
-        'categoria': noticia_obj.category,
-        'titulo': noticia_obj.title,
-        'resumen': noticia_obj.summary,
-        'cuerpo': noticia_obj.body,
-        'imagenUrl': noticia_obj.hero_image.url if noticia_obj.hero_image else None,
-        'galeria': galeria,
-        'destacada': noticia_obj.pinned,
-        'fecha': _formatear_fecha(noticia_obj.published_at or noticia_obj.created_at),
-        'evaluacionHabilitada': getattr(noticia_obj, 'is_evaluation_open', False),
-        'evaluacionTitulo': getattr(noticia_obj, 'evaluation_title', '') or 'Evalúa esta actividad',
-        'evaluacionPublica': getattr(noticia_obj, 'evaluation_is_public', False),
-        'yaRespondida': ya_respondida,
-        'preguntas': noticia_obj.evaluation_questions if getattr(noticia_obj, 'is_evaluation_open', False) else [],
-    }
-
-
-def _serializar_minuta(minuta_obj):
-    if not minuta_obj:
-        return None
-    return {
-        'id': minuta_obj.id,
-        'fecha': _formatear_fecha(minuta_obj.meeting_date),
-        'titulo': minuta_obj.title,
-        'resumen': minuta_obj.summary,
-        'ensaladas': _normalizar_items_menu(minuta_obj.ensaladas),
-        'sopa': _normalizar_items_menu(minuta_obj.sopa),
-        'platoTradicional': _normalizar_items_menu(minuta_obj.tradicional),
-        'platoCampestre': _normalizar_items_menu(minuta_obj.campestre),
-        'legumbres': _normalizar_items_menu(minuta_obj.legumbres),
-        'hipocalorico': _normalizar_items_menu(minuta_obj.hipocalorico),
-        'postres': _normalizar_items_menu(minuta_obj.postres),
-        'fechaIso': minuta_obj.meeting_date.strftime('%Y-%m-%d') if minuta_obj.meeting_date else '',
-    }
 
 
 
@@ -265,143 +170,6 @@ def mobile_perfil(request):
     })
 
 
-@require_http_methods(["GET"])
-@requiere_usuario_movil()
-def mobile_intranet_inicio(request):
-    """
-    Entrega el resumen para la portada móvil:
-    - Configuración del Hero/Portal
-    - Última noticia destacada
-    - Minuta del casino de hoy (o la más reciente)
-    """
-    config = IntranetConfig.objects.first()
-    hero_data = {
-        'sitio': config.site_name if config else 'Intranet Aurora',
-        'mensajeBienvenida': config.hero_message if config else 'Portal corporativo para colaboradores de Aurora.',
-        'estadoEtiqueta': config.hero_status_label if config else 'Fase activa',
-    }
-
-    # Noticia destacada
-    noticia_destacada = IntranetAnnouncement.objects.filter(is_published=True).order_by('-pinned', '-published_at', '-created_at').first()
-    noticia_dict = _serializar_noticia(noticia_destacada)
-
-    # Minuta de hoy o la más reciente
-    hoy = date.today()
-    minuta_obj = IntranetMinute.objects.filter(is_published=True, meeting_date=hoy).first()
-    if not minuta_obj:
-        minuta_obj = IntranetMinute.objects.filter(is_published=True).order_by('-meeting_date').first()
-
-    return JsonResponse({
-        'success': True,
-        'hero': hero_data,
-        'noticiaPrincipal': noticia_dict,
-        'minutaHoy': _serializar_minuta(minuta_obj),
-    })
-
-
-@require_http_methods(["GET"])
-@requiere_usuario_movil()
-def mobile_intranet_noticias(request):
-    """
-    Retorna la lista de todas las noticias y comunicados publicados con filtrado de audiencia.
-    """
-    from core.audience_utils import user_can_view_announcement
-    user = request.usuario_movil
-    noticias_qs = IntranetAnnouncement.objects.filter(is_published=True).prefetch_related('album_images').order_by('-pinned', '-published_at', '-created_at')
-    resultado = [_serializar_noticia(n, user=user) for n in noticias_qs if user_can_view_announcement(user, n)]
-
-    return JsonResponse({
-        'success': True,
-        'noticias': resultado,
-    })
-
-
-@require_http_methods(["GET"])
-@requiere_usuario_movil()
-def mobile_intranet_minuta(request):
-    """
-    Retorna la minuta del día (o la solicitada por ?fecha=YYYY-MM-DD),
-    con todas sus opciones nutricionales y el selector de días de la semana.
-    """
-    fecha_param = request.GET.get('fecha', '').strip()
-    minuta_obj = None
-
-    if fecha_param:
-        try:
-            from datetime import datetime
-            f_date = datetime.strptime(fecha_param, '%Y-%m-%d').date()
-            minuta_obj = IntranetMinute.objects.filter(is_published=True, meeting_date=f_date).first()
-        except ValueError:
-            pass
-
-    if not minuta_obj:
-        hoy = date.today()
-        minuta_obj = IntranetMinute.objects.filter(is_published=True, meeting_date=hoy).first()
-        if not minuta_obj:
-            minuta_obj = IntranetMinute.objects.filter(is_published=True).order_by('-meeting_date').first()
-
-    if not minuta_obj:
-        return JsonResponse({
-            'success': False,
-            'error': 'No hay minutas publicadas en este momento.',
-        }, status=404)
-
-    # Días de la semana para navegación ágil (Lunes a Domingo)
-    from datetime import timedelta
-    ref_date = minuta_obj.meeting_date
-    lunes = ref_date - timedelta(days=ref_date.weekday())
-    domingo = lunes + timedelta(days=6)
-
-    minutas_semana = IntranetMinute.objects.filter(
-        meeting_date__range=[lunes, domingo],
-        is_published=True
-    ).order_by('meeting_date')
-
-    mapa_dias = {m.meeting_date: m for m in minutas_semana}
-    nombres_dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
-
-    dias_disponibles = []
-    for i, nombre in enumerate(nombres_dias):
-        dia_fecha = lunes + timedelta(days=i)
-        tiene_minuta = dia_fecha in mapa_dias
-        dias_disponibles.append({
-            'diaNombre': nombre,
-            'fechaIso': dia_fecha.strftime('%Y-%m-%d'),
-            'fechaLabel': dia_fecha.strftime('%d/%m'),
-            'disponible': tiene_minuta,
-            'seleccionado': dia_fecha == ref_date,
-        })
-
-    return JsonResponse({
-        'success': True,
-        'minuta': _serializar_minuta(minuta_obj),
-        'diasSemana': dias_disponibles,
-    })
-
-
-@require_http_methods(["GET"])
-@requiere_usuario_movil()
-def mobile_intranet_beneficios(request):
-    """
-    Retorna los beneficios y convenios vigentes en la intranet.
-    """
-    recursos_qs = IntranetResource.objects.filter(is_published=True).order_by('category', 'sort_order', 'title')
-    resultado = []
-    for r in recursos_qs:
-        resultado.append({
-            'id': r.id,
-            'categoria': r.get_category_display(),
-            'categoriaCodigo': r.category,
-            'titulo': r.title,
-            'descripcion': r.description,
-            'enlace': r.url or '',
-            'icono': r.icon or 'fa-gift',
-        })
-
-    return JsonResponse({
-        'success': True,
-        'beneficios': resultado,
-    })
 
 
 @require_http_methods(["GET"])
@@ -578,7 +346,6 @@ def mobile_dotacion_ficha(request, rut):
         'fechaIngreso': _formatear_fecha(colaborador.fecha_ingreso),
         'fechaTermino': _formatear_fecha(colaborador.fecha_termino_contrato),
         'estado': colaborador.estado or 'VIGENTE',
-        'accesoIntranet': bool(colaborador.acceso_intranet_habilitado),
 
         # Previsión & Bancarios
         'afp': colaborador.get_afp_display() if hasattr(colaborador, 'get_afp_display') and colaborador.afp else (colaborador.afp or ''),
@@ -701,7 +468,6 @@ def mobile_dotacion_ficha_editar(request, rut):
 def mobile_dotacion_ficha_accion(request, rut):
     """
     Ejecuta acciones de administración de ficha según jerarquía GDO:
-    - 'toggle_intranet': habilita o deshabilita acceso a la intranet/app
     - 'finiquitar': cambia estado a FINIQUITADO y revoca acceso
     - 'reactivar': cambia estado a VIGENTE y restaura acceso
     """
@@ -721,25 +487,9 @@ def mobile_dotacion_ficha_accion(request, rut):
 
     accion = str(data.get('accion', '')).strip().lower()
 
-    if accion == 'toggle_intranet':
-        colaborador.acceso_intranet_habilitado = not colaborador.acceso_intranet_habilitado
-        colaborador.save(update_fields=['acceso_intranet_habilitado'])
-        try:
-            from apps.administracion_finanzas.rrhh.access_accounts import sync_access_user_for_colaborador
-            sync_access_user_for_colaborador(colaborador)
-        except Exception:
-            pass
-        return JsonResponse({
-            'success': True,
-            'mensaje': f"Acceso a la app {'habilitado' if colaborador.acceso_intranet_habilitado else 'deshabilitado'} exitosamente.",
-            'accesoIntranet': colaborador.acceso_intranet_habilitado,
-            'estado': colaborador.estado,
-        })
-
-    elif accion == 'finiquitar':
+    if accion == 'finiquitar':
         fecha_termino_str = data.get('fecha_termino') or date.today().strftime('%Y-%m-%d')
         colaborador.estado = Colaborador.Estado.FINIQUITADO
-        colaborador.acceso_intranet_habilitado = False
         try:
             from datetime import datetime
             colaborador.fecha_termino_contrato = datetime.strptime(fecha_termino_str, '%Y-%m-%d').date()
@@ -756,13 +506,11 @@ def mobile_dotacion_ficha_accion(request, rut):
             'mensaje': f'Colaborador {colaborador.nombre_completo} ha sido finiquitado.',
             'estado': colaborador.estado,
             'fechaTermino': _formatear_fecha(colaborador.fecha_termino_contrato),
-            'accesoIntranet': False,
         })
 
     elif accion == 'reactivar':
         colaborador.estado = Colaborador.Estado.VIGENTE
         colaborador.fecha_termino_contrato = None
-        colaborador.acceso_intranet_habilitado = True
         colaborador.save()
         try:
             from apps.administracion_finanzas.rrhh.access_accounts import sync_access_user_for_colaborador
@@ -773,118 +521,11 @@ def mobile_dotacion_ficha_accion(request, rut):
             'success': True,
             'mensaje': f'Colaborador {colaborador.nombre_completo} reactivado a estado VIGENTE.',
             'estado': colaborador.estado,
-            'accesoIntranet': True,
         })
 
     return JsonResponse({'success': False, 'error': f"Acción '{accion}' no reconocida."}, status=400)
 
 
-
-# ══════════════════════════════════════════════════════════════════
-# ENCUESTAS / EVALUACIONES DE ACTIVIDADES (RESPUESTA MÓVIL)
-# ══════════════════════════════════════════════════════════════════
-
-@require_http_methods(["GET"])
-def mobile_noticia_evaluacion(request, pk):
-    """
-    Retorna los detalles de la evaluación/encuesta de una actividad específica,
-    incluyendo si el usuario actual ya participó y sus respuestas previas.
-    """
-    from core.models import IntranetAnnouncement, IntranetAnnouncementEvaluationSubmission
-    from core.audience_utils import user_can_view_announcement
-    announcement = get_object_or_404(IntranetAnnouncement, pk=pk)
-    user = usuario_desde_token(request)
-
-    if not user_can_view_announcement(user, announcement):
-        return JsonResponse({'success': False, 'error': 'No tienes permisos para acceder a esta actividad.'}, status=403)
-
-    sub = None
-    if user:
-        sub = IntranetAnnouncementEvaluationSubmission.objects.filter(announcement=announcement, user=user).first()
-
-    return JsonResponse({
-        'success': True,
-        'id': announcement.id,
-        'titulo': announcement.title,
-        'evaluacionTitulo': announcement.evaluation_title or 'Evalúa esta actividad',
-        'evaluacionHabilitada': announcement.evaluation_enabled,
-        'evaluacionAbierta': announcement.is_evaluation_open,
-        'preguntas': announcement.evaluation_questions or [],
-        'yaRespondida': sub is not None,
-        'fechaRespuesta': sub.completed_at.strftime('%d/%m/%Y %H:%M') if sub else None,
-        'respuestasPrevias': sub.answers_payload if sub else None,
-    })
-
-
-@csrf_exempt
-@require_http_methods(["POST"])
-def mobile_noticia_responder_evaluacion(request, pk):
-    """
-    Registra las respuestas de un colaborador a la encuesta de una actividad desde la app móvil.
-    """
-    import json
-    from core.models import IntranetAnnouncement, IntranetAnnouncementEvaluationSubmission
-    from core.audience_utils import user_can_view_announcement, _get_linked_colaborador_for_user
-
-    announcement = get_object_or_404(IntranetAnnouncement, pk=pk)
-    user = usuario_desde_token(request)
-
-    if not announcement.evaluation_is_public and not user:
-        return JsonResponse({'success': False, 'error': 'Debes iniciar sesión en la app para responder esta evaluación.'}, status=401)
-
-    if not user_can_view_announcement(user, announcement):
-        return JsonResponse({'success': False, 'error': 'Esta actividad no está dirigida a tu perfil.'}, status=403)
-
-    if not announcement.is_evaluation_open:
-        return JsonResponse({'success': False, 'error': 'Esta evaluación ya ha finalizado o no se encuentra vigente.'}, status=400)
-
-    try:
-        data = json.loads(request.body.decode('utf-8'))
-    except Exception:
-        data = request.POST
-
-    answers = data.get('answers') or data.get('respuestas') or {}
-    if not isinstance(answers, dict):
-        return JsonResponse({'success': False, 'error': 'Formato de respuestas inválido.'}, status=400)
-
-    questions = announcement.evaluation_questions or []
-    for q in questions:
-        q_id = q.get('id')
-        is_req = q.get('is_required', False)
-        val = answers.get(q_id)
-        if is_req and (val is None or str(val).strip() == ''):
-            return JsonResponse({'success': False, 'error': f"Debes completar la pregunta obligatoria: {q.get('prompt')}"}, status=400)
-
-    colaborador = _get_linked_colaborador_for_user(user) if user else None
-    ip_addr = request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR', '')).split(',')[0].strip()
-
-    if user:
-        sub, created = IntranetAnnouncementEvaluationSubmission.objects.update_or_create(
-            announcement=announcement,
-            user=user,
-            defaults={
-                'colaborador': colaborador,
-                'answers_payload': answers,
-                'is_public': False,
-                'ip_address': ip_addr,
-            }
-        )
-    else:
-        sub = IntranetAnnouncementEvaluationSubmission.objects.create(
-            announcement=announcement,
-            user=None,
-            colaborador=None,
-            answers_payload=answers,
-            is_public=True,
-            ip_address=ip_addr,
-        )
-
-    return JsonResponse({
-        'success': True,
-        'message': '¡Muchas gracias! Tus respuestas han sido registradas exitosamente.',
-        'submissionId': sub.id,
-        'fecha': sub.completed_at.strftime('%d/%m/%Y %H:%M'),
-    })
 
 
 # ══════════════════════════════════════════════════════════════════

@@ -189,7 +189,7 @@ class ColaboradorForm(forms.ModelForm):
             'cargo', 'cargo_estandar', 'centro_costo', 'area', 'seccion', 'turno', 'tipo_contrato', 'temporada', 'faena',
             'fecha_ingreso', 'fecha_termino_contrato', 'fecha_renovacion_contrato',
             'supervisor_rut', 'supervisor_nombre', 'numero_casillero', 'numero_tarjeta',
-            'rol_privado', 'acceso_intranet_habilitado',
+            'rol_privado',
             # 4. Previsión, Salud e Imponibles
             'afp', 'sistema_salud', 'isapre', 'es_pensionado', 'tipo_pension',
             'tiene_discapacidad', 'tipo_discapacidad', 'seguro_cesantia', 'trabajo_pesado',
@@ -281,11 +281,6 @@ class ColaboradorForm(forms.ModelForm):
         self.fields['rol_privado'].label = 'Rol privado'
         self.fields['rol_privado'].help_text = (
             'Si se marca, la ficha no sera actualizada ni auto-finiquitada por cargas masivas.'
-        )
-        self.fields['acceso_intranet_habilitado'].required = False
-        self.fields['acceso_intranet_habilitado'].label = 'Acceso intranet habilitado'
-        self.fields['acceso_intranet_habilitado'].help_text = (
-            'Si se desmarca, no podra iniciar sesion en intranet aunque tenga cuenta creada.'
         )
         self.fields['foto'].required = False
         self.fields['foto'].help_text = 'Carga una foto individual para directorio y organigrama.'

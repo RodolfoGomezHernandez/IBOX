@@ -8,7 +8,7 @@ Centralizar la configuración estructural de **Nimbus Enterprise ERP**: catálog
 | :--- | :--- | :--- |
 | Administrador de Organización / RRHH | `configuracion.ver_organizacion` | Consultar, crear, editar e importar catálogos del Maestro Organizacional |
 | Administrador de Campañas | `configuracion.ver_temporadas` | Administrar temporadas activas y métricas de campaña |
-| Administrador de Apariencia | `configuracion.ver_ornamentacion` | Configurar temática visual e intranet |
+| Administrador de Apariencia | `configuracion.ver_ornamentacion` | Configurar temática visual del sistema |
 | Superusuario | `configuracion.administrar_permisos` / `configuracion.ver_auditoria` | Asignar permisos por usuario, gestionar jerarquía delegada, auditar accesos y cerrar sesiones |
 
 ## 3. Paso a Paso (Flujo Operativo y Rutas UI)

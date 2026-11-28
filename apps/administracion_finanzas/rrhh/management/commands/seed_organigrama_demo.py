@@ -70,9 +70,6 @@ class Command(BaseCommand):
                 f"Organigrama demo listo: Cargos={len(cargo_map)} Colaboradores={len(people_map)}"
             )
         )
-        self.stdout.write(
-            "Sugerencia: abre /intranet/organizacion/ y prueba filtros por gerencia/seccion con arrastre del arbol."
-        )
 
     def _delete_demo_data(self):
         demo_cargos_qs = CargoEstandar.objects.filter(nombre__startswith=f"{DEMO_PREFIX} ")
@@ -118,7 +115,6 @@ class Command(BaseCommand):
                     "estado": Colaborador.Estado.VIGENTE,
                     "tipo_contrato": "INDEFINIDO",
                     "email": email,
-                    "acceso_intranet_habilitado": True,
                 },
             )
             people_map[node["key"]] = colaborador

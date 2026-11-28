@@ -872,49 +872,6 @@ def api_buscar_colaborador_por_rut(request):
 
 @login_required
 @group_required('RRHH_Dotacion')
-def sincronizar_accesos_intranet(request):
-    if request.method != 'POST':
-        return redirect('dotacion_index')
-
-    colaboradores = Colaborador.objects.vigentes()
-    resumen = sync_access_users_for_colaboradores(colaboradores)
-    errores = resumen.get('errors', 0)
-    message_level = messages.WARNING if errores else messages.SUCCESS
-    message_text = (
-        'Sincronizacion de accesos completada. '
-        f"Creados: {resumen['created']} | "
-        f'Actualizados: {resumen["updated"]} | '
-        f'Desactivados: {resumen["deactivated"]} | '
-        f'Sin cambios: {resumen["unchanged"]} | '
-        f'Omitidos: {resumen["skipped"]}'
-    )
-    if errores:
-        message_text += f' | Errores: {errores}'
-    messages.add_message(request, message_level, message_text)
-    return _redirect_mantenedor_or_next(request)
-
-
-@login_required
-@group_required('RRHH_Dotacion')
-def alternar_acceso_intranet_colaborador(request, rut):
-    if request.method != 'POST':
-        return redirect('dotacion_index')
-
-    colaborador = get_object_or_404(Colaborador, rut__in=rut_variantes(rut))
-    colaborador.acceso_intranet_habilitado = not colaborador.acceso_intranet_habilitado
-    colaborador.save(update_fields=['acceso_intranet_habilitado', 'updated_at'])
-    _, status = sync_access_user_for_colaborador(colaborador, include_status=True)
-
-    estado = 'habilitado' if colaborador.acceso_intranet_habilitado else 'deshabilitado'
-    messages.success(
-        request,
-        f'Ingreso a intranet {estado} para {colaborador.nombre_completo}. Estado de cuenta: {status}.',
-    )
-    return _redirect_mantenedor_or_next(request)
-
-
-@login_required
-@group_required('RRHH_Dotacion')
 def carga_masiva_fotos_colaboradores(request):
     resultado = None
 
@@ -1350,8 +1307,6 @@ def accion_masiva_colaboradores(request):
     Ejecuta acciones masivas sobre una selección de colaboradores:
     - finiquitar
     - reactivar
-    - intranet_activar
-    - intranet_desactivar
     - bloquear
     - eliminar
     - anular_contratacion
@@ -1381,7 +1336,7 @@ def accion_masiva_colaboradores(request):
     if not ruts:
         return JsonResponse({'success': False, 'error': 'No se seleccionaron colaboradores.'}, status=400)
 
-    acciones_validas = {'finiquitar', 'reactivar', 'intranet_activar', 'intranet_desactivar', 'bloquear', 'eliminar', 'anular_contratacion'}
+    acciones_validas = {'finiquitar', 'reactivar', 'bloquear', 'eliminar', 'anular_contratacion'}
     if accion not in acciones_validas:
         return JsonResponse({'success': False, 'error': f'Acción "{accion}" no reconocida.'}, status=400)
 
@@ -1443,19 +1398,6 @@ def accion_masiva_colaboradores(request):
                 ok = c.estado == Colaborador.Estado.VIGENTE and not c.bloqueado
                 detalle.append(_fila_reporte_masivo(rut, c, 'OK' if ok else 'ERROR', antes, c.estado, '' if ok else 'La ficha no quedó vigente.'))
 
-            elif accion in ('intranet_activar', 'intranet_desactivar'):
-                valor = accion == 'intranet_activar'
-                antes = 'HABILITADO' if c.acceso_intranet_habilitado else 'DESHABILITADO'
-                if c.acceso_intranet_habilitado == valor:
-                    detalle.append(_fila_reporte_masivo(rut, c, 'SIN CAMBIOS', antes, antes))
-                    continue
-                c.acceso_intranet_habilitado = valor
-                c.save(update_fields=['acceso_intranet_habilitado', 'updated_at'])
-                sync_access_user_for_colaborador(c)
-                c.refresh_from_db()
-                despues = 'HABILITADO' if c.acceso_intranet_habilitado else 'DESHABILITADO'
-                detalle.append(_fila_reporte_masivo(rut, c, 'OK' if c.acceso_intranet_habilitado == valor else 'ERROR', antes, despues))
-
             elif accion == 'bloquear':
                 antes = c.estado + (' (bloqueado)' if c.bloqueado else '')
                 with transaction.atomic():
@@ -1503,8 +1445,6 @@ def accion_masiva_colaboradores(request):
     verbos = {
         'finiquitar': f'finiquitados con fecha {fecha_termino.strftime("%d/%m/%Y")}',
         'reactivar': 'reactivados a Vigente',
-        'intranet_activar': 'con acceso a intranet habilitado',
-        'intranet_desactivar': 'con acceso a intranet deshabilitado',
         'bloquear': 'bloqueados como No Recomendables',
         'eliminar': 'eliminados',
         'anular_contratacion': 'con contratación anulada',
