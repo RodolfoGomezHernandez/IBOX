@@ -93,6 +93,10 @@
     {% include 'tematicas/decoracion_include.html' %}
 
     <style>
+        /* Escala tipográfica global al 90% (-10% respecto a 16px base) */
+        html {
+            font-size: 90%;
+        }
         :root {
             --duralux-primary: #3454d1;
             --duralux-primary-hover: #2a44a8;
@@ -1243,9 +1247,9 @@
                         </a>
                         <ul class="nxl-submenu">
                             <li class="nxl-item {% if request.resolver_match.url_name == 'lista_solicitudes' or request.resolver_match.url_name == 'crear_solicitud' %}active{% endif %}">
-                                <a href="{% url 'lista_solicitudes' %}" class="nxl-link d-flex align-items-center gap-2">
-                                    <i data-feather="clipboard" style="width: 14px; height: 14px;"></i>
-                                    <span>Solicitudes de Selección</span>
+                                <a href="{% url 'lista_solicitudes' %}?tab=activas" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="zap" style="width: 14px; height: 14px;"></i>
+                                    <span>Solicitudes Activas</span>
                                 </a>
                             </li>
                             <li class="nxl-item {% if request.resolver_match.url_name == 'lista_candidatos' %}active{% endif %}">

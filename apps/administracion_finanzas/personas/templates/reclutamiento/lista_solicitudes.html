@@ -7,100 +7,54 @@
 <div class="w-full mx-auto p-4 md:p-6 lg:p-8">
     
     <!-- HEADER -->
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
         <div>
-            <h1 class="text-3xl font-black text-[var(--aurora-charcoal)]">Dashboard de Reclutamiento</h1>
-            <p class="text-slate-500 mt-1">Gestión centralizada de postulantes, citaciones y solicitudes</p>
+            <h1 class="fs-24 fw-bolder text-dark mb-1">Dashboard de Reclutamiento</h1>
+            <p class="text-muted fs-13 mb-0">Gestión centralizada de postulantes, citaciones y solicitudes</p>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <a href="{% url 'lista_candidatos' %}?base_general=1" class="btn btn-light-brand d-inline-flex align-items-center gap-2" title="Consultar base general de postulantes y ex colaboradores">
-                <i data-feather="users" style="width: 15px; height: 15px;"></i> <span>Base General</span>
-            </a>
-            <a href="{% url 'administracion_experiencias' %}" class="btn btn-light-brand d-inline-flex align-items-center gap-2" title="Catálogo de oficios y estado del portal público de postulación">
+        <div class="d-flex flex-wrap align-items-center gap-2 shrink-0">
+            <a href="{% url 'administracion_experiencias' %}" class="btn btn-light-brand d-inline-flex align-items-center gap-2 text-nowrap" title="Catálogo de oficios y estado del portal público de postulación">
                 <i data-feather="sliders" style="width: 15px; height: 15px;"></i> <span>Oficios & Portal</span>
             </a>
-            <a href="{% url 'crear_solicitud' %}" data-no-persist class="btn btn-primary d-inline-flex align-items-center gap-2">
+            <a href="{% url 'crear_solicitud' %}" data-no-persist class="btn btn-primary d-inline-flex align-items-center gap-2 text-nowrap">
                 <i data-feather="plus" style="width: 15px; height: 15px;"></i> <span>Nueva Solicitud</span>
             </a>
         </div>
     </div>
 
-    <!-- BASE GENERAL Y KPI DE CAPTURA -->
-    <div class="mb-8">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400">RESERVA DE TALENTOS Y CAPTACIÓN</h2>
-            <div class="flex items-center gap-4">
-                <a href="{% url 'kpis_captura' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--aurora-sky)] hover:text-[#02568a] transition hover:underline">
-                    <i class="fa-solid fa-chart-pie"></i> Ver KPIs y Gráficos de Captura <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                </a>
-                <a href="{% url 'configuracion_temporadas' %}?tab=kpis" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition hover:underline" title="Ver embudo y métricas de selección de la temporada">
-                    <i class="fa-solid fa-calendar-check text-[#FF5500]"></i> Métricas de Temporada <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                </a>
-            </div>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <!-- Tarjeta Principal: Postulantes Totales en Base General -->
-            <a href="{% url 'lista_candidatos' %}?base_general=1" class="lg:col-span-2 group relative overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--aurora-sky)] to-[#02568a] text-white p-6 md:p-7 shadow-xl shadow-sky-900/20 transition-transform hover:scale-[1.008]">
-                <div class="absolute -right-8 -top-8 text-white/10 text-9xl group-hover:scale-110 transition-transform pointer-events-none">
-                    <i class="fa-solid fa-users-rectangle"></i>
-                </div>
-                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-bold uppercase tracking-wider mb-2">
-                            <i class="fa-solid fa-bolt text-amber-300"></i> Pool Activo de Selección
-                        </div>
-                        <h3 class="text-2xl font-bold mb-1">Base General de Postulantes</h3>
-                        <p class="text-sky-100/80 text-sm max-w-md">Postulantes disponibles y listos para citar inmediatamente a nuevas solicitudes.</p>
-                        <div class="mt-4 flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/10 text-xs font-semibold text-white backdrop-blur-sm">
-                                <i class="fa-solid fa-user-plus text-sky-300"></i> Postulantes Nuevos: <strong id="contadorNuevosPill">{{ metricas_base.postulantes|default:0 }}</strong>
-                            </span>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-400/20 text-xs font-semibold text-amber-200 backdrop-blur-sm">
-                                <i class="fa-solid fa-clock-rotate-left"></i> Ex Colaboradores: <strong id="contadorExColabPill">{{ metricas_base.ex_colaboradores|default:metricas_base.finiquitados|default:0 }}</strong>
-                            </span>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-500/20 text-xs font-semibold text-rose-200 backdrop-blur-sm">
-                                <i class="fa-solid fa-ban"></i> No recomendables: <strong id="contadorBloqueadosPill">{{ metricas_base.bloqueados|default:0 }}</strong>
-                            </span>
-                        </div>
-                    </div>
-                    <div class="text-center md:text-right shrink-0">
-                        <span id="contadorBaseGeneral" class="inline-flex items-center justify-center text-5xl font-black tabular-nums leading-none tracking-tight transition-transform duration-300 min-h-[1.15em]"
-                              data-total="{{ metricas_base.total|default:candidatos_base_count }}">{{ metricas_base.total|default:candidatos_base_count }}</span>
-                        <span class="text-xs font-semibold uppercase tracking-widest text-sky-200 mt-1 block">Postulantes Totales</span>
-                    </div>
-                </div>
-            </a>
-
-            <!-- Tarjeta Lateral: Ex Colaboradores en Base General -->
-            <a href="{% url 'lista_candidatos' %}?base_general=1&estado=FINIQUITADO" class="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 md:p-7 shadow-xl shadow-slate-900/20 transition-transform hover:scale-[1.008] border border-slate-700/60 flex flex-col justify-between">
-                <div class="absolute -right-6 -bottom-6 text-white/5 text-8xl group-hover:scale-110 transition-transform pointer-events-none">
-                    <i class="fa-solid fa-clock-rotate-left"></i>
-                </div>
-                <div class="relative z-10">
-                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
-                        <i class="fa-solid fa-user-clock"></i> Reclutamiento de Temporada
-                    </div>
-                    <h4 class="text-xl font-bold mb-1">Ex Colaboradores</h4>
-                    <p class="text-slate-400 text-xs leading-relaxed">Ex colaboradores inscritos con intención de trabajar en la temporada actual.</p>
-                </div>
-                <div class="relative z-10 mt-4 flex items-baseline justify-between border-t border-slate-700/60 pt-3">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Ex Colaboradores:</span>
-                    <span id="contadorExColabLateral" class="text-3xl font-black text-amber-400 tabular-nums">{{ metricas_base.ex_colaboradores|default:metricas_base.finiquitados|default:0 }}</span>
-                </div>
-            </a>
-        </div>
-    </div>
-
     <!-- FILTRO DE RANGO DE FECHAS Y BÚSQUEDA -->
+    <style>
+        #formFiltroSolicitudes .form-control-sm,
+        #formFiltroSolicitudes .form-select-sm,
+        #formFiltroSolicitudes .nimbus-ss-trigger {
+            height: 38px;
+            min-height: 38px;
+        }
+        /* Densidad compacta para la nómina de postulantes dentro de cada cargo */
+        .fila-postulantes table {
+            font-size: 11px;
+        }
+        .fila-postulantes table th,
+        .fila-postulantes table td {
+            padding: 0.35rem 0.5rem !important;
+            vertical-align: middle;
+        }
+        .fila-postulantes .postulante-fila button,
+        .fila-postulantes .postulante-fila .rounded-full,
+        .fila-postulantes .postulante-fila .rounded-md {
+            font-size: 10px !important;
+            padding: 0.15rem 0.45rem !important;
+        }
+    </style>
     <div class="card border border-gray-200 rounded-3 shadow-sm mb-4 bg-white">
         <div class="card-body p-4">
             <form method="GET" action="" id="formFiltroSolicitudes">
                 <input type="hidden" name="tab" value="{{ tab_actual }}">
 
-                <!-- Fila 1: Filtros principales de búsqueda y segmentación -->
-                <div class="row g-3 mb-3">
+                <!-- Fila 1: Filtros principales de búsqueda y segmentación (adaptable al ancho del contenedor) -->
+                <div class="mb-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem 1rem;">
                     <!-- Buscar por RUT -->
-                    <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="min-w-0">
                         <label for="q_rut_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
                             <i data-feather="credit-card" class="text-primary" style="width: 13px; height: 13px;"></i>
                             <span>RUT Postulante</span>
@@ -109,7 +63,7 @@
                     </div>
 
                     <!-- Buscar por Nombre del Postulante -->
-                    <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="min-w-0">
                         <label for="q_nombre_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
                             <i data-feather="user" class="text-primary" style="width: 13px; height: 13px;"></i>
                             <span>Nombre Postulante</span>
@@ -118,7 +72,7 @@
                     </div>
 
                     <!-- Filtrar por Cargo (solo cargos disponibles en las solicitudes de la pestaña) -->
-                    <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="min-w-0">
                         <label for="q_cargo_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
                             <i data-feather="briefcase" class="text-primary" style="width: 13px; height: 13px;"></i>
                             <span>Cargo</span>
@@ -132,7 +86,7 @@
                     </div>
 
                     <!-- Filtrar por Turno -->
-                    <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="min-w-0">
                         <label for="q_turno_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
                             <i data-feather="clock" class="text-primary" style="width: 13px; height: 13px;"></i>
                             <span>Turno</span>
@@ -147,9 +101,9 @@
                 </div>
 
                 <!-- Fila 2: Seguimiento, Fechas, Charla/Silla y Acciones -->
-                <div class="row g-3 align-items-end">
+                <div class="align-items-end" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem 1rem;">
                     <!-- Filtrar por Seguimiento -->
-                    <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                    <div class="min-w-0">
                         <label for="q_seguimiento_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
                             <i data-feather="activity" class="text-primary" style="width: 13px; height: 13px;"></i>
                             <span>Seguimiento</span>
@@ -164,7 +118,7 @@
                     </div>
 
                     <!-- Fecha Desde -->
-                    <div class="col-6 col-sm-3 col-md-2 col-xl-2">
+                    <div class="min-w-0">
                         <label for="fecha_desde_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap" title="{% if tab_actual == 'cerradas' %}Fecha de cierre desde{% else %}Fecha de requerimiento desde{% endif %}">
                             <i data-feather="calendar" class="text-primary" style="width: 13px; height: 13px;"></i>
                             <span>Fecha desde</span>
@@ -173,7 +127,7 @@
                     </div>
 
                     <!-- Fecha Hasta -->
-                    <div class="col-6 col-sm-3 col-md-2 col-xl-2">
+                    <div class="min-w-0">
                         <label for="fecha_hasta_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap" title="{% if tab_actual == 'cerradas' %}Fecha de cierre hasta{% else %}Fecha de requerimiento hasta{% endif %}">
                             <i data-feather="calendar" class="text-primary" style="width: 13px; height: 13px;"></i>
                             <span>Fecha hasta</span>
@@ -182,7 +136,7 @@
                     </div>
 
                     <!-- Filtrar por Charla -->
-                    <div class="col-6 col-sm-3 col-md-2 col-xl-1">
+                    <div class="min-w-0">
                         <label for="q_charla_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
                             <i data-feather="message-square" class="text-primary" style="width: 13px; height: 13px;"></i>
                             <span>Charla</span>
@@ -191,16 +145,25 @@
                     </div>
 
                     <!-- Filtrar por Asiento -->
-                    <div class="col-6 col-sm-3 col-md-2 col-xl-2">
+                    <div class="min-w-0">
                         <label for="q_asiento_sol" class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 d-flex align-items-center gap-1 text-nowrap">
                             <i data-feather="hash" class="text-primary" style="width: 13px; height: 13px;"></i>
                             <span>Asiento / Silla</span>
                         </label>
                         <input type="text" name="q_asiento" id="q_asiento_sol" value="{{ query_asiento }}" placeholder="Ej: 14, 25" class="form-control form-control-sm text-center">
                     </div>
+                </div>
 
-                    <!-- Botones de Acción de Filtro -->
-                    <div class="col-12 col-xl-2 d-flex align-items-center justify-content-xl-end gap-2">
+                <!-- Presets Rápidos de Fechas y Botones de Acción -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 mt-3 border-top">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="text-muted fw-semibold text-uppercase fs-11 me-1">Atajos rápidos:</span>
+                        <button type="button" onclick="aplicarRangoRapido('hoy')" class="btn btn-light-brand btn-sm text-nowrap">Hoy</button>
+                        <button type="button" onclick="aplicarRangoRapido('7dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 7 días</button>
+                        <button type="button" onclick="aplicarRangoRapido('30dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 30 días</button>
+                        <button type="button" onclick="aplicarRangoRapido('este_mes')" class="btn btn-light-brand btn-sm text-nowrap">Este Mes</button>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
                         <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 text-nowrap">
                             <i data-feather="filter" style="width: 14px; height: 14px;"></i> Filtrar
                         </button>
@@ -208,15 +171,6 @@
                             <i data-feather="rotate-ccw" style="width: 14px; height: 14px;"></i> Limpiar
                         </a>
                     </div>
-                </div>
-
-                <!-- Presets Rápidos de Fechas -->
-                <div class="d-flex flex-wrap align-items-center gap-2 pt-3 mt-3 border-top">
-                    <span class="text-muted fw-semibold text-uppercase fs-11 me-1">Atajos rápidos:</span>
-                    <button type="button" onclick="aplicarRangoRapido('hoy')" class="btn btn-light-brand btn-sm text-nowrap">Hoy</button>
-                    <button type="button" onclick="aplicarRangoRapido('7dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 7 días</button>
-                    <button type="button" onclick="aplicarRangoRapido('30dias')" class="btn btn-light-brand btn-sm text-nowrap">Últimos 30 días</button>
-                    <button type="button" onclick="aplicarRangoRapido('este_mes')" class="btn btn-light-brand btn-sm text-nowrap">Este Mes</button>
                 </div>
             </form>
         </div>
@@ -398,9 +352,9 @@
                 </header>
 
                 <!-- Listado de cargos de la sección (Nivel 2) -->
-                <div class="overflow-x-auto rounded-b-2xl seccion-cuerpo">
+                <div class="overflow-x-auto overflow-y-auto rounded-b-2xl seccion-cuerpo bg-white" style="max-height: 520px;">
                     <table class="min-w-full text-xs">
-                        <thead class="bg-slate-100/80 text-[10px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                        <thead class="sticky top-0 z-10 bg-indigo-100/80 text-[10px] font-bold uppercase tracking-wider text-indigo-950 border-b border-indigo-200">
                             <tr>
                                 <th class="w-10 px-4 py-2.5"></th>
                                 <th class="px-3 py-2.5 text-left">#</th>
@@ -490,25 +444,25 @@
                                 </td>
                             </tr>
                             <!-- Postulantes del cargo (Nivel 3: Nómina de personas) -->
-                            <tr id="postulantes-{{ solicitud.id }}" class="fila-postulantes hidden bg-slate-50/70 transition-all">
+                            <tr id="postulantes-{{ solicitud.id }}" class="fila-postulantes hidden bg-sky-100/60 transition-all">
                                 <td colspan="13" class="p-3 md:p-4">
                                     {% with postulantes=solicitud.candidato_set.all %}
                                     {% if postulantes %}
-                                    <div class="ml-4 md:ml-10 rounded-2xl border-2 border-sky-200/90 bg-white shadow-md overflow-hidden">
+                                    <div class="ml-4 md:ml-8 rounded-2xl border-2 border-sky-300/90 bg-white shadow-sm overflow-hidden">
                                         <!-- Barra de Nivel 3: Identificador de Cargo -->
-                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 bg-gradient-to-r from-[#001E3D] via-slate-900 to-slate-800 text-white">
+                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 bg-sky-100/90 text-slate-900 border-b border-sky-200">
                                             <div class="flex items-center gap-2.5">
-                                                <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                                                <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-sky-600 text-white">
                                                     <i class="fa-solid fa-users text-[8px] mr-1"></i> Postulantes
                                                 </span>
-                                                <h4 class="text-xs font-bold text-white flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-slate-300 font-normal">Nómina del Cargo:</span>
-                                                    <span class="text-[#FF5500] font-black uppercase tracking-wide">{{ solicitud.cargo }}</span>
-                                                    <span class="text-slate-400 text-[11px] font-normal">Solicitud N° {{ s.id }} &middot; {{ grupo.seccion|default:'Sin sección' }} &middot; Cargo #{{ solicitud.id }}</span>
+                                                <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                                                    <span class="text-slate-500 font-normal">Nómina del Cargo:</span>
+                                                    <span class="text-sky-900 font-black uppercase tracking-wide">{{ solicitud.cargo }}</span>
+                                                    <span class="text-slate-500 text-[11px] font-normal">Solicitud N° {{ s.id }} &middot; {{ grupo.seccion|default:'Sin sección' }} &middot; Cargo #{{ solicitud.id }}</span>
                                                 </h4>
                                             </div>
                                             <div class="flex items-center gap-3 text-xs">
-                                                <span class="text-[11px] text-slate-300 font-medium">
+                                                <span class="text-[11px] text-slate-600 font-medium">
                                                     Vacantes: <strong class="text-white font-bold">{{ solicitud.requeridos }}</strong>{% if solicitud.tiene_holgura %} <span class="text-slate-400">(cupo {{ solicitud.cantidad }})</span>{% endif %}
                                                 </span>
                                                 <span class="text-slate-500">|</span>
@@ -574,9 +528,9 @@
                                             </div>
                                         </div>
 
-                                        <div class="overflow-x-auto">
+                                        <div class="overflow-x-auto overflow-y-auto" style="max-height: 360px;">
                                             <table id="tabla-postulantes-{{ solicitud.id }}" class="min-w-full text-xs">
-                                                <thead class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                                <thead class="sticky top-0 z-10 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                                                 <tr>
                                                     <th class="w-10 px-3 py-2">
                                                         <input type="checkbox" class="check-todos-postulantes w-4 h-4 text-sky-600 rounded border-slate-300 focus:ring-sky-500 cursor-pointer" data-tabla="tabla-postulantes-{{ solicitud.id }}" onchange="toggleTodosPostulantes(this)" aria-label="Seleccionar todos los postulantes del cargo">
@@ -588,6 +542,7 @@
                                                     <th class="px-3 py-2 text-left">Apellido Materno</th>
                                                     <th class="px-3 py-2 text-left">Sexo</th>
                                                     <th class="px-3 py-2 text-left">Teléfono</th>
+                                                    <th class="px-3 py-2 text-left">Ex-Colab.</th>
                                                     <th class="px-3 py-2 text-left">Estado</th>
                                                     <th class="px-3 py-2 text-left">Seguimiento</th>
                                                     <th class="px-3 py-2 text-left">Observaciones</th>
@@ -629,22 +584,29 @@
                                                         {% endif %}
                                                     </td>
                                                     <td class="px-3 py-2 text-slate-600 whitespace-nowrap">{{ c.telefono|default:"-" }}</td>
+                                                    <td class="px-3 py-2 whitespace-nowrap">
+                                                        {% if c.es_ex_colaborador %}
+                                                        <span class="px-2 py-0.5 inline-flex text-[10px] font-bold rounded-md uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200" title="Ex-Colaborador">Sí</span>
+                                                        {% else %}
+                                                        <span class="px-2 py-0.5 inline-flex text-[10px] font-semibold rounded-md uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200" title="No es ex-colaborador">No</span>
+                                                        {% endif %}
+                                                    </td>
                                                     <td class="px-3 py-2">
                                                         {% if not c.recomendable %}
                                                         <span class="px-2 py-0.5 inline-flex text-[10px] font-bold rounded-md uppercase tracking-wider whitespace-nowrap bg-rose-50 text-rose-700 border border-rose-200" title="{{ c.motivo_bloqueo|default:'No recomendable' }}">
-                                                            No recomendable
+                                                            No recom.
                                                         </span>
                                                         {% elif c.estado == 'CONTRATADO' or c.estado_ficha == 'VIGENTE' %}
-                                                        <span class="px-2 py-0.5 inline-flex text-[10px] font-bold rounded-md uppercase tracking-wider whitespace-nowrap bg-emerald-50 text-emerald-700 border border-emerald-200" title="Ficha Vigente (Contratado)">
-                                                            Ficha Vigente
+                                                        <span class="px-2 py-0.5 inline-flex text-[10px] font-bold rounded-md uppercase tracking-wider whitespace-nowrap bg-emerald-50 text-emerald-700 border border-emerald-200" title="Vigente (Contratado)">
+                                                            Vigente
                                                         </span>
-                                                        {% elif c.es_ex_colaborador %}
-                                                        <span class="px-2 py-0.5 inline-flex text-[10px] font-bold rounded-md uppercase tracking-wider whitespace-nowrap bg-amber-50 text-amber-700 border border-amber-200" title="Ex Colaborador">
-                                                            Ex Colaborador
+                                                        {% elif c.solicitud_asociada_id %}
+                                                        <span class="px-2 py-0.5 inline-flex text-[10px] font-bold rounded-md uppercase tracking-wider whitespace-nowrap bg-sky-50 text-sky-700 border border-sky-200" title="Candidato en solicitud activa">
+                                                            Candidato
                                                         </span>
                                                         {% else %}
-                                                        <span class="px-2 py-0.5 inline-flex text-[10px] font-bold rounded-md uppercase tracking-wider whitespace-nowrap bg-slate-100 text-slate-700 border border-slate-200" title="Postulante Nuevo">
-                                                            Postulante Nuevo
+                                                        <span class="px-2 py-0.5 inline-flex text-[10px] font-bold rounded-md uppercase tracking-wider whitespace-nowrap bg-slate-100 text-slate-700 border border-slate-200" title="Postulante en Base General">
+                                                            Postulante
                                                         </span>
                                                         {% endif %}
                                                     </td>
@@ -1026,7 +988,7 @@
                     Agregar Candidatos
                 </button>
                 <button type="button" onclick="accionConfigurarWhatsappCargo()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition" title="Configurar mensaje y datos de citación por WhatsApp de este cargo">
-                    Citación WhatsApp
+                    Configuración de mensaje
                 </button>
                 <button type="button" onclick="accionEditarSolicitud()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition" title="Editar cargo, turno, contrato, centro de costo y vacantes">
                     Editar Cargo
@@ -2618,175 +2580,6 @@ window.addEventListener('pageshow', function(e) {
 <script>
 // --- Contador animado de la Base General con dígitos independientes y alternados ---
 // Cada dígito viene de una dirección distinta (arriba/abajo intercalado),
-// viaja a velocidades y tiempos asincrónicos para dar sensación de dinamismo/desorden
-// y se fija con un rebote elástico al terminar.
-(function () {
-    const contador = document.getElementById('contadorBaseGeneral');
-    if (!contador) return;
-
-    const URL_CONTEO = "{% url 'api_conteo_base_general' %}";
-    const INTERVALO_MS = 30000;
-
-    let valorActual = parseInt(contador.dataset.total, 10) || 0;
-    let timeoutsAnimacion = [];
-
-    function limpiarTimeouts() {
-        timeoutsAnimacion.forEach(t => clearTimeout(t));
-        timeoutsAnimacion = [];
-    }
-
-    function animarContador(valor) {
-        limpiarTimeouts();
-        const destino = String(valor);
-
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            contador.textContent = destino;
-            return;
-        }
-
-        contador.innerHTML = '';
-        const numDigitos = destino.length;
-
-        for (let i = 0; i < numDigitos; i++) {
-            const digitoFinal = destino[i];
-            const slot = document.createElement('span');
-            slot.className = 'contador-slot';
-
-            // Si el carácter no es numérico (ej. separadores), se muestra estático
-            if (!/^\d$/.test(digitoFinal)) {
-                slot.textContent = digitoFinal;
-                contador.appendChild(slot);
-                continue;
-            }
-
-            // Alternar dirección: pares desde ARRIBA, impares desde ABAJO
-            const vieneDeArriba = (i % 2 === 0);
-
-            // Cantidad de números aleatorios en el carrete para este dígito
-            const pasosAleatorios = 10 + Math.floor(Math.random() * 8) + (i * 2);
-
-            const items = [];
-            for (let p = 0; p < pasosAleatorios; p++) {
-                items.push(Math.floor(Math.random() * 10));
-            }
-
-            const reel = document.createElement('span');
-            reel.className = 'contador-reel';
-
-            let posFinal;
-
-            if (vieneDeArriba) {
-                // Viene de ARRIBA hacia ABAJO:
-                // El dígito final está en el índice 0 (arriba).
-                // Inicia desplazado hacia arriba y baja suavemente hasta 0.
-                const listaCarrete = [digitoFinal, ...items];
-                const totalItems = listaCarrete.length;
-
-                listaCarrete.forEach(num => {
-                    const el = document.createElement('span');
-                    el.className = 'contador-num';
-                    el.textContent = num;
-                    reel.appendChild(el);
-                });
-
-                const desplazamientoInicial = -((totalItems - 1) / totalItems) * 100;
-                reel.style.transform = `translateY(${desplazamientoInicial}%)`;
-                posFinal = 'translateY(0%)';
-            } else {
-                // Viene de ABAJO hacia ARRIBA:
-                // El dígito final está en el último índice (abajo).
-                // Inicia en 0 y sube suavemente hasta el número final.
-                const listaCarrete = [...items, digitoFinal];
-                const totalItems = listaCarrete.length;
-
-                listaCarrete.forEach(num => {
-                    const el = document.createElement('span');
-                    el.className = 'contador-num';
-                    el.textContent = num;
-                    reel.appendChild(el);
-                });
-
-                reel.style.transform = 'translateY(0%)';
-                const desplazamientoFinal = -((totalItems - 1) / totalItems) * 100;
-                posFinal = `translateY(${desplazamientoFinal}%)`;
-            }
-
-            slot.appendChild(reel);
-            contador.appendChild(slot);
-
-            // Duraciones y retrasos asincrónicos / desordenados por cada columna
-            const duracionMs = 850 + (Math.random() * 500) + (i * 120);
-            const retrasoMs = (Math.random() * 100);
-
-            reel.style.filter = 'blur(0.4px)';
-
-            const tStart = setTimeout(() => {
-                reel.style.transition = `transform ${duracionMs}ms cubic-bezier(0.15, 0.9, 0.25, 1.05), filter ${duracionMs * 0.7}ms ease-out`;
-                reel.style.transform = posFinal;
-                reel.style.filter = 'blur(0px)';
-            }, retrasoMs + 20);
-            timeoutsAnimacion.push(tStart);
-
-            // Al terminar el viaje, activar rebote elástico
-            const tEnd = setTimeout(() => {
-                slot.classList.add('contador-pop');
-            }, retrasoMs + duracionMs);
-            timeoutsAnimacion.push(tEnd);
-        }
-    }
-
-    function destacarAumento() {
-        contador.classList.add('scale-110');
-        setTimeout(() => contador.classList.remove('scale-110'), 400);
-    }
-
-    async function refrescarConteo() {
-        try {
-            const respuesta = await fetch(URL_CONTEO, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
-            if (!respuesta.ok) return;
-
-            const datos = await respuesta.json();
-            const nuevo = parseInt(datos.total, 10);
-
-            // Sincronizar pills de desglose y tarjeta lateral
-            if (datos.postulantes !== undefined) {
-                const elN = document.getElementById('contadorNuevosPill');
-                if (elN) elN.textContent = datos.postulantes;
-            }
-            if (datos.bloqueados !== undefined) {
-                const elB = document.getElementById('contadorBloqueadosPill');
-                if (elB) elB.textContent = datos.bloqueados;
-            }
-            const exColabTotal = datos.ex_colaboradores ?? datos.finiquitados;
-            if (exColabTotal !== undefined) {
-                const elE = document.getElementById('contadorExColabPill');
-                if (elE) elE.textContent = exColabTotal;
-                const elLat = document.getElementById('contadorExColabLateral');
-                if (elLat) elLat.textContent = exColabTotal;
-            }
-
-            if (isNaN(nuevo) || nuevo === valorActual) return;
-
-            if (nuevo > valorActual) {
-                animarContador(nuevo);
-                destacarAumento();
-            } else {
-                contador.textContent = nuevo;
-            }
-            valorActual = nuevo;
-            contador.dataset.total = nuevo;
-        } catch (e) {
-            // Un fallo de red no interrumpe el dashboard
-        }
-    }
-
-    // Iniciar animación al cargar
-    animarContador(valorActual);
-    setInterval(refrescarConteo, INTERVALO_MS);
-})();
-
 // ==========================================
 // REORGANIZACIÓN DE CHARLAS Y SILLAS
 // ==========================================
