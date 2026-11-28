@@ -2713,6 +2713,55 @@
 
             return { initAll };
         })();
+
+        // 12. Preservación global de posición de scroll al guardar formularios POST
+        (function () {
+            const KEY = 'nimbus_scroll_restore';
+            function guardarPosicionScroll() {
+                try {
+                    const mainEl = document.querySelector('main.nxl-container');
+                    sessionStorage.setItem(KEY, JSON.stringify({
+                        path: window.location.pathname,
+                        winY: window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0,
+                        mainY: mainEl ? mainEl.scrollTop : 0
+                    }));
+                } catch (err) {}
+            }
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                if (form && form.method && form.method.toLowerCase() === 'post') {
+                    guardarPosicionScroll();
+                }
+            }, true);
+            function restaurarScroll() {
+                try {
+                    const raw = sessionStorage.getItem(KEY);
+                    if (!raw) return;
+                    const data = JSON.parse(raw);
+                    if (!data || data.path !== window.location.pathname) return;
+                    if ('scrollRestoration' in history) {
+                        history.scrollRestoration = 'manual';
+                    }
+                    const aplicar = () => {
+                        const mainEl = document.querySelector('main.nxl-container');
+                        if (data.winY) window.scrollTo(0, data.winY);
+                        if (mainEl && data.mainY) mainEl.scrollTop = data.mainY;
+                    };
+                    aplicar();
+                    requestAnimationFrame(aplicar);
+                    setTimeout(() => {
+                        aplicar();
+                        sessionStorage.removeItem(KEY);
+                    }, 80);
+                } catch (err) {}
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', restaurarScroll);
+            } else {
+                restaurarScroll();
+            }
+            window.addEventListener('load', restaurarScroll);
+        })();
     </script>
 
     {% block extra_scripts %}{% endblock %}

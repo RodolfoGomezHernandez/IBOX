@@ -39,6 +39,7 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 5. **Estructura de Dropdowns**: Los menús desplegables de la cabecera superior (`.nxl-h-dropdown`) deben ser contenedores `<div>`, **nunca `<ul>`**, para evitar que la regla nativa de flexbox de la cabecera los distorsione horizontalmente.
 6. **Gráficos y Calendarios Oficiales Duralux**: Todo gráfico debe renderizarse con **ApexCharts** (`window.NimbusCharts`) siguiendo exactamente el estándar de `DESIGN_SYSTEM.md` (Sección 6), y todo campo de fecha debe respetar la inicialización global **Flatpickr** (`window.NimbusDatepicker`).
 7. **Escala Tipográfica Global (90%)**: El tamaño base raíz del sistema está fijado en `html { font-size: 90%; }` en `core/templates/core/base.html` para mantener una densidad visual cómoda y compacta en todo el ERP.
+8. **Preservación de Contexto y Posición al Guardar**: Al guardar o actualizar un dato, se debe mantener al usuario en la **misma vista, pestaña y posición de scroll** (sin redirigir a pantallas principales ni perder el punto de trabajo), mostrando la pantalla de carga bloqueante global cuando el proceso lo requiera.
 
 ---
 

@@ -521,10 +521,15 @@
 <script>
 // --- TABS & NAVEGACIÓN F1 / F2 ---
 const TABS_CONFIG = ['origenes', 'oficios'];
+const STORAGE_KEY_TAB_CONFIG = 'nimbus_config_experiencias_tab';
 let tabActualConfig = 'origenes';
 
-function cambiarTabConfig(tabId) {
+function cambiarTabConfig(tabId, skipFocus = false) {
+    if (!TABS_CONFIG.includes(tabId)) tabId = 'origenes';
     tabActualConfig = tabId;
+    try {
+        sessionStorage.setItem(STORAGE_KEY_TAB_CONFIG, tabId);
+    } catch (e) {}
     TABS_CONFIG.forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         const content = document.getElementById(`tab-content-${t}`);
@@ -534,10 +539,12 @@ function cambiarTabConfig(tabId) {
             btn.setAttribute('aria-selected', 'true');
             content.classList.remove('hidden');
             
-            // Foco al primer input interactivo de la pestaña
-            const primerInput = content.querySelector('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
-            if (primerInput) {
-                setTimeout(() => primerInput.focus(), 50);
+            if (!skipFocus) {
+                // Foco al primer input interactivo de la pestaña
+                const primerInput = content.querySelector('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
+                if (primerInput) {
+                    setTimeout(() => primerInput.focus(), 50);
+                }
             }
         } else {
             btn.classList.remove('active');
@@ -558,6 +565,18 @@ function cambiarTabConfig(tabId) {
         feather.replace();
     }
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const tabParam = params.get('tab');
+        const tabGuardado = sessionStorage.getItem(STORAGE_KEY_TAB_CONFIG);
+        const tabInicial = TABS_CONFIG.includes(tabParam) ? tabParam : (TABS_CONFIG.includes(tabGuardado) ? tabGuardado : 'origenes');
+        if (tabInicial !== 'origenes') {
+            cambiarTabConfig(tabInicial, true);
+        }
+    } catch (e) {}
+});
 
 // Atajos universales F1 / F2
 document.addEventListener('keydown', function(e) {
