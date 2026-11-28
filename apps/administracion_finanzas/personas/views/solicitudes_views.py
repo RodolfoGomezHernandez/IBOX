@@ -600,6 +600,10 @@ def filtrar_solicitudes_dashboard(qs, params, tab):
     if tab != 'cerradas':
         return qs
 
+    q_cargo = params.get('q_cargo', '').strip()
+    if q_cargo:
+        qs = qs.filter(cargo__iexact=q_cargo)
+
     q_rut = params.get('q_rut', '').strip()
     if q_rut:
         sols_fichas = filtrar_por_rut(Candidato.objects.all(), q_rut).values('solicitud_asociada_id')
@@ -624,7 +628,7 @@ def filtrar_solicitudes_dashboard(qs, params, tab):
         if q_charla:
             asignaciones = asignaciones.filter(numero_charla__icontains=q_charla)
         if q_asiento:
-            asignaciones = asignaciones.filter(numero_silla__icontains=q_asiento)
+            asignaciones = asignaciones.filter(numero_silla__iexact=q_asiento)
         qs = qs.filter(id__in=asignaciones.exclude(solicitud__isnull=True).values('solicitud_id'))
 
     q_seguimiento = params.get('q_seguimiento', '').strip()
@@ -650,7 +654,7 @@ MAPA_SESION_FILTROS_SOLICITUDES = {
 }
 
 CLAVES_FILTRO_SOLICITUDES = (
-    'fecha_desde', 'fecha_hasta', 'q', 'q_rut', 'q_nombre',
+    'fecha_desde', 'fecha_hasta', 'q', 'q_rut', 'q_nombre', 'q_cargo',
     'q_turno', 'q_charla', 'q_asiento', 'q_seguimiento', 'q_sexo'
 )
 
@@ -730,6 +734,7 @@ class ListaSolicitudesView(ListView):
         q = self.request.GET.get('q', '').strip()
         q_rut = self.request.GET.get('q_rut', '').strip()
         q_nombre = self.request.GET.get('q_nombre', '').strip()
+        q_cargo = self.request.GET.get('q_cargo', '').strip()
         q_charla = self.request.GET.get('q_charla', '').strip()
         q_asiento = self.request.GET.get('q_asiento', '').strip()
         q_seguimiento = self.request.GET.get('q_seguimiento', '').strip()
@@ -743,17 +748,28 @@ class ListaSolicitudesView(ListView):
             base_qs = base_qs.filter(temporada=temp_activa)
         q_turno = self.request.GET.get('q_turno', '').strip()
 
-        from apps.administracion_finanzas.rrhh.models import Turno
+        estados_tab = ['CERRADA', 'RECHAZADA'] if tab == 'cerradas' else ['ABIERTA', 'PENDIENTE']
+        qs_tab = base_qs.filter(estado__in=estados_tab)
+
+        cargos_qs = list(
+            qs_tab.exclude(cargo__isnull=True)
+            .exclude(cargo='')
+            .values_list('cargo', flat=True)
+            .distinct()
+        )
+        if q_cargo and q_cargo not in cargos_qs:
+            cargos_qs.append(q_cargo)
+        context['cargos_solicitudes'] = sorted(list(set(filter(None, (c.strip() for c in cargos_qs)))))
+
         turnos_sol_qs = list(
-            SolicitudDotacion.objects.exclude(turno__isnull=True)
+            qs_tab.exclude(turno__isnull=True)
             .exclude(turno='')
             .values_list('turno', flat=True)
             .distinct()
         )
-        turnos_cat_qs = list(
-            Turno.objects.filter(activo=True).values_list('nombre_turno', flat=True)
-        )
-        context['turnos_solicitudes'] = sorted(list(set(filter(None, turnos_sol_qs + turnos_cat_qs))))
+        if q_turno and q_turno not in turnos_sol_qs:
+            turnos_sol_qs.append(q_turno)
+        context['turnos_solicitudes'] = sorted(list(set(filter(None, (t.strip() for t in turnos_sol_qs)))))
 
         context['tab_actual'] = tab
         context['fecha_desde'] = fecha_desde
@@ -761,6 +777,7 @@ class ListaSolicitudesView(ListView):
         context['query_q'] = q
         context['query_rut'] = q_rut
         context['query_nombre'] = q_nombre
+        context['query_cargo'] = q_cargo
         context['query_turno'] = q_turno
         context['query_charla'] = q_charla
         context['query_asiento'] = q_asiento

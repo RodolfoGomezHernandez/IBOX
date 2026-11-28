@@ -114,7 +114,7 @@ def obtener_contexto_auditoria(request):
     # Módulos disponibles para el filtro
     modulos_disponibles = [
         'Dotación', 'Asistencia', 'Reclutamiento', 'Transporte', 
-        'Accesos', 'Intranet', 'GDO', 'Herramientas Colaborativas', 
+        'Accesos', 'GDO', 'Herramientas Colaborativas', 
         'Dashboard / Auditoría', 'Autenticación', 'Inicio'
     ]
 

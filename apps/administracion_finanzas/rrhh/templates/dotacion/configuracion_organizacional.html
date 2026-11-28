@@ -65,20 +65,6 @@
                 </div>
             </div>
 
-            <!-- Botón Sync Intranet -->
-            <form method="post" action="{% url 'dotacion_sincronizar_accesos_intranet' %}" class="d-inline m-0 p-0">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button
-                    type="submit"
-                    class="btn btn-light-brand d-inline-flex align-items-center gap-2"
-                    title="Sincronizar accesos de dotación con la intranet"
-                >
-                    <i data-feather="refresh-cw" style="width: 14px; height: 14px;"></i>
-                    <span>Sync Intranet</span>
-                </button>
-            </form>
-
             <!-- Botón Carga Masiva -->
             <button
                 type="button"

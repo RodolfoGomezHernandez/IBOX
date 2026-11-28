@@ -37,7 +37,7 @@ CAPACIDAD_GARITA = 'garita'
 CAPACIDAD_DOTACION = 'dotacion'
 CAPACIDAD_RECLUTAMIENTO = 'reclutamiento'
 
-# Módulo de la app -> permiso de la intranet que lo habilita
+# Módulo de la app -> permiso del sistema que lo habilita
 PERMISO_POR_MODULO = {
     'dotacion': 'dotacion.ver',
     'asistencia': 'asistencia.ver',
@@ -49,7 +49,6 @@ PERMISO_POR_MODULO = {
 
 # Permisos que identifican a un usuario de gestión (no los tiene un guardia ni un colaborador)
 PERMISOS_GESTION = (
-    'intranet.ver_gestion',
     'dotacion.ver',
     'asistencia.ver',
     'reclutamiento.ver',

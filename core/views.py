@@ -29,27 +29,16 @@ from openpyxl.utils import get_column_letter
 
 from core.decorators import group_required, user_has_group_access
 from core.forms import (
-    IntranetAnnouncementForm,
-    IntranetConfigForm,
-    IntranetMinuteForm,
-    IntranetResourceForm,
     UserProfileUpdateForm,
     BiometricProfileForm,
     BiometricProfileQuickUpdateForm,
 )
-from core.intranet_content import (
-    CONTENT_EDITOR_GROUPS,
+from core.gdo_content import (
     GDO_GROUPS,
     GDO_WORKSTREAMS,
-    INSTITUTIONAL_PILLARS,
     build_gdo_resources,
 )
 from core.models import (
-    IntranetAnnouncement,
-    IntranetAnnouncementPhoto,
-    IntranetConfig,
-    IntranetMinute,
-    IntranetResource,
     LoginLog,
     ActivityLog,
     BiometricProfile,
@@ -157,15 +146,6 @@ ACCENT_STYLES = {
     },
 }
 
-INTRANET_SECTIONS = [
-    {
-        'slug': 'inicio',
-        'label': 'Inicio',
-        'url_name': 'dashboard',
-        'icon': 'fa-house',
-        'description': 'Portada principal con bienvenida y accesos rapidos.',
-    },
-]
 
 COLLABORATIVE_TOOLS_GROUPS = {'APP'}
 
@@ -181,9 +161,6 @@ def _module_is_visible(user, module):
 def _is_gdo_user(user):
     return any(user_has_group_access(user, group_name) for group_name in GDO_GROUPS)
 
-
-def _can_edit_intranet_content(user, user_group_names):
-    return user.is_superuser or bool(user_group_names & CONTENT_EDITOR_GROUPS)
 
 
 def _build_visible_modules(user):
@@ -218,9 +195,6 @@ def _build_home_links(visible_modules, is_gdo_user=False):
         )
     return links
 
-
-def _get_intranet_config():
-    return IntranetConfig.objects.order_by('id').first() or IntranetConfig()
 
 
 def _resolve_user_display_name(user):
@@ -308,116 +282,8 @@ def _build_nearby_birthdays(current_date):
     return birthdays
 
 
-def _content_admin_links():
-    links = {}
-    for key, name in [
-        ('manager', 'intranet_manager'),
-        ('home_manager', 'intranet_home_manager'),
-        ('news_manager', 'intranet_news_manager'),
-        ('minutes_manager', 'intranet_minutes_manager'),
-        ('organization_manager', 'intranet_organization_manager'),
-        ('benefits_manager', 'intranet_benefits_manager'),
-        ('announcement_new', 'intranet_announcement_create'),
-        ('minute_new', 'intranet_minute_create'),
-        ('resource_new', 'intranet_resource_create'),
-    ]:
-        try:
-            links[key] = reverse(name)
-        except Exception:
-            links[key] = '#'
-    return links
 
 
-def _build_intranet_sections(active_url_name=None):
-    sections = []
-    for section in INTRANET_SECTIONS:
-        sections.append(
-            {
-                **section,
-                'url': reverse(section['url_name']),
-                'is_active': section['url_name'] == active_url_name,
-            }
-        )
-    return sections
-
-
-def _get_published_announcements(limit=None, user=None):
-    from core.audience_utils import user_can_view_announcement
-    queryset = IntranetAnnouncement.objects.filter(is_published=True).prefetch_related(
-        Prefetch('album_images', queryset=IntranetAnnouncementPhoto.objects.order_by('sort_order', 'created_at', 'id'))
-    )
-    items = [ann for ann in queryset if user_can_view_announcement(user, ann)]
-    if user and getattr(user, 'is_authenticated', False):
-        from core.models import IntranetAnnouncementEvaluationSubmission
-        submitted_announcement_ids = set(
-            IntranetAnnouncementEvaluationSubmission.objects.filter(
-                user=user,
-                announcement_id__in=[ann.id for ann in items]
-            ).values_list('announcement_id', flat=True)
-        )
-        for ann in items:
-            ann.user_has_submitted = ann.id in submitted_announcement_ids
-    else:
-        for ann in items:
-            ann.user_has_submitted = False
-
-    if limit:
-        items = items[:limit]
-    return items
-
-
-def _get_home_carousel_announcements(limit=4, user=None):
-    from core.audience_utils import user_can_view_announcement
-    queryset = (
-        IntranetAnnouncement.objects.filter(is_published=True)
-        .prefetch_related(
-            Prefetch('album_images', queryset=IntranetAnnouncementPhoto.objects.order_by('sort_order', 'created_at', 'id'))
-        )
-        .annotate(display_date=Coalesce('published_at', 'created_at'))
-        .order_by('-display_date', '-created_at')
-    )
-    items = [ann for ann in queryset if user_can_view_announcement(user, ann)]
-    if user and getattr(user, 'is_authenticated', False):
-        from core.models import IntranetAnnouncementEvaluationSubmission
-        submitted_announcement_ids = set(
-            IntranetAnnouncementEvaluationSubmission.objects.filter(
-                user=user,
-                announcement_id__in=[ann.id for ann in items]
-            ).values_list('announcement_id', flat=True)
-        )
-        for ann in items:
-            ann.user_has_submitted = ann.id in submitted_announcement_ids
-    else:
-        for ann in items:
-            ann.user_has_submitted = False
-
-    return items[:limit]
-
-
-def _get_published_resources():
-    return list(IntranetResource.objects.filter(is_published=True))
-
-
-def _get_published_minutes(limit=None):
-    queryset = IntranetMinute.objects.filter(is_published=True)
-    if limit:
-        queryset = queryset[:limit]
-    return list(queryset)
-
-
-def _group_resources_by_category(resources):
-    grouped_resources = []
-    for category, label in IntranetResource.Category.choices:
-        items = [resource for resource in resources if resource.category == category]
-        if items:
-            grouped_resources.append(
-                {
-                    'key': category,
-                    'label': label,
-                    'items': items,
-                }
-            )
-    return grouped_resources
 
 
 def _is_indefinite_contract(contract_type):
@@ -886,19 +752,6 @@ def _build_org_dependency_tree(pending_tasks_by_target_rut=None):
     return tree_areas, area_filters
 
 
-def _build_intranet_base_context(request, *, active_url_name):
-    user_group_names = set(request.user.groups.values_list('name', flat=True))
-    config = _get_intranet_config()
-    is_gdo_user = _is_gdo_user(request.user)
-    can_edit_intranet_content = _can_edit_intranet_content(request.user, user_group_names)
-    return {
-        'intranet_config': config,
-        'is_gdo_user': is_gdo_user,
-        'show_admin_editor_links': can_edit_intranet_content,
-        'content_admin_links': _content_admin_links(),
-        'intranet_sections': _build_intranet_sections(active_url_name),
-    }
-
 
 
 def _get_linked_colaborador_for_user(user):
@@ -1051,7 +904,6 @@ def my_profile(request):
                 return redirect('my_profile')
 
     context = {
-        **_build_intranet_base_context(request, active_url_name='intranet_home'),
         'profile_form': profile_form,
         'password_form': password_form,
         'colaborador_profile': colaborador,
@@ -1061,137 +913,22 @@ def my_profile(request):
 
 @login_required
 def dashboard(request):
-    """Portada principal editorial de la plataforma Nimbus con acceso a Dotación y Reclutamiento."""
+    """Portada principal de Nimbus ERP."""
     today = timezone.localdate()
     visible_modules = _build_visible_modules(request.user)
-    base_context = _build_intranet_base_context(request, active_url_name='intranet_home')
-    carousel_announcements = _get_home_carousel_announcements(limit=4, user=request.user)
-    weekly_birthdays = _build_nearby_birthdays(today)
-    today_minute = IntranetMinute.objects.filter(meeting_date=today, is_published=True).first()
+    is_gdo_user = _is_gdo_user(request.user)
 
     context = {
-        **base_context,
+        'is_gdo_user': is_gdo_user,
         'today_label': _format_spanish_date(today),
-        'welcome_label': _get_welcome_label(base_context['intranet_config'], request.user),
-        'weekly_birthdays': weekly_birthdays,
-        'announcements': carousel_announcements,
-        'today_minute': today_minute,
         'home_links': _build_home_links(
             visible_modules,
-            is_gdo_user=base_context['is_gdo_user'],
+            is_gdo_user=is_gdo_user,
         ),
-        'institutional_pillars': INSTITUTIONAL_PILLARS,
     }
     return render(request, 'core/dashboard.html', context)
 
 
-@login_required
-def intranet_news(request):
-    context = {
-        **_build_intranet_base_context(request, active_url_name='intranet_news'),
-        'section_slug': 'news',
-        'section_title': 'Noticias',
-        'section_eyebrow': 'Intranet',
-        'section_description': 'Reunimos comunicados, novedades y destacados para que la informacion interna tenga su propio espacio.',
-        'announcements': _get_published_announcements(user=request.user),
-    }
-    return render(request, 'core/intranet_section.html', context)
-
-
-@login_required
-def intranet_culture(request):
-    org_tree_areas, org_area_filters = _build_org_dependency_tree()
-    context = {
-        **_build_intranet_base_context(request, active_url_name='intranet_organization'),
-        'section_slug': 'organization',
-        'section_title': 'Nuestra organizacion',
-        'section_eyebrow': 'Intranet',
-        'section_description': 'Aqui se visualiza el arbol jerarquico de cargos por gerencia segun dotacion y estructura organizacional.',
-        'org_tree_areas': org_tree_areas,
-        'org_area_filters': org_area_filters,
-    }
-    return render(request, 'core/intranet_section.html', context)
-
-
-
-
-@login_required
-def intranet_minutes(request):
-    today = timezone.localdate()
-    fecha_param = request.GET.get('fecha')
-    selected_date = today
-
-    if fecha_param:
-        try:
-            selected_date = datetime.strptime(fecha_param, '%Y-%m-%d').date()
-        except ValueError:
-            pass
-
-    monday_date = selected_date - timedelta(days=selected_date.weekday())
-    sunday_date = monday_date + timedelta(days=6)
-
-    week_minutes_qs = IntranetMinute.objects.filter(
-        meeting_date__range=[monday_date, sunday_date],
-        is_published=True
-    )
-    week_minutes_map = {m.meeting_date: m for m in week_minutes_qs}
-
-    day_names_es = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
-    week_days = []
-    for i in range(7):
-        curr_d = monday_date + timedelta(days=i)
-        week_days.append({
-            'date': curr_d,
-            'date_str': curr_d.strftime('%Y-%m-%d'),
-            'name': day_names_es[i],
-            'formatted': curr_d.strftime('%d/%m'),
-            'is_today': (curr_d == today),
-            'is_selected': (curr_d == selected_date),
-            'minute': week_minutes_map.get(curr_d),
-        })
-
-    active_minute = week_minutes_map.get(selected_date)
-    if not active_minute and week_minutes_map:
-        active_minute = list(week_minutes_map.values())[0]
-
-    all_minutes = _get_published_minutes()
-
-    biometric_profile = getattr(request.user, 'biometric_profile', None)
-
-    context = {
-        **_build_intranet_base_context(request, active_url_name='intranet_minutes'),
-        'section_slug': 'minutes',
-        'section_title': 'Minuta del Casino',
-        'section_eyebrow': 'Intranet',
-        'section_description': 'Consulta el menú diario del casino con sus alternativas, acompañamientos, opciones hipocalóricas y aporte nutricional.',
-        'today_label': _format_spanish_date(today),
-        'selected_date': selected_date,
-        'monday_date': monday_date,
-        'prev_week_date': (monday_date - timedelta(days=7)).strftime('%Y-%m-%d'),
-        'next_week_date': (monday_date + timedelta(days=7)).strftime('%Y-%m-%d'),
-        'week_days': week_days,
-        'active_minute': active_minute,
-        'minutes': all_minutes,
-        'biometric_profile': biometric_profile,
-        'biometric_form': BiometricProfileForm(instance=biometric_profile),
-        'biometric_quick_form': BiometricProfileQuickUpdateForm(instance=biometric_profile) if biometric_profile else None,
-    }
-    return render(request, 'core/intranet_minutes.html', context)
-
-
-@login_required
-def intranet_resources(request):
-    resources = _get_published_resources()
-    context = {
-        **_build_intranet_base_context(request, active_url_name='intranet_benefits'),
-        'section_slug': 'benefits',
-        'section_title': 'Beneficios',
-        'section_eyebrow': 'Intranet',
-        'section_description': 'Aqui agrupamos beneficios, convenios y enlaces de apoyo para que esta seccion funcione como puerta de entrada a la propuesta de valor para colaboradores.',
-        'resource_groups': _group_resources_by_category(resources),
-        'resources': resources,
-    }
-    return render(request, 'core/intranet_section.html', context)
 
 
 @group_required('Administrador')
@@ -1220,14 +957,10 @@ def logo_diagnostic(request):
 @group_required(*GDO_GROUPS)
 def gdo_hub(request):
     user_group_names = set(request.user.groups.values_list('name', flat=True))
-    can_edit_intranet_content = _can_edit_intranet_content(request.user, user_group_names)
     context = {
         'user_group_names': sorted(user_group_names),
         'gdo_resources': build_gdo_resources(),
         'gdo_workstreams': GDO_WORKSTREAMS,
-        'can_edit_intranet_content': can_edit_intranet_content,
-        'show_admin_editor_links': can_edit_intranet_content,
-        'content_admin_links': _content_admin_links(),
     }
     return render(request, 'core/gdo_hub.html', context)
 
@@ -1290,659 +1023,6 @@ def _to_decimal(value, default='0'):
         return Decimal(default)
 
 
-def intranet_manager(request):
-    context = {
-        'manager_cards': [
-            {
-                'eyebrow': 'Inicio',
-                'title': 'Portada y bienvenida',
-                'description': 'Ajusta el nombre de la intranet, mensaje principal y estado visible en la home.',
-                'url': reverse('intranet_home_manager'),
-                'icon': 'fa-house',
-                'cta': 'Abrir mantenedor',
-            },
-            {
-                'eyebrow': 'Noticias',
-                'title': 'Comunicados y carrusel',
-                'description': 'Publica noticias, destacados y controla lo que se muestra en el carrusel principal.',
-                'url': reverse('intranet_news_manager'),
-                'icon': 'fa-newspaper',
-                'cta': 'Gestionar noticias',
-            },
-            {
-                'eyebrow': 'Minuta',
-                'title': 'Minutas diarias',
-                'description': 'Carga y ordena minutas por fecha para mantener seguimiento diario dentro de la intranet.',
-                'url': reverse('intranet_minutes_manager'),
-                'icon': 'fa-clipboard-list',
-                'cta': 'Gestionar minutas',
-            },
-            {
-                'eyebrow': 'Organizacion',
-                'title': 'Nuestra organizacion',
-                'description': 'Administra las fuentes de datos que alimentan directorio, gerencias, secciones y organigrama.',
-                'url': reverse('intranet_organization_manager'),
-                'icon': 'fa-sitemap',
-                'cta': 'Ver mantenedor',
-            },
-            {
-                'eyebrow': 'Beneficios',
-                'title': 'Beneficios y enlaces',
-                'description': 'Mantiene convenios, formularios, politicas y accesos utiles para colaboradores.',
-                'url': reverse('intranet_benefits_manager'),
-                'icon': 'fa-gift',
-                'cta': 'Gestionar beneficios',
-            },
-        ],
-    }
-    return render(request, 'core/intranet_manager.html', context)
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_home_manager(request):
-    config = IntranetConfig.objects.order_by('id').first() or IntranetConfig()
-
-    if request.method == 'POST':
-        form = IntranetConfigForm(request.POST, request.FILES, instance=config if config.pk else None)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'La configuracion principal de la intranet fue actualizada.')
-            return redirect('intranet_home_manager')
-    else:
-        form = IntranetConfigForm(instance=config if config.pk else None)
-
-    return render(
-        request,
-        'core/intranet_home_manager.html',
-        {
-            'config_form': form,
-            'latest_news': _get_home_carousel_announcements(limit=3),
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_news_manager(request):
-    announcements = (
-        IntranetAnnouncement.objects.prefetch_related('album_images')
-        .annotate(submissions_count=Count('evaluation_submissions'))
-        .all()[:50]
-    )
-    return render(
-        request,
-        'core/intranet_news_manager.html',
-        {
-            'announcements': announcements,
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_minutes_manager(request):
-    return render(
-        request,
-        'core/intranet_minutes_manager.html',
-        {
-            'minutes': IntranetMinute.objects.all()[:30],
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def download_minuta_template(request):
-    """Genera y descarga la plantilla Excel (.xlsx) estructurada de la Minuta del Casino."""
-    from core.services.minuta_excel import generate_minuta_template
-
-    output_buffer = generate_minuta_template()
-    response = HttpResponse(
-        output_buffer.getvalue(),
-        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    )
-    response['Content-Disposition'] = 'attachment; filename="Plantilla_Minuta_Casino.xlsx"'
-    return response
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_minutes_upload_excel(request):
-    """Procesa la carga masiva de la Minuta del Casino mediante archivo Excel."""
-    from core.services.minuta_excel import import_minuta_excel
-
-    if request.method == 'POST' and request.FILES.get('excel_file'):
-        excel_file = request.FILES['excel_file']
-        try:
-            count, msgs = import_minuta_excel(excel_file)
-            advertencias = [m for m in msgs if m.startswith('Advertencia')]
-            if count > 0:
-                messages.success(request, f"¡Éxito! Se cargaron/actualizaron {count} días de minuta correctamente.")
-                for advertencia in advertencias:
-                    messages.warning(request, advertencia)
-            else:
-                messages.warning(request, f"No se importó ninguna minuta: {', '.join(msgs)}")
-        except Exception as e:
-            messages.error(request, f"Error al procesar el archivo Excel: {str(e)}")
-
-    return redirect('intranet_minutes_manager')
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_organization_manager(request):
-    return render(
-        request,
-        'core/intranet_organization_manager.html',
-        {
-            'directory_groups': _build_organization_directory(),
-            'org_area_summary': _build_org_area_summary(),
-            'organization_links': [
-                {
-                    'label': 'Mantenedor de dotacion',
-                    'url': reverse('dotacion_mantenedor'),
-                    'description': 'Actualiza colaboradores, correos, telefonos, areas y tipo de contrato.',
-                    'icon': 'fa-address-book',
-                },
-                {
-                    'label': 'Cargos y maestro organizacional',
-                    'url': reverse('dotacion_configuracion'),
-                    'description': 'Gestiona gerencias, secciones, cargos estandar y estructura que alimenta la organizacion.',
-                    'icon': 'fa-sitemap',
-                },
-            ],
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_benefits_manager(request):
-    return render(
-        request,
-        'core/intranet_benefits_manager.html',
-        {
-            'resources': IntranetResource.objects.all()[:30],
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_announcement_create(request):
-    if request.method == 'POST':
-        form = IntranetAnnouncementForm(request.POST, request.FILES)
-        if form.is_valid():
-            announcement = form.save(commit=False)
-            if announcement.is_published and not announcement.published_at:
-                announcement.published_at = timezone.now()
-            announcement.save()
-            form.save_gallery_images(announcement)
-            if request.POST.get('notificar_audiencia') == '1' and announcement.is_published:
-                from core.audience_utils import notificar_audiencia_comunicado
-                notifs = notificar_audiencia_comunicado(announcement, emisor=request.user)
-                if notifs:
-                    messages.success(request, f'Comunicado creado y se emitieron {notifs} notificaciones a la audiencia objetivo.')
-                else:
-                    messages.success(request, 'Comunicado creado correctamente.')
-            else:
-                messages.success(request, 'Comunicado creado correctamente.')
-            return redirect('intranet_news_manager')
-    else:
-        form = IntranetAnnouncementForm(initial={'is_published': True, 'published_at': timezone.localtime().strftime('%Y-%m-%dT%H:%M')})
-
-    return render(
-        request,
-        'core/intranet_announcement_form.html',
-        {
-            'form': form,
-            'titulo': 'Nuevo comunicado',
-            'subtitulo': 'Crea noticias, comunicados o destacados visibles en la home y en el carrusel.',
-            'volver_url': reverse('intranet_news_manager'),
-            'guardar_label': 'Crear comunicado',
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_announcement_edit(request, pk):
-    announcement = get_object_or_404(IntranetAnnouncement, pk=pk)
-
-    if request.method == 'POST':
-        form = IntranetAnnouncementForm(request.POST, request.FILES, instance=announcement)
-        if form.is_valid():
-            announcement = form.save(commit=False)
-            if announcement.is_published and not announcement.published_at:
-                announcement.published_at = timezone.now()
-            announcement.save()
-            form.save_gallery_images(announcement)
-            if request.POST.get('notificar_audiencia') == '1' and announcement.is_published:
-                from core.audience_utils import notificar_audiencia_comunicado
-                notifs = notificar_audiencia_comunicado(announcement, emisor=request.user)
-                if notifs:
-                    messages.success(request, f'Comunicado actualizado y se emitieron {notifs} notificaciones a la audiencia objetivo.')
-                else:
-                    messages.success(request, 'Comunicado actualizado correctamente.')
-            else:
-                messages.success(request, 'Comunicado actualizado correctamente.')
-            return redirect('intranet_news_manager')
-    else:
-        form = IntranetAnnouncementForm(instance=announcement)
-
-    return render(
-        request,
-        'core/intranet_announcement_form.html',
-        {
-            'form': form,
-            'titulo': 'Editar comunicado',
-            'subtitulo': announcement.title,
-            'volver_url': reverse('intranet_news_manager'),
-            'guardar_label': 'Guardar cambios',
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_announcement_delete(request, pk):
-    announcement = get_object_or_404(IntranetAnnouncement, pk=pk)
-    if request.method == 'POST':
-        announcement.delete()
-        messages.success(request, 'Comunicado eliminado correctamente.')
-    return redirect('intranet_news_manager')
-
-
-def intranet_announcement_evaluate(request, pk):
-    """
-    Permite responder la evaluación o encuesta vinculada directamente a una actividad/comunicado.
-    Soporta modalidad pública (sin login) y privada (requiere autenticación, 1 respuesta por usuario).
-    """
-    announcement = get_object_or_404(IntranetAnnouncement, pk=pk)
-
-    from core.audience_utils import user_can_view_announcement
-    if not user_can_view_announcement(request.user, announcement):
-        messages.error(request, 'No tienes permisos para visualizar esta actividad ni responder su evaluación.')
-        return redirect('intranet_home')
-
-    if not announcement.evaluation_enabled or not announcement.evaluation_questions:
-        messages.info(request, 'Esta noticia no cuenta con una evaluación habilitada.')
-        return redirect('intranet_news')
-
-    if not announcement.is_evaluation_open:
-        messages.warning(request, 'El período de participación para esta evaluación ha finalizado.')
-        return redirect('intranet_news')
-
-    # Modalidad Privada: Requiere login
-    if not announcement.evaluation_is_public:
-        if not request.user.is_authenticated:
-            return redirect(f"{reverse('login')}?next={request.path}")
-
-        from core.models import IntranetAnnouncementEvaluationSubmission
-        existing = IntranetAnnouncementEvaluationSubmission.objects.filter(
-            announcement=announcement,
-            user=request.user,
-        ).first()
-        if existing:
-            return render(
-                request,
-                'core/intranet_announcement_evaluate_done.html',
-                {
-                    'announcement': announcement,
-                    'submission': existing,
-                    'already_submitted': True,
-                },
-            )
-
-    questions = announcement.evaluation_questions or []
-
-    if request.method == 'POST':
-        answers_payload = {}
-        faltantes = []
-
-        for q in questions:
-            q_id = q.get('id')
-            q_prompt = q.get('prompt', '')
-            is_req = q.get('is_required', False)
-
-            val = request.POST.get(q_id)
-            if val is not None:
-                val = val.strip()
-            answers_payload[q_id] = val
-
-            if is_req and not val:
-                faltantes.append(q_prompt)
-
-        if faltantes:
-            for prompt in faltantes:
-                messages.error(request, f'Falta responder la pregunta obligatoria: "{prompt[:70]}".')
-        else:
-            from core.audience_utils import _get_linked_colaborador_for_user
-            colaborador = _get_linked_colaborador_for_user(request.user) if request.user.is_authenticated else None
-            is_public = announcement.evaluation_is_public and not request.user.is_authenticated
-            ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
-
-            from core.models import IntranetAnnouncementEvaluationSubmission
-            submission = IntranetAnnouncementEvaluationSubmission.objects.create(
-                announcement=announcement,
-                user=request.user if request.user.is_authenticated else None,
-                colaborador=colaborador,
-                is_public=is_public,
-                ip_address=ip_address,
-                answers_payload=answers_payload,
-            )
-            return render(
-                request,
-                'core/intranet_announcement_evaluate_done.html',
-                {
-                    'announcement': announcement,
-                    'submission': submission,
-                    'just_completed': True,
-                },
-            )
-
-    return render(
-        request,
-        'core/intranet_announcement_evaluate.html',
-        {
-            'announcement': announcement,
-            'questions': questions,
-            'star_range': [1, 2, 3, 4, 5],
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_announcement_evaluation_results(request, pk):
-    """
-    Dashboard ejecutivo de métricas y respuestas para la evaluación de una actividad.
-    Calcula los resultados directamente sobre las preguntas propias de la noticia.
-    """
-    announcement = get_object_or_404(IntranetAnnouncement, pk=pk)
-
-    if not announcement.evaluation_questions:
-        messages.warning(request, 'Esta noticia no tiene preguntas de evaluación configuradas.')
-        return redirect('intranet_news_manager')
-
-    submissions = (
-        announcement.evaluation_submissions
-        .select_related('user', 'colaborador')
-        .order_by('-completed_at')
-    )
-    total_respuestas = submissions.count()
-    respuestas_publicas = submissions.filter(is_public=True).count()
-    respuestas_colaboradores = total_respuestas - respuestas_publicas
-
-    questions = announcement.evaluation_questions or []
-    questions_analysis = []
-    global_ratings = []
-
-    for q in questions:
-        q_id = q.get('id')
-        q_prompt = q.get('prompt')
-        q_type = q.get('type')
-        q_options = q.get('options') or []
-
-        type_display_map = {
-            'RATING': 'Calificación (1 a 5)',
-            'CHOICE': 'Selección Múltiple',
-            'YES_NO': 'Sí / No',
-            'TEXT': 'Pregunta Abierta',
-        }
-
-        q_data = {
-            'id': q_id,
-            'prompt': q_prompt,
-            'question_type': q_type,
-            'type_display': type_display_map.get(q_type, q_type),
-            'total_answers': 0,
-            'avg_score': None,
-            'opciones': [],
-            'text_answers': [],
-            'distribution': [],
-        }
-
-        raw_answers = []
-        for sub in submissions:
-            val = (sub.answers_payload or {}).get(q_id)
-            if val is not None and str(val).strip() != '':
-                raw_answers.append({
-                    'value': str(val).strip(),
-                    'user': sub.user.username if sub.user else 'Público / Anónimo',
-                    'colaborador': sub.colaborador.nombre_completo if sub.colaborador else None,
-                    'completed_at': sub.completed_at,
-                    'is_public': sub.is_public,
-                })
-
-        q_data['total_answers'] = len(raw_answers)
-
-        if q_type == 'RATING':
-            num_vals = []
-            distribution = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
-            for item in raw_answers:
-                try:
-                    score = int(float(item['value']))
-                    if 1 <= score <= 5:
-                        num_vals.append(score)
-                        distribution[score] += 1
-                except (ValueError, TypeError):
-                    pass
-
-            if num_vals:
-                avg = sum(num_vals) / len(num_vals)
-                q_data['avg_score'] = round(avg, 1)
-                global_ratings.append(avg)
-
-            total_validos = len(num_vals)
-            q_data['distribution'] = [
-                {
-                    'stars': s,
-                    'count': distribution[s],
-                    'pct': round((distribution[s] / total_validos * 100), 1) if total_validos else 0
-                }
-                for s in range(5, 0, -1)
-            ]
-
-        elif q_type in ['CHOICE', 'YES_NO']:
-            counts = {opt: 0 for opt in q_options}
-            for item in raw_answers:
-                v = item['value']
-                counts[v] = counts.get(v, 0) + 1
-
-            total_votos = sum(counts.values())
-            max_votos = max(counts.values()) if counts else 0
-            opciones_resumen = []
-            for label, count in counts.items():
-                pct = round((count / total_votos * 100), 1) if total_votos else 0
-                opciones_resumen.append({
-                    'label': label,
-                    'count': count,
-                    'pct': pct,
-                    'is_dominant': (count == max_votos and count > 0),
-                })
-            q_data['opciones'] = opciones_resumen
-
-        elif q_type == 'TEXT':
-            for item in raw_answers:
-                q_data['text_answers'].append({
-                    'text': item['value'],
-                    'autor': item['colaborador'] or item['user'],
-                    'fecha': item['completed_at'],
-                    'is_public': item['is_public'],
-                })
-
-        questions_analysis.append(q_data)
-
-    promedio_satisfaccion = round(sum(global_ratings) / len(global_ratings), 1) if global_ratings else None
-
-    # Respuestas recientes para la tabla (primeras 50)
-    tabla_respuestas = []
-    for sub in submissions[:50]:
-        respuestas_formateadas = []
-        for q in questions:
-            q_id = q.get('id')
-            val = (sub.answers_payload or {}).get(q_id, '')
-            respuestas_formateadas.append({
-                'prompt': q.get('prompt'),
-                'respuesta': str(val) if val else '-',
-            })
-        tabla_respuestas.append({
-            'submission': sub,
-            'respuestas': respuestas_formateadas,
-        })
-
-    return render(
-        request,
-        'core/intranet_announcement_evaluation_results.html',
-        {
-            'announcement': announcement,
-            'total_respuestas': total_respuestas,
-            'respuestas_publicas': respuestas_publicas,
-            'respuestas_colaboradores': respuestas_colaboradores,
-            'promedio_satisfaccion': promedio_satisfaccion,
-            'questions_analysis': questions_analysis,
-            'tabla_respuestas': tabla_respuestas,
-            'volver_url': reverse('intranet_news_manager'),
-            'exportar_excel_url': reverse('intranet_announcement_evaluation_export_excel', kwargs={'pk': announcement.pk}),
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_announcement_evaluation_export_excel(request, pk):
-    """Descarga todas las respuestas de evaluación de una noticia en formato Excel."""
-    announcement = get_object_or_404(IntranetAnnouncement, pk=pk)
-    from core.excel_actividad import exportar_respuestas_actividad_excel
-    return exportar_respuestas_actividad_excel(announcement)
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_announcement_notify_audience(request, pk):
-    """
-    Despacha manualmente una notificación a todos los usuarios de la audiencia objetivo.
-    """
-    announcement = get_object_or_404(IntranetAnnouncement, pk=pk)
-    if not announcement.is_published:
-        messages.warning(request, 'No se puede notificar un comunicado que se encuentra en borrador. Publícalo primero.')
-        return redirect('intranet_news_manager')
-
-    from core.audience_utils import notificar_audiencia_comunicado
-    enviadas = notificar_audiencia_comunicado(announcement, emisor=request.user)
-    if enviadas > 0:
-        messages.success(request, f'Se han emitido {enviadas} notificaciones a los colaboradores de la audiencia objetivo.')
-    else:
-        messages.info(request, 'La audiencia ya cuenta con notificaciones activas recientes o no se encontraron usuarios válidos.')
-    return redirect('intranet_news_manager')
-
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_minute_create(request):
-    if request.method == 'POST':
-        form = IntranetMinuteForm(request.POST)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Minuta creada correctamente.')
-            return redirect('intranet_minutes_manager')
-    else:
-        form = IntranetMinuteForm(initial={'meeting_date': timezone.localdate(), 'is_published': True})
-
-    return render(
-        request,
-        'core/intranet_item_form.html',
-        {
-            'form': form,
-            'titulo': 'Nueva minuta',
-            'subtitulo': 'Publica la minuta del dia con resumen, detalle y estado visible dentro de la intranet.',
-            'volver_url': reverse('intranet_minutes_manager'),
-            'guardar_label': 'Crear minuta',
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_minute_edit(request, pk):
-    minute = get_object_or_404(IntranetMinute, pk=pk)
-
-    if request.method == 'POST':
-        form = IntranetMinuteForm(request.POST, instance=minute)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Minuta actualizada correctamente.')
-            return redirect('intranet_minutes_manager')
-    else:
-        form = IntranetMinuteForm(instance=minute)
-
-    return render(
-        request,
-        'core/intranet_item_form.html',
-        {
-            'form': form,
-            'titulo': 'Editar minuta',
-            'subtitulo': minute.title,
-            'volver_url': reverse('intranet_minutes_manager'),
-            'guardar_label': 'Guardar cambios',
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_minute_delete(request, pk):
-    minute = get_object_or_404(IntranetMinute, pk=pk)
-    if request.method == 'POST':
-        minute.delete()
-        messages.success(request, 'Minuta eliminada correctamente.')
-    return redirect('intranet_minutes_manager')
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_resource_create(request):
-    if request.method == 'POST':
-        form = IntranetResourceForm(request.POST)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Recurso creado correctamente.')
-            return redirect('intranet_benefits_manager')
-    else:
-        form = IntranetResourceForm(initial={'is_published': True, 'icon': 'fa-link'})
-
-    return render(
-        request,
-        'core/intranet_item_form.html',
-        {
-            'form': form,
-            'titulo': 'Nuevo recurso',
-            'subtitulo': 'Agrega politicas, beneficios, formularios o enlaces utiles.',
-            'volver_url': reverse('intranet_benefits_manager'),
-            'guardar_label': 'Crear recurso',
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_resource_edit(request, pk):
-    resource = get_object_or_404(IntranetResource, pk=pk)
-
-    if request.method == 'POST':
-        form = IntranetResourceForm(request.POST, instance=resource)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Recurso actualizado correctamente.')
-            return redirect('intranet_benefits_manager')
-    else:
-        form = IntranetResourceForm(instance=resource)
-
-    return render(
-        request,
-        'core/intranet_item_form.html',
-        {
-            'form': form,
-            'titulo': 'Editar recurso',
-            'subtitulo': resource.title,
-            'volver_url': reverse('intranet_benefits_manager'),
-            'guardar_label': 'Guardar cambios',
-        },
-    )
-
-
-@group_required(*CONTENT_EDITOR_GROUPS)
-def intranet_resource_delete(request, pk):
-    resource = get_object_or_404(IntranetResource, pk=pk)
-    if request.method == 'POST':
-        resource.delete()
-        messages.success(request, 'Recurso eliminado correctamente.')
-    return redirect('intranet_benefits_manager')
-
 
 from django.contrib.auth.decorators import user_passes_test
 
@@ -1981,7 +1061,7 @@ def update_biometric_profile(request):
             else:
                 messages.error(request, 'Error al guardar perfil. Revisa los datos.')
                 
-    return redirect('intranet_minutes')
+    return redirect('dashboard')
 
 @login_required
 def cerrar_todas_las_sesiones(request):

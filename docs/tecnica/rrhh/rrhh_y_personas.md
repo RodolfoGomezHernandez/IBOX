@@ -57,7 +57,7 @@ flowchart TD
 | `/administracion-finanzas/rrhh/mantenedor/nuevo/` | `dotacion_colaborador_crear` | `colaborador_views.crear_colaborador` | Enrolamiento manual de colaborador |
 | `/administracion-finanzas/rrhh/mantenedor/<path:rut>/ver/` | `dotacion_colaborador_ver` | `colaborador_views.ver_colaborador` | Ficha de solo lectura |
 | `/administracion-finanzas/rrhh/mantenedor/<path:rut>/editar/` | `dotacion_colaborador_editar` | `colaborador_views.editar_colaborador` | Edición de ficha |
-| `/administracion-finanzas/rrhh/mantenedor/accion-masiva/` | `dotacion_colaborador_accion_masiva` | `colaborador_views.accion_masiva_colaboradores` | Finiquitar, reactivar, anular, bloquear, eliminar o habilitar intranet |
+| `/administracion-finanzas/rrhh/mantenedor/accion-masiva/` | `dotacion_colaborador_accion_masiva` | `colaborador_views.accion_masiva_colaboradores` | Finiquitar, reactivar, anular, bloquear o eliminar |
 | `/administracion-finanzas/rrhh/mantenedor/modificacion-masiva/` | `dotacion_colaborador_modificacion_masiva` | `colaborador_views.modificacion_masiva_colaboradores` | Cambios masivos de faena/turno/cargo/área con `ModificacionLaboral` |
 | `/administracion-finanzas/rrhh/configuracion/` | `dotacion_configuracion` | `configuracion_views.configuracion_organizacional` | Mantenedor de los 11 catálogos del Maestro Organizacional |
 | `/administracion-finanzas/rrhh/configuracion/importar-masivo/` | `dotacion_configuracion_importar_masivo` | `configuracion_views.importar_configuracion_masiva` | Importación multi-hoja `.xlsx` o pegado rápido |

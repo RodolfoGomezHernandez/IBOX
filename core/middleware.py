@@ -201,8 +201,6 @@ class AuditPageNavigationMiddleware:
             module = 'Transporte'
         elif path.startswith('/accesos/'):
             module = 'Accesos'
-        elif path.startswith('/intranet/'):
-            module = 'Intranet'
         elif path.startswith('/gdo/'):
             module = 'GDO'
         elif path.startswith('/herramientas-colaborativas/'):
@@ -253,7 +251,6 @@ class AuditPageNavigationMiddleware:
             'dotacion_auditoria': 'Dashboard de Auditoría',
             'superuser_dashboard': 'Dashboard de Auditoría (SU)',
             'dashboard': 'Dashboard Principal',
-            'intranet_home': 'Inicio Intranet',
             'my_profile': 'Mi Perfil',
         }
 

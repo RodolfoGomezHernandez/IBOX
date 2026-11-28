@@ -165,6 +165,10 @@ def candidatos_del_listado(request, base_qs=None):
         base = qs.exclude(estado='DESCARTADO').exclude(estado_ficha='DESCARTADO')
         if base_general == '1':
             base = base.exclude(estado='CONTRATADO')
+    es_ex_colab = request.GET.get('es_ex_colaborador', '').strip().upper()
+    if es_ex_colab in ('SI', 'NO'):
+        cond_ex = Q(estado_ficha__iexact='FINIQUITADO') | Q(origen_postulacion='FINIQUITADO') | Q(cantidad_temporadas__gt=0)
+        base = base.filter(cond_ex) if es_ex_colab == 'SI' else base.exclude(cond_ex)
     return filtrar_candidatos(
         request.GET,
         request.user,
@@ -319,6 +323,7 @@ class ListaCandidatosView(ListView):
         context['origenes_catalogo'] = OrigenInscripcionCatalogo.objects.filter(activo=True).order_by('orden', 'nombre')
         context['q'] = self.request.GET.get('q', '')
         context['estado_filtro'] = self.request.GET.get('estado', '')
+        context['es_ex_colaborador_filtro'] = self.request.GET.get('es_ex_colaborador', '').strip().upper()
         context['sexo_filtro'] = self.request.GET.get('sexo', '').strip().upper()
 
         # Una solicitud cerrada ya no tiene fichas colgando: su gente volvio a

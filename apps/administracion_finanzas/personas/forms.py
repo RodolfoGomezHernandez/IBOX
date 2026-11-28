@@ -32,9 +32,10 @@ class SolicitudDotacionForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from apps.administracion_finanzas.rrhh.models import (
-            GerenciaArea, Seccion, Turno, CargoEstandar, Faena,
+            GerenciaArea, Seccion, Turno, CargoEstandar,
             TipoContrato, CentroCosto,
         )
+        from apps.operaciones.faenas.models import Faena
 
         # Las subclases de ingreso por sección (encabezado y líneas de cargo)
         # usan solo una parte de los campos: cada bloque configura su campo

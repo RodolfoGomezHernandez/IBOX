@@ -200,7 +200,6 @@
                     {% include 'dotacion/partials/_field.html' with field=form.numero_casillero %}
                     {% include 'dotacion/partials/_field.html' with field=form.numero_tarjeta %}
                     {% include 'dotacion/partials/_field.html' with field=form.rol_privado %}
-                    {% include 'dotacion/partials/_field.html' with field=form.acceso_intranet_habilitado %}
                 </div>
 
                 <div class="border-t border-slate-100 pt-4 space-y-3">
@@ -572,7 +571,7 @@
             </button>
         </div>
 
-        <p class="text-xs text-slate-500">Al confirmar, el estado del colaborador pasará a <strong>FINIQUITADO</strong>, se deshabilitará el acceso a intranet y se registrará en el historial laboral.</p>
+        <p class="text-xs text-slate-500">Al confirmar, el estado del colaborador pasará a <strong>FINIQUITADO</strong> y se registrará en el historial laboral.</p>
 
         <form method="post" action="{% url 'dotacion_colaborador_finiquitar' form.instance.rut %}" class="space-y-4">
             {% csrf_token %}

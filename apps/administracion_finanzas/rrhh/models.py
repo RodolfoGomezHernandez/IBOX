@@ -1505,11 +1505,6 @@ class Colaborador(models.Model):
         db_index=True,
         help_text='Si esta activo, la ficha se mantiene solo por gestion manual y no cambia en cargas masivas.',
     )
-    acceso_intranet_habilitado = models.BooleanField(
-        default=True,
-        db_index=True,
-        help_text='Permite habilitar o deshabilitar manualmente el ingreso a la intranet.',
-    )
 
     # 4. Previsión, Salud e Imponibles
     afp = models.CharField(max_length=30, choices=AFP.choices, null=True, blank=True)

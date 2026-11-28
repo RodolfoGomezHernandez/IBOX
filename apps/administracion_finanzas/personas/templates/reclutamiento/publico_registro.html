@@ -19,12 +19,29 @@
         .portal-bg-slide {
             transition: opacity 1.5s ease-in-out, transform 8s ease-out;
         }
-        .chip-checkbox input:checked + label {
-            background-color: #ebeefa;
-            color: #3454d1;
+        .chip-checkbox label {
+            background-color: #ffffff;
+            color: #334155;
+            border: 1.5px solid #cbd5e1;
+        }
+        .chip-checkbox label:hover {
+            background-color: #eef2ff;
             border-color: #3454d1;
+            color: #3454d1;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(52, 84, 209, 0.14);
+        }
+        .chip-checkbox input:checked + label {
+            background-color: #3454d1 !important;
+            color: #ffffff !important;
+            border-color: #3454d1 !important;
             font-weight: 700;
-            box-shadow: 0 2px 6px rgba(52, 84, 209, 0.15);
+            box-shadow: 0 4px 10px rgba(52, 84, 209, 0.28);
+        }
+        .chip-checkbox input:checked + label::before {
+            content: "✓";
+            font-weight: 800;
+            margin-right: 6px;
         }
         .form-control, .form-select {
             font-size: 13px !important;
@@ -279,7 +296,7 @@
                     <div class="chip-checkbox">
                         <input type="checkbox" name="experiencias" value="{{ exp.id }}" id="exp_{{ exp.id }}" class="hidden"
                             {% if exp.id|stringformat:"i" in form.experiencias.value or exp in form.instance.experiencias.all %}checked{% endif %}>
-                        <label for="exp_{{ exp.id }}" class="flex items-center justify-center text-center p-3 rounded border border-gray-200 bg-white text-dark fs-12 fw-semibold cursor-pointer transition select-none">
+                        <label for="exp_{{ exp.id }}" class="flex items-center justify-center text-center p-3 rounded fs-12 fw-semibold cursor-pointer transition select-none">
                             {{ exp.nombre }}
                         </label>
                     </div>

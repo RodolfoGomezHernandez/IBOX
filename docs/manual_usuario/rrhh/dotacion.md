@@ -1,7 +1,7 @@
 # Manual de Usuario: Dotación y Prescindibles — Nimbus ERP
 
 ## 1. Objetivo del Módulo
-Administrar la dotación vigente e histórica de colaboradores de **Nimbus Enterprise ERP**, centralizando fichas contractuales, cargas masivas desde Excel, gestión de fotografías, modificaciones laborales con trazabilidad, control de acceso a intranet y registro confidencial de personas prescindibles.
+Administrar la dotación vigente e histórica de colaboradores de **Nimbus Enterprise ERP**, centralizando fichas contractuales, cargas masivas desde Excel, gestión de fotografías, modificaciones laborales con trazabilidad y registro confidencial de personas prescindibles.
 
 ## 2. Permisos Necesarios
 | Perfil / Rol Sugerido | Permiso en Nimbus ERP | Acciones Habilitadas |
@@ -11,7 +11,7 @@ Administrar la dotación vigente e histórica de colaboradores de **Nimbus Enter
 | Analista de Dotación | `dotacion.crear` / `dotacion.editar` | Crear colaboradores, editar fichas y ejecutar modificaciones masivas |
 | Encargado de Bajas | `dotacion.finiquitar` / `dotacion.bloquear` | Finiquitar contratos, anular contrataciones y bloquear/desbloquear personas |
 | Operador Masivo | `dotacion.cargar_fichas` / `dotacion.subir_fotos` / `dotacion.exportar` | Importar Excel de fichas, cargar fotos ZIP y exportar reportes |
-| Administrador RRHH | `dotacion.configurar` | Habilitar/deshabilitar acceso a intranet y sincronizar cuentas |
+| Administrador RRHH | `dotacion.configurar` | Sincronizar cuentas de colaboradores |
 
 ## 3. Paso a Paso (Flujo Operativo y Rutas UI)
 
@@ -27,7 +27,7 @@ Administrar la dotación vigente e histórica de colaboradores de **Nimbus Enter
 
 ### 3.3 Barra Flotante de Acciones y Menú `...`
 - Al marcar filas en la tabla aparece una barra flotante compacta en la parte inferior:
-  - **1 ficha marcada:** muestra **Ver**, **Editar**, acción contextual (**Finiquitar** o **Reactivar**) y el menú **`...`** (`Ficha PDF`, `Fotos ZIP`, `Intranet`, `Bloquear`, `Anular contratación`, `Eliminar`).
+  - **1 ficha marcada:** muestra **Ver**, **Editar**, acción contextual (**Finiquitar** o **Reactivar**) y el menú **`...`** (`Ficha PDF`, `Fotos ZIP`, `Bloquear`, `Anular contratación`, `Eliminar`).
   - **2 o más fichas marcadas:** reemplaza las acciones individuales por **Modificar** (Modificación Masiva / Anexos) además de las acciones contextuales y el menú **`...`**.
 - Desde el menú **`...` de la cabecera del directorio** también puedes abrir **Modificación Masiva / Anexos**, **Carga masiva de fotos**, descargas Excel/PDF y acceder a **Prescindibles**.
 

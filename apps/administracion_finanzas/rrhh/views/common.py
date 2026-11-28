@@ -120,7 +120,6 @@ DOTACION_HEADERS = [
     'Numero Casillero',
     'Numero Tarjeta',
     'Rol Privado',
-    'Acceso Intranet',
     # 4. Previsión, Salud e Imponibles (Columnas AN - AV)
     'AFP',
     'Sistema Salud',
@@ -271,23 +270,22 @@ def _preparar_hoja_dotacion(ws, titulo, instrucciones=None, filas_validacion=500
             29: posiciones_listas.get('TURNOS'),             # Turno (AC)
             30: posiciones_listas.get('TIPOS_CONTRATO'),     # Tipo Contrato (AD)
             38: posiciones_listas.get('SI_NO'),              # Rol Privado (AL)
-            39: posiciones_listas.get('SI_NO'),              # Acceso Intranet (AM)
-            40: posiciones_listas.get('AFP'),                # AFP (AN)
-            41: posiciones_listas.get('SISTEMA_SALUD'),      # Sistema Salud (AO)
-            42: posiciones_listas.get('ISAPRE'),             # Isapre (AP)
-            43: posiciones_listas.get('SI_NO'),              # Es Pensionado (AQ)
-            44: posiciones_listas.get('TIPO_PENSION'),        # Tipo Pension (AR)
-            45: posiciones_listas.get('SI_NO'),              # Tiene Discapacidad (AS)
-            46: posiciones_listas.get('TIPO_DISCAPACIDAD'),   # Tipo Discapacidad (AT)
-            47: posiciones_listas.get('SI_NO'),              # Seguro Cesantia (AU)
-            48: posiciones_listas.get('SI_NO'),              # Trabajo Pesado (AV)
-            49: posiciones_listas.get('BANCO'),              # Banco (AW)
-            50: posiciones_listas.get('TIPO_CUENTA'),        # Tipo Cuenta (AX)
-            52: posiciones_listas.get('FORMA_PAGO'),          # Forma Pago (AZ)
-            53: posiciones_listas.get('SI_NO'),              # Sindicato (BA)
-            54: posiciones_listas.get('SI_NO'),              # Tiene Fuero (BB)
-            58: posiciones_listas.get('ESTADO_FICHA'),       # Estado Ficha (BF)
-            59: posiciones_listas.get('ESTADO_REC'),         # Estado Recomendable (BG)
+            39: posiciones_listas.get('AFP'),                # AFP (AM)
+            40: posiciones_listas.get('SISTEMA_SALUD'),      # Sistema Salud (AN)
+            41: posiciones_listas.get('ISAPRE'),             # Isapre (AO)
+            42: posiciones_listas.get('SI_NO'),              # Es Pensionado (AP)
+            43: posiciones_listas.get('TIPO_PENSION'),        # Tipo Pension (AQ)
+            44: posiciones_listas.get('SI_NO'),              # Tiene Discapacidad (AR)
+            45: posiciones_listas.get('TIPO_DISCAPACIDAD'),   # Tipo Discapacidad (AS)
+            46: posiciones_listas.get('SI_NO'),              # Seguro Cesantia (AT)
+            47: posiciones_listas.get('SI_NO'),              # Trabajo Pesado (AU)
+            48: posiciones_listas.get('BANCO'),              # Banco (AV)
+            49: posiciones_listas.get('TIPO_CUENTA'),        # Tipo Cuenta (AW)
+            51: posiciones_listas.get('FORMA_PAGO'),          # Forma Pago (AY)
+            52: posiciones_listas.get('SI_NO'),              # Sindicato (AZ)
+            53: posiciones_listas.get('SI_NO'),              # Tiene Fuero (BA)
+            57: posiciones_listas.get('ESTADO_FICHA'),       # Estado Ficha (BE)
+            58: posiciones_listas.get('ESTADO_REC'),         # Estado Recomendable (BF)
         }
 
         for col_num, formula in validaciones_columna.items():
@@ -345,7 +343,6 @@ def _fila_colaborador_dotacion(colaborador):
         colaborador.numero_casillero or '',
         colaborador.numero_tarjeta or '',
         'SI' if colaborador.rol_privado else 'NO',
-        'SI' if colaborador.acceso_intranet_habilitado else 'NO',
         # 4. Previsión, Salud e Imponibles (40-48)
         colaborador.afp or '',
         colaborador.sistema_salud or '',

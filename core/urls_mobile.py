@@ -5,15 +5,9 @@ from transporte import api_mobile as transporte_api_mobile
 from reclutamiento import api_mobile as reclutamiento_api_mobile
 
 urlpatterns = [
-    # Intranet Colaboradores
+    # Autenticación Móvil
     path('login/', api_mobile.mobile_login, name='mobile_login'),
     path('perfil/', api_mobile.mobile_perfil, name='mobile_perfil'),
-    path('intranet/inicio/', api_mobile.mobile_intranet_inicio, name='mobile_intranet_inicio'),
-    path('intranet/noticias/', api_mobile.mobile_intranet_noticias, name='mobile_intranet_noticias'),
-    path('intranet/noticias/<int:pk>/evaluacion/', api_mobile.mobile_noticia_evaluacion, name='mobile_noticia_evaluacion'),
-    path('intranet/noticias/<int:pk>/responder-evaluacion/', api_mobile.mobile_noticia_responder_evaluacion, name='mobile_noticia_responder_evaluacion'),
-    path('intranet/minuta/', api_mobile.mobile_intranet_minuta, name='mobile_intranet_minuta'),
-    path('intranet/beneficios/', api_mobile.mobile_intranet_beneficios, name='mobile_intranet_beneficios'),
 
     # Centro de Notificaciones Móvil
     path('notificaciones/', api_mobile.mobile_notificaciones_lista, name='mobile_notificaciones_lista'),

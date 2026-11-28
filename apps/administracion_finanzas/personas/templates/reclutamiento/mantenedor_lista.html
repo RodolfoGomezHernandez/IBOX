@@ -168,7 +168,6 @@
                     {% endwith %}
                 {% elif base_general %}
                     <h1 class="text-3xl font-bold text-gray-800 tracking-tight">Base General de Postulantes</h1>
-                    <p class="text-sm text-gray-500 mt-1">Pool centralizado de postulantes activos y ex colaboradores disponibles para convocar a solicitudes.</p>
                 {% else %}
                     <h1 class="text-3xl font-bold text-gray-800 tracking-tight">Registro de Postulantes</h1>
                     <p class="text-sm text-gray-500 mt-1">Gestiona postulaciones, inscripciones y fichas de la dotación.</p>
@@ -178,10 +177,6 @@
         <!-- Barra de herramientas: solo acciones que NO dependen de la selección.
              Las acciones masivas viven en la barra contextual inferior. -->
         <div class="flex flex-wrap items-center gap-2 shrink-0 {% if solicitud_actual %}justify-end{% endif %}">
-            <p id="pistaSeleccion" class="hidden xl:block text-xs text-slate-400 mr-1">
-                Selecciona fichas para ver las acciones masivas
-            </p>
-
             <a href="{% url 'kpis_captura' %}" class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-1.5" title="Ver análisis y gráficos de captación de postulantes">
                 <i data-feather="pie-chart" style="width: 14px; height: 14px;"></i> <span class="hidden md:inline">KPIs de Captura</span>
             </a>
@@ -296,17 +291,17 @@
         <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-2 flex items-center gap-1.5">
             <i class="fa-solid fa-filter text-[11px] text-sky-500"></i> Vista Rápida:
         </span>
-        <a href="?base_general=1{% if filtros_sin_estado %}&{{ filtros_sin_estado }}{% endif %}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition {% if not estado_filtro %}bg-slate-900 text-white shadow-sm{% else %}bg-white border border-slate-200 text-slate-700 hover:bg-slate-100{% endif %}">
+        <a href="?base_general=1{% if filtros_sin_estado %}&{{ filtros_sin_estado }}{% endif %}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition {% if not estado_filtro and not es_ex_colaborador_filtro %}bg-slate-900 text-white shadow-sm{% else %}bg-white border border-slate-200 text-slate-700 hover:bg-slate-100{% endif %}">
             <i class="fa-solid fa-layer-group text-[11px]"></i> Todos en Base
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-black {% if not estado_filtro %}bg-slate-700 text-slate-100{% else %}bg-slate-100 text-slate-600{% endif %}">{{ metricas_base.total|default:0 }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black {% if not estado_filtro and not es_ex_colaborador_filtro %}bg-slate-700 text-slate-100{% else %}bg-slate-100 text-slate-600{% endif %}">{{ metricas_base.total|default:0 }}</span>
         </a>
         <a href="?base_general=1&estado=POSTULANTE{% if filtros_sin_estado %}&{{ filtros_sin_estado }}{% endif %}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition {% if estado_filtro == 'POSTULANTE' %}bg-sky-600 text-white shadow-sm{% else %}bg-white border border-slate-200 text-slate-700 hover:bg-sky-50 hover:text-sky-800{% endif %}">
-            <i class="fa-regular fa-user text-[11px]"></i> Postulantes Nuevos
+            <i class="fa-regular fa-user text-[11px]"></i> Postulantes
             <span class="px-2 py-0.5 rounded-full text-[10px] font-black {% if estado_filtro == 'POSTULANTE' %}bg-sky-800 text-white{% else %}bg-sky-100 text-sky-800{% endif %}">{{ metricas_base.postulantes|default:0 }}</span>
         </a>
-        <a href="?base_general=1&estado=FINIQUITADO{% if filtros_sin_estado %}&{{ filtros_sin_estado }}{% endif %}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition {% if estado_filtro == 'FINIQUITADO' %}bg-amber-600 text-white shadow-sm{% else %}bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 hover:text-amber-800{% endif %}">
-            <i class="fa-solid fa-clock-rotate-left text-[11px]"></i> Ex Colaboradores
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-black {% if estado_filtro == 'FINIQUITADO' %}bg-amber-800 text-white{% else %}bg-amber-100 text-amber-800{% endif %}">{{ metricas_base.finiquitados|default:0 }}</span>
+        <a href="?base_general=1&es_ex_colaborador=SI{% if filtros_sin_estado %}&{{ filtros_sin_estado }}{% endif %}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition {% if es_ex_colaborador_filtro == 'SI' %}bg-amber-600 text-white shadow-sm{% else %}bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 hover:text-amber-800{% endif %}">
+            <i class="fa-solid fa-clock-rotate-left text-[11px]"></i> Ex-Colaboradores
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black {% if es_ex_colaborador_filtro == 'SI' %}bg-amber-800 text-white{% else %}bg-amber-100 text-amber-800{% endif %}">{{ metricas_base.finiquitados|default:0 }}</span>
         </a>
         <a href="?base_general=1&estado=BLOQUEADO{% if filtros_sin_estado %}&{{ filtros_sin_estado }}{% endif %}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition {% if estado_filtro == 'BLOQUEADO' %}bg-rose-600 text-white shadow-sm{% else %}bg-white border border-slate-200 text-slate-700 hover:bg-rose-50 hover:text-rose-800{% endif %}">
             <i class="fa-solid fa-ban text-[11px]"></i> No recomendables
@@ -321,13 +316,14 @@
 
     <!-- Filtros -->
     <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
-        <form method="GET" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-end">
+        <form method="GET">
             {% if base_general %}
             <input type="hidden" name="base_general" value="1">
             {% endif %}
             {% if solicitud_id %}
             <input type="hidden" name="solicitud" value="{{ solicitud_id }}">
             {% endif %}
+            <div class="items-end" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem 1rem;">
             <div class="w-full">
                 <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Buscar por RUT</label>
                 <input type="text" name="q_rut" value="{{ request.GET.q_rut }}" placeholder="Ej: 12.345.678-9" data-rut-input="true" class="w-full p-2 border rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 text-xs font-medium">
@@ -338,21 +334,28 @@
                 <input type="text" name="q_nombre" value="{{ request.GET.q_nombre }}" placeholder="Ej: Juan Pérez" class="w-full p-2 border rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 text-xs font-medium">
             </div>
 
+            {% if not base_general %}
             <div class="w-full">
                 <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Estado de Ficha</label>
                 <select name="estado" class="w-full p-2 border rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500 text-xs font-medium">
                     <option value="">-- Todos los Estados --</option>
-                    <option value="POSTULANTE" {% if estado_filtro == 'POSTULANTE' %}selected{% endif %}>Postulantes Nuevos</option>
-                    <option value="FINIQUITADO" {% if estado_filtro == 'FINIQUITADO' %}selected{% endif %}>Ex Colaboradores</option>
-                    {% if not base_general %}
-                    {% if not solicitud_actual %}<option value="CANDIDATO" {% if estado_filtro == 'CANDIDATO' %}selected{% endif %}>En una solicitud activa</option>{% endif %}
-                    {% endif %}
-                    <option value="CONTRATADO" {% if estado_filtro == 'CONTRATADO' or estado_filtro == 'VIGENTE' %}selected{% endif %}>Fichas Vigentes (Contratados)</option>
-                    <option value="BLOQUEADO" {% if estado_filtro == 'BLOQUEADO' %}selected{% endif %}>No Recomendables (Bloqueados)</option>
-                    <option value="DESCARTADO" {% if estado_filtro == 'DESCARTADO' %}selected{% endif %}>Descartados</option>
-                    <option value="ANONIMIZADO" {% if estado_filtro == 'ANONIMIZADO' %}selected{% endif %}>Anonimizados (Ley 21.719)</option>
+                    <option value="POSTULANTE" {% if estado_filtro == 'POSTULANTE' %}selected{% endif %}>Postulante (Base General)</option>
+                    {% if not solicitud_actual %}<option value="CANDIDATO" {% if estado_filtro == 'CANDIDATO' %}selected{% endif %}>Candidato (En Solicitud)</option>{% endif %}
+                    <option value="VIGENTE" {% if estado_filtro == 'CONTRATADO' or estado_filtro == 'VIGENTE' %}selected{% endif %}>Vigente (Contratado)</option>
+                    <option value="BLOQUEADO" {% if estado_filtro == 'BLOQUEADO' %}selected{% endif %}>No recomendable</option>
+                    <option value="DESCARTADO" {% if estado_filtro == 'DESCARTADO' %}selected{% endif %}>Descartado</option>
+                    <option value="ANONIMIZADO" {% if estado_filtro == 'ANONIMIZADO' %}selected{% endif %}>Anonimizado (Ley 21.719)</option>
                 </select>
             </div>
+            <div class="w-full">
+                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Ex-Colaborador</label>
+                <select name="es_ex_colaborador" class="w-full p-2 border rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500 text-xs font-medium">
+                    <option value="">-- Todos --</option>
+                    <option value="SI" {% if es_ex_colaborador_filtro == 'SI' %}selected{% endif %}>Sí</option>
+                    <option value="NO" {% if es_ex_colaborador_filtro == 'NO' %}selected{% endif %}>No</option>
+                </select>
+            </div>
+            {% endif %}
 
             {% if solicitud_actual %}
             <div class="w-full">
@@ -418,22 +421,24 @@
                 </select>
             </div>
 
-            <div class="flex items-center gap-2">
-                <button type="submit" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 px-5 rounded-lg shadow transition h-[42px] flex items-center justify-center">
-                    <i class="fa-solid fa-filter mr-1.5"></i> Filtrar
+            </div>
+
+            <div class="d-flex justify-content-end align-items-center gap-2 pt-3 mt-3 border-top">
+                <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 text-nowrap">
+                    <i data-feather="filter" style="width: 14px; height: 14px;"></i> Filtrar
                 </button>
-                {% if q or request.GET.q_rut or request.GET.q_nombre or asignado_id or seguimiento or origen or experiencia_id or estado_filtro or sexo_filtro or request.GET.temporada or temporada_previa %}
+                {% if q or request.GET.q_rut or request.GET.q_nombre or asignado_id or seguimiento or origen or experiencia_id or estado_filtro or es_ex_colaborador_filtro or sexo_filtro or request.GET.temporada or temporada_previa %}
                     {% if solicitud_id %}
-                    <a href="{% url 'lista_candidatos' %}?solicitud={{ solicitud_id }}&limpiar=1" onclick="try{sessionStorage.removeItem('candidatos_filtros')}catch(e){}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-lg transition h-[42px] flex items-center justify-center text-sm" title="Limpiar filtros">
-                        <i class="fa-solid fa-xmark mr-1"></i> Limpiar
+                    <a href="{% url 'lista_candidatos' %}?solicitud={{ solicitud_id }}&limpiar=1" onclick="try{sessionStorage.removeItem('candidatos_filtros')}catch(e){}" class="btn btn-light-brand btn-sm d-inline-flex align-items-center gap-1 text-nowrap" title="Limpiar filtros">
+                        <i data-feather="rotate-ccw" style="width: 14px; height: 14px;"></i> Limpiar
                     </a>
                     {% elif base_general %}
-                    <a href="{% url 'lista_candidatos' %}?base_general=1&limpiar=1" onclick="try{sessionStorage.removeItem('candidatos_filtros')}catch(e){}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-lg transition h-[42px] flex items-center justify-center text-sm" title="Limpiar filtros">
-                        <i class="fa-solid fa-xmark mr-1"></i> Limpiar
+                    <a href="{% url 'lista_candidatos' %}?base_general=1&limpiar=1" onclick="try{sessionStorage.removeItem('candidatos_filtros')}catch(e){}" class="btn btn-light-brand btn-sm d-inline-flex align-items-center gap-1 text-nowrap" title="Limpiar filtros">
+                        <i data-feather="rotate-ccw" style="width: 14px; height: 14px;"></i> Limpiar
                     </a>
                     {% else %}
-                    <a href="{% url 'lista_candidatos' %}?limpiar=1" onclick="try{sessionStorage.removeItem('candidatos_filtros')}catch(e){}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-lg transition h-[42px] flex items-center justify-center text-sm" title="Limpiar filtros">
-                        <i class="fa-solid fa-xmark mr-1"></i> Limpiar
+                    <a href="{% url 'lista_candidatos' %}?limpiar=1" onclick="try{sessionStorage.removeItem('candidatos_filtros')}catch(e){}" class="btn btn-light-brand btn-sm d-inline-flex align-items-center gap-1 text-nowrap" title="Limpiar filtros">
+                        <i data-feather="rotate-ccw" style="width: 14px; height: 14px;"></i> Limpiar
                     </a>
                     {% endif %}
                 {% endif %}
@@ -518,7 +523,8 @@
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Recomendable</th>
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre Completo</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sexo</th>
-                        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado Ficha</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ex-Colaborador</th>
+                        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Experiencia Declarada</th>
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Turno Pref.</th>
                         {% if solicitud_actual %}
@@ -581,6 +587,13 @@
                                 <span class="text-gray-400 text-xs">-</span>
                             {% endif %}
                         </td>
+                        <td class="px-4 py-4 whitespace-nowrap text-xs">
+                            {% if candidato.es_ex_colaborador %}
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Sí</span>
+                            {% else %}
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">No</span>
+                            {% endif %}
+                        </td>
                         <td class="px-5 py-4 whitespace-nowrap text-xs">
                             {% if not candidato.recomendable %}
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200" title="{{ candidato.motivo_bloqueo|default:'No recomendable' }}">
@@ -590,17 +603,17 @@
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title="Descartado de solicitud / Base General">
                                     <i class="fa-solid fa-user-xmark mr-1 text-[10px]"></i> Descartado
                                 </span>
-                            {% elif candidato.estado == 'CONTRATADO' %}
+                            {% elif candidato.estado == 'CONTRATADO' or candidato.estado_ficha == 'VIGENTE' %}
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200" title="Contratado y activo en Dotación">
-                                    <i class="fa-solid fa-file-signature mr-1 text-[10px]"></i> Ficha Vigente
+                                    <i class="fa-solid fa-file-signature mr-1 text-[10px]"></i> Vigente
                                 </span>
-                            {% elif candidato.estado_ficha_calculado == 'FINIQUITADO' or candidato.estado_ficha_calculado == 'CANDIDATO' and candidato.es_ex_colaborador %}
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200" title="Ex Colaborador disponible en Base General">
-                                    <i class="fa-solid fa-clock-rotate-left mr-1 text-[10px]"></i> Ex Colaborador
+                            {% elif candidato.solicitud_asociada_id %}
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200" title="Candidato en solicitud activa">
+                                    <i class="fa-solid fa-user-check mr-1 text-[10px]"></i> Candidato
                                 </span>
                             {% else %}
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200" title="Postulante nuevo disponible en Base General">
-                                    <i class="fa-regular fa-user mr-1 text-[10px]"></i> Postulante Nuevo
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200" title="Postulante en Base General">
+                                    <i class="fa-regular fa-user mr-1 text-[10px]"></i> Postulante
                                 </span>
                             {% endif %}
                         </td>
