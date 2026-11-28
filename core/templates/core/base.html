@@ -927,6 +927,187 @@
         html.app-skin-dark .content-area-header { background-color: #0f172a !important; border-color: #1b2436 !important; }
         html.app-skin-dark .avatar-text { background-color: #1c2438 !important; border-color: #2a344d !important; color: #94a3b8 !important; }
         html.app-skin-dark .btn-light-brand { background-color: #1c2438 !important; border-color: #2a344d !important; color: #e2e8f0 !important; }
+
+        /* Nimbus Searchable Select (Filtros y Listados Buscables Duralux) */
+        .nimbus-ss-wrap {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+        }
+        .nimbus-ss-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            padding: 0.45rem 0.7rem;
+            min-height: 38px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #283c50;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .nimbus-ss-wrap.is-sm .nimbus-ss-trigger {
+            min-height: 32px;
+            padding: 0.28rem 0.6rem;
+            font-size: 12.5px;
+        }
+        .nimbus-ss-trigger:hover {
+            border-color: #cbd5e1;
+        }
+        .nimbus-ss-trigger:focus,
+        .nimbus-ss-wrap.is-open .nimbus-ss-trigger {
+            outline: none;
+            border-color: #3454d1;
+            box-shadow: 0 0 0 3px rgba(52, 84, 209, 0.14);
+        }
+        .nimbus-ss-trigger:disabled {
+            background-color: #f1f5f9;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+        .nimbus-ss-label {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .nimbus-ss-label.is-placeholder {
+            color: #64748b;
+        }
+        .nimbus-ss-icons {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+            color: #64748b;
+        }
+        .nimbus-ss-clear {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            border-radius: 999px;
+            font-size: 12px;
+            line-height: 1;
+            color: #64748b;
+        }
+        .nimbus-ss-clear:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+        .nimbus-ss-wrap.has-value .nimbus-ss-clear {
+            display: inline-flex;
+        }
+        .nimbus-ss-dropdown {
+            position: fixed;
+            z-index: 100000;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+            overflow: hidden;
+            display: none;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .nimbus-ss-dropdown.is-open {
+            display: block;
+        }
+        .nimbus-ss-search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+        .nimbus-ss-search-input {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            background: #ffffff;
+            padding: 6px 10px;
+            font-size: 13px;
+            color: #1e293b;
+            outline: none;
+        }
+        .nimbus-ss-search-input:focus {
+            border-color: #3454d1;
+            box-shadow: 0 0 0 2px rgba(52, 84, 209, 0.14);
+        }
+        .nimbus-ss-list {
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 4px;
+            margin: 0;
+            list-style: none;
+        }
+        .nimbus-ss-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 10px;
+            border-radius: 5px;
+            font-size: 13px;
+            line-height: 1.35;
+            color: #283c50;
+            cursor: pointer;
+            transition: background-color 0.1s ease;
+        }
+        .nimbus-ss-option:hover,
+        .nimbus-ss-option.is-highlighted {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+        }
+        .nimbus-ss-option.is-selected {
+            background-color: #ebeefa;
+            color: #3454d1;
+            font-weight: 600;
+        }
+        .nimbus-ss-mark {
+            background-color: #dbeafe;
+            color: #1e40af;
+            font-weight: 700;
+            padding: 0 2px;
+            border-radius: 3px;
+        }
+        .nimbus-ss-empty {
+            padding: 14px 12px;
+            text-align: center;
+            font-size: 12.5px;
+            color: #64748b;
+        }
+        html.app-skin-dark .nimbus-ss-trigger,
+        html.app-skin-dark .nimbus-ss-dropdown {
+            background-color: #0f172a;
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+        html.app-skin-dark .nimbus-ss-search-box {
+            background-color: #1e293b;
+            border-color: #334155;
+        }
+        html.app-skin-dark .nimbus-ss-search-input {
+            background-color: #0f172a;
+            border-color: #475569;
+            color: #f1f5f9;
+        }
+        html.app-skin-dark .nimbus-ss-option {
+            color: #e2e8f0;
+        }
+        html.app-skin-dark .nimbus-ss-option:hover,
+        html.app-skin-dark .nimbus-ss-option.is-highlighted {
+            background-color: #1e293b;
+            color: #93c5fd;
+        }
     </style>
 
     {% block extra_head %}{% endblock %}
@@ -1818,6 +1999,299 @@
             document.addEventListener('DOMContentLoaded', () => {
                 document.querySelectorAll(RUT_INPUT_SELECTOR).forEach(aplicarFormatoRut);
             });
+        })();
+
+        // 10. Filtros y Selectores Buscables Globales Duralux (NimbusSearchableSelect)
+        window.NimbusSearchableSelect = (function () {
+            const instances = new WeakMap();
+            let activeInstance = null;
+
+            function normalizeText(str) {
+                return String(str || '')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .trim();
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function highlightMatch(text, rawQuery) {
+                const q = normalizeText(rawQuery);
+                if (!q) return escapeHtml(text);
+                const normText = normalizeText(text);
+                const idx = normText.indexOf(q);
+                if (idx === -1) return escapeHtml(text);
+                const before = text.slice(0, idx);
+                const match = text.slice(idx, idx + rawQuery.trim().length);
+                const after = text.slice(idx + rawQuery.trim().length);
+                return `${escapeHtml(before)}<mark class="nimbus-ss-mark">${escapeHtml(match)}</mark>${escapeHtml(after)}`;
+            }
+
+            function shouldEnhance(select) {
+                if (!select || select.tagName !== 'SELECT') return false;
+                if (instances.has(select)) return false;
+                if (select.multiple || select.hasAttribute('data-no-search')) return false;
+                if (select.closest('template, .d-none[data-template]')) return false;
+                if (select.dataset.searchableSelect === 'true') return true;
+                if (select.closest('form[method="get" i], [data-filter-bar="true"]')) return true;
+                return select.options.length >= 6;
+            }
+
+            function enhance(select) {
+                if (!shouldEnhance(select)) return null;
+
+                const isSmall = select.classList.contains('form-select-sm') || select.classList.contains('text-xs');
+                const wrap = document.createElement('div');
+                wrap.className = `nimbus-ss-wrap${isSmall ? ' is-sm' : ''}`;
+
+                const trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = 'nimbus-ss-trigger';
+                trigger.disabled = select.disabled;
+                trigger.setAttribute('aria-haspopup', 'listbox');
+                trigger.setAttribute('aria-expanded', 'false');
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'nimbus-ss-label';
+
+                const icons = document.createElement('span');
+                icons.className = 'nimbus-ss-icons';
+
+                const clearBtn = document.createElement('span');
+                clearBtn.className = 'nimbus-ss-clear';
+                clearBtn.title = 'Limpiar selección';
+                clearBtn.innerHTML = '&times;';
+
+                const chevron = document.createElement('span');
+                chevron.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                icons.appendChild(clearBtn);
+                icons.appendChild(chevron);
+                trigger.appendChild(labelSpan);
+                trigger.appendChild(icons);
+                wrap.appendChild(trigger);
+
+                const dropdown = document.createElement('div');
+                dropdown.className = 'nimbus-ss-dropdown';
+                dropdown.innerHTML = `
+                    <div class="nimbus-ss-search-box">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="search" class="nimbus-ss-search-input" placeholder="Escribir para buscar..." autocomplete="off">
+                    </div>
+                    <ul class="nimbus-ss-list" role="listbox"></ul>
+                `;
+                document.body.appendChild(dropdown);
+
+                const searchInput = dropdown.querySelector('.nimbus-ss-search-input');
+                const listEl = dropdown.querySelector('.nimbus-ss-list');
+                let highlightedIndex = -1;
+                let filteredOptions = [];
+
+                select.style.display = 'none';
+                select.insertAdjacentElement('afterend', wrap);
+
+                function syncTrigger() {
+                    const selectedOpt = select.options[select.selectedIndex];
+                    const txt = selectedOpt ? selectedOpt.textContent.trim() : 'Seleccionar...';
+                    labelSpan.textContent = txt;
+                    const firstOpt = select.options[0];
+                    const isDefaultEmpty = !selectedOpt || selectedOpt.value === '' || (firstOpt && selectedOpt.value === firstOpt.value && firstOpt.value === '');
+                    labelSpan.classList.toggle('is-placeholder', isDefaultEmpty);
+                    wrap.classList.toggle('has-value', !isDefaultEmpty && Boolean(firstOpt && firstOpt.value === ''));
+                    trigger.disabled = select.disabled;
+                }
+
+                function renderList(query = '') {
+                    const qNorm = normalizeText(query);
+                    const allOpts = Array.from(select.options).filter(o => !o.hidden);
+                    filteredOptions = qNorm
+                        ? allOpts.filter(o => normalizeText(o.textContent).includes(qNorm))
+                        : allOpts;
+
+                    if (filteredOptions.length === 0) {
+                        listEl.innerHTML = `<li class="nimbus-ss-empty">Sin coincidencias para "${escapeHtml(query)}"</li>`;
+                        highlightedIndex = -1;
+                        return;
+                    }
+
+                    highlightedIndex = filteredOptions.findIndex(o => o.value === select.value);
+                    listEl.innerHTML = filteredOptions.map((opt, idx) => {
+                        const isSel = opt.value === select.value;
+                        const isHl = idx === highlightedIndex;
+                        const checkSvg = isSel
+                            ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                            : '';
+                        return `<li class="nimbus-ss-option${isSel ? ' is-selected' : ''}${isHl ? ' is-highlighted' : ''}" data-idx="${idx}" role="option" aria-selected="${isSel}">
+                            <span>${highlightMatch(opt.textContent.trim(), query)}</span>
+                            ${checkSvg}
+                        </li>`;
+                    }).join('');
+                }
+
+                function positionDropdown() {
+                    const rect = trigger.getBoundingClientRect();
+                    const dropWidth = Math.max(rect.width, 230);
+                    const left = Math.min(rect.left, window.innerWidth - dropWidth - 12);
+                    const spaceBelow = window.innerHeight - rect.bottom - 12;
+                    const openUp = spaceBelow < 220 && rect.top > spaceBelow;
+
+                    dropdown.style.width = `${dropWidth}px`;
+                    dropdown.style.left = `${Math.max(8, left)}px`;
+                    if (openUp) {
+                        dropdown.style.top = 'auto';
+                        dropdown.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+                    } else {
+                        dropdown.style.bottom = 'auto';
+                        dropdown.style.top = `${rect.bottom + 4}px`;
+                    }
+                }
+
+                function open() {
+                    if (select.disabled) return;
+                    if (activeInstance && activeInstance !== instance) {
+                        activeInstance.close();
+                    }
+                    activeInstance = instance;
+                    wrap.classList.add('is-open');
+                    trigger.setAttribute('aria-expanded', 'true');
+                    searchInput.value = '';
+                    renderList('');
+                    positionDropdown();
+                    dropdown.classList.add('is-open');
+                    requestAnimationFrame(() => searchInput.focus());
+                }
+
+                function close() {
+                    wrap.classList.remove('is-open');
+                    trigger.setAttribute('aria-expanded', 'false');
+                    dropdown.classList.remove('is-open');
+                    if (activeInstance === instance) activeInstance = null;
+                }
+
+                function choose(opt) {
+                    if (!opt || opt.disabled) return;
+                    const changed = select.value !== opt.value;
+                    select.value = opt.value;
+                    syncTrigger();
+                    close();
+                    if (changed) {
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+
+                trigger.addEventListener('click', (e) => {
+                    if (e.target.closest('.nimbus-ss-clear')) return;
+                    if (dropdown.classList.contains('is-open')) close();
+                    else open();
+                });
+
+                clearBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const firstEmpty = Array.from(select.options).find(o => o.value === '');
+                    if (firstEmpty) choose(firstEmpty);
+                });
+
+                searchInput.addEventListener('input', () => renderList(searchInput.value));
+
+                searchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        close();
+                        trigger.focus();
+                    } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        if (filteredOptions.length > 0) {
+                            highlightedIndex = (highlightedIndex + 1) % filteredOptions.length;
+                            updateHighlight();
+                        }
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (filteredOptions.length > 0) {
+                            highlightedIndex = (highlightedIndex - 1 + filteredOptions.length) % filteredOptions.length;
+                            updateHighlight();
+                        }
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (highlightedIndex >= 0 && filteredOptions[highlightedIndex]) {
+                            choose(filteredOptions[highlightedIndex]);
+                        } else if (filteredOptions.length === 1) {
+                            choose(filteredOptions[0]);
+                        }
+                    }
+                });
+
+                function updateHighlight() {
+                    const items = listEl.querySelectorAll('.nimbus-ss-option');
+                    items.forEach((el, idx) => {
+                        el.classList.toggle('is-highlighted', idx === highlightedIndex);
+                    });
+                    const activeEl = items[highlightedIndex];
+                    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+                }
+
+                listEl.addEventListener('click', (e) => {
+                    const item = e.target.closest('.nimbus-ss-option');
+                    if (!item) return;
+                    const idx = Number(item.dataset.idx);
+                    if (filteredOptions[idx]) choose(filteredOptions[idx]);
+                });
+
+                select.addEventListener('change', syncTrigger);
+
+                const optObserver = new MutationObserver(() => syncTrigger());
+                optObserver.observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+
+                syncTrigger();
+
+                const instance = { wrap, dropdown, open, close, syncTrigger };
+                instances.set(select, instance);
+                return instance;
+            }
+
+            function initAll(root = document) {
+                root.querySelectorAll('select').forEach(enhance);
+            }
+
+            document.addEventListener('click', (e) => {
+                if (!activeInstance) return;
+                if (!activeInstance.wrap.contains(e.target) && !activeInstance.dropdown.contains(e.target)) {
+                    activeInstance.close();
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (activeInstance) activeInstance.close();
+            });
+
+            window.addEventListener('scroll', (e) => {
+                if (!activeInstance) return;
+                if (activeInstance.dropdown.contains(e.target)) return;
+                activeInstance.close();
+            }, true);
+
+            document.addEventListener('DOMContentLoaded', () => {
+                initAll(document);
+                const domObserver = new MutationObserver((mutations) => {
+                    for (const m of mutations) {
+                        m.addedNodes.forEach((node) => {
+                            if (node.nodeType !== 1) return;
+                            if (node.tagName === 'SELECT') enhance(node);
+                            else if (node.querySelectorAll) initAll(node);
+                        });
+                    }
+                });
+                domObserver.observe(document.body, { childList: true, subtree: true });
+            });
+
+            return { initAll, enhance };
         })();
     </script>
 
