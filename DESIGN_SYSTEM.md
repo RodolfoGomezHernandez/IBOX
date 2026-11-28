@@ -330,5 +330,28 @@ if (typeof feather !== 'undefined') {
 ### B. Formularios
 - Inputs: `.form-control` (borde `#e5e7eb`, font-size `13px`, texto `#283c50`).
 - Foco: `border-color: #3454d1; box-shadow: 0 0 0 0.25rem rgba(52, 84, 209, 0.15);`
-- Selects: `.form-select`
+- Selects: `.form-select` (transformados automáticamente por `window.NimbusSearchableSelect` en filtros y listados).
 - Checkboxes: `.form-check-input`
+
+---
+
+## 6. Estándar Oficial de Gráficos (ApexCharts) y Calendarios (Flatpickr) Duralux
+
+Todo gráfico y selector de fecha en **Nimbus ERP** debe replicar con fidelidad exacta la estética de `https://duralux-react-dashboard.vercel.app/` utilizando el motor global `window.NimbusCharts` y `window.NimbusDatepicker` definidos en `core/templates/core/base.html`.
+
+### A. Gráficos de Barras y Combinados (*Payment Record Style*)
+- **Motor obligatorio:** **ApexCharts** (`window.NimbusCharts.render(...)`).
+- **Geometría de barras:** `columnWidth: '30%'`, puntas redondeadas (`borderRadius: 6`, `borderRadiusApplication: 'end'`), sin borde (`stroke.width: 0`).
+- **Paleta:** Serie principal `#3454d1`, serie comparativa/fondo `#e2e8f0` (y línea suave `curve: 'smooth'` en `rgba(203, 213, 225, 0.85)` detrás).
+- **Ejes y grilla:** `grid.show: false` (sin líneas de grilla horizontales ni verticales), `xaxis.axisBorder.show: false`, `xaxis.axisTicks.show: false`, **crosshair vertical azul** (`#3454d1`, `1px`) al hacer hover.
+- **Cabecera de tarjeta de gráfico:** `.duralux-chart-dots` (puntos `#ea4d4d`, `#ffa21d`, `#17c666`) + resumen inferior con `.duralux-stat-dashed` (`border: 1px dashed #e2e8f0`) y barra de progreso de `4px`.
+
+### B. Gráficos de Área / Tendencia (*Tasks Completed Style*)
+- `type: 'area'`, `stroke: { curve: 'smooth', width: 2.4 }`, degradado vertical suave (`opacityFrom: 0.28`, `opacityTo: 0.02`), `grid.show: false`, colores `#3454d1` (Primary), `#17c666` (Success) o `#ea4d4d` (Danger).
+
+### C. Gráficos Donut / Pie (*Leads Overview Style*)
+- **Paleta monocromática azul degradada:** `['#2541b2', '#3454d1', '#3b82f6', '#60a5fa', '#7dd3fc', '#93c5fd', '#bfdbfe', '#dbeafe']` (o paleta semántica Duralux para categorías nominales).
+- `donut.size: '72%'`, `stroke.width: 0`, `dataLabels.enabled: false`, leyenda inferior con puntos circulares (`radius: 12`).
+
+### D. Calendarios y Selectores de Fecha (*Flatpickr Duralux*)
+- Todo `input[type="date"]` se inicializa globalmente con **Flatpickr** (`locale: 'es'`, `dateFormat: 'Y-m-d'`, `altFormat: 'd-m-Y'`, `disableMobile: true`), mostrando el calendario flotante Duralux (`.flatpickr-calendar`) con selección en `#3454d1` y rango en `#ebeefa`.

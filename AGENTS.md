@@ -37,6 +37,7 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 3. **Iconografía Oficial**: **Feather Icons** (`<i data-feather="..."></i>`), invocando `feather.replace()` en la carga o mutación dinámica del DOM.
 4. **Tailwind CSS**: Se utiliza únicamente para espaciados y utilidades secundarias, con `corePlugins: { preflight: false }` para evitar sobrescribir los estilos de Duralux/Bootstrap.
 5. **Estructura de Dropdowns**: Los menús desplegables de la cabecera superior (`.nxl-h-dropdown`) deben ser contenedores `<div>`, **nunca `<ul>`**, para evitar que la regla nativa de flexbox de la cabecera los distorsione horizontalmente.
+6. **Gráficos y Calendarios Oficiales Duralux**: Todo gráfico debe renderizarse con **ApexCharts** (`window.NimbusCharts`) siguiendo exactamente el estándar de `DESIGN_SYSTEM.md` (Sección 6), y todo campo de fecha debe respetar la inicialización global **Flatpickr** (`window.NimbusDatepicker`).
 
 ---
 
