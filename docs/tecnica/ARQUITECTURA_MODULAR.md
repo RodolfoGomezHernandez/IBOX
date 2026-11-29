@@ -2,6 +2,8 @@
 
 Este documento describe la arquitectura oficial por Gerencias de **Nimbus ERP**, las relaciones intermodulares entre aplicaciones y la matriz completa de permisos RBAC del sistema de diseño Duralux.
 
+> Ver también el esquema detallado de base de datos en [Diagrama Entidad-Relación (ERD)](DIAGRAMA_ENTIDAD_RELACION.md).
+
 ---
 
 ## 1. Organización Modular por Gerencia
