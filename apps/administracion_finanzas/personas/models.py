@@ -9,6 +9,7 @@ from core.crypto import (
     EncryptedEmailField,
     EncryptedTextField,
     blind_index_telefono,
+    encrypted_media_storage,
 )
 
 from apps.administracion_finanzas.rrhh.nacionalidades import NACIONALIDADES_OFICIALES, normalizar_nacionalidad
@@ -681,10 +682,10 @@ class Candidato(models.Model):
     numero_cuenta = EncryptedCharField(max_length=50, blank=True, null=True)
 
     # Documentos (Fotos)
-    foto_cedula_frente = models.ImageField(upload_to='candidatos/cedulas/', blank=True, null=True)
-    foto_cedula_dorso = models.ImageField(upload_to='candidatos/cedulas/', blank=True, null=True)
-    foto_selfie = models.ImageField(upload_to='candidatos/selfies/', blank=True, null=True)
-    foto_reconocimiento_facial = models.ImageField(upload_to='candidatos/rostros/', blank=True, null=True)
+    foto_cedula_frente = models.ImageField(upload_to='candidatos/cedulas/', storage=encrypted_media_storage, blank=True, null=True)
+    foto_cedula_dorso = models.ImageField(upload_to='candidatos/cedulas/', storage=encrypted_media_storage, blank=True, null=True)
+    foto_selfie = models.ImageField(upload_to='candidatos/selfies/', storage=encrypted_media_storage, blank=True, null=True)
+    foto_reconocimiento_facial = models.ImageField(upload_to='candidatos/rostros/', storage=encrypted_media_storage, blank=True, null=True)
     rechaza_fotos = models.BooleanField(default=False, help_text="Indica si el candidato se negó a subir fotos")
     link_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Token único para el enlace de subida de fotos")
     link_usado = models.BooleanField(default=False, help_text="Se marca True cuando el candidato ya usó su enlace")
@@ -1115,6 +1116,7 @@ class EventoCandidato(models.Model):
     )
     imagen = models.ImageField(
         upload_to='candidatos/observaciones/%Y/%m/',
+        storage=encrypted_media_storage,
         blank=True,
         null=True,
         verbose_name='Imagen Adjunta',
@@ -1207,6 +1209,7 @@ class AdjuntoEventoCandidato(models.Model):
     )
     imagen = models.ImageField(
         upload_to='candidatos/observaciones/%Y/%m/',
+        storage=encrypted_media_storage,
         verbose_name='Imagen de Evidencia',
         help_text='Captura, certificado o comprobante en imagen'
     )

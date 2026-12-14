@@ -13,6 +13,7 @@ from core.auth_views import (
     logout_view,
 )
 
+from core.media_views import servir_archivo_cifrado
 from core.views import (
     cambiar_temporada_activa,
     centro_notificaciones_view,
@@ -57,6 +58,9 @@ urlpatterns = [
     path('notificaciones/api/resumen/', notificaciones_resumen_api, name='notificaciones_resumen_api'),
     path('notificaciones/api/<int:notificacion_id>/leer/', marcar_notificacion_leida_api, name='notificacion_leer_api'),
     path('notificaciones/api/leer-todas/', marcar_todas_leidas_api, name='notificaciones_leer_todas_api'),
+
+    # Archivos e imágenes sensibles cifradas (acceso autenticado)
+    path('media-segura/<path:ruta>', servir_archivo_cifrado, name='servir_archivo_cifrado'),
 
     # Módulos del Sistema Nimbus Enterprise ERP
     path('configuracion/', include('core.urls_configuracion')),

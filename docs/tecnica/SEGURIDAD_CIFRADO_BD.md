@@ -65,5 +65,23 @@ python manage.py encriptar_datos_sensibles
 #    a) Colocar la nueva llave primero en FIELD_ENCRYPTION_KEYS=<llave_nueva>,<llave_anterior>
 #    b) Ejecutar:
 python manage.py encriptar_datos_sensibles --rotar-llaves
+python manage.py encriptar_imagenes_sensibles --rotar-llaves
 #    c) Retirar <llave_anterior> de FIELD_ENCRYPTION_KEYS una vez confirmada la rotación.
 ```
+
+---
+
+## 5. Cifrado de Imágenes y Archivos Sensibles en Disco (`media/`)
+
+Todas las fotografías y documentos de personas se almacenan cifrados en disco mediante `core.crypto.EncryptedFileSystemStorage` (cabecera `NMBENC1\x00` + token Fernet) y se sirven únicamente a usuarios autenticados a través de `/media-segura/<ruta>` (`core.media_views.servir_archivo_cifrado`), con protección contra Path Traversal y cabeceras `Cache-Control: private, no-store` y `X-Content-Type-Options: nosniff`.
+
+- **Campos con `EncryptedFileSystemStorage`**:
+  - `Candidato`: `foto_cedula_frente`, `foto_cedula_dorso`, `foto_selfie`, `foto_reconocimiento_facial`
+  - `EventoCandidato.imagen`, `AdjuntoEventoCandidato.imagen`
+  - `Colaborador.foto`, `PersonaBloqueada.foto`, `AdjuntoPersonaBloqueada.imagen`
+- **Comando de cifrado y auditoría de archivos**:
+  ```bash
+  python manage.py encriptar_imagenes_sensibles --verificar
+  python manage.py encriptar_imagenes_sensibles
+  python manage.py encriptar_imagenes_sensibles --rotar-llaves
+  ```

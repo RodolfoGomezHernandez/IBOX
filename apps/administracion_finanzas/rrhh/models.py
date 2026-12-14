@@ -14,6 +14,7 @@ from core.crypto import (
     EncryptedEmailField,
     EncryptedTextField,
     blind_index_telefono,
+    encrypted_media_storage,
 )
 
 from .nacionalidades import NACIONALIDADES_OFICIALES, normalizar_nacionalidad
@@ -1541,6 +1542,7 @@ class Colaborador(models.Model):
 
     foto = models.ImageField(
         upload_to='colaboradores/fotos/',
+        storage=encrypted_media_storage,
         null=True,
         blank=True,
         help_text='Fotografia del colaborador para visualizaciones internas (directorio y organigrama).',
@@ -1850,7 +1852,7 @@ class PersonaBloqueada(models.Model):
     rut = models.CharField(max_length=20, unique=True)
     nombre_completo = models.CharField(max_length=255)
     motivo = EncryptedTextField()
-    foto = models.ImageField(upload_to='bloqueados/', null=True, blank=True)
+    foto = models.ImageField(upload_to='bloqueados/', storage=encrypted_media_storage, null=True, blank=True)
     fecha_bloqueo = models.DateField(auto_now_add=True)
     bloqueado_por = models.ForeignKey(
         User,
@@ -1917,6 +1919,7 @@ class AdjuntoPersonaBloqueada(models.Model):
     )
     imagen = models.ImageField(
         upload_to='bloqueados/evidencias/%Y/%m/',
+        storage=encrypted_media_storage,
         verbose_name='Imagen de Respaldo'
     )
     nombre_original = models.CharField(

@@ -21,10 +21,15 @@ from django import forms
 from django.conf import settings
 from django.core import validators
 from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.storage import FileSystemStorage
 from django.db import models
+from django.urls import reverse
 from django.utils.dateparse import parse_date
+from django.utils.deconstruct import deconstructible
 
 ENC_PREFIX = 'enc::v1::'
+FILE_ENC_MAGIC = b'NMBENC1\x00'
 
 
 @lru_cache(maxsize=8)
@@ -262,3 +267,92 @@ class EncryptedDateField(models.TextField):
         defaults = {'form_class': forms.DateField}
         defaults.update(kwargs)
         return models.Field.formfield(self, **defaults)
+
+
+# ── Cifrado de archivos e imágenes en disco ──────────────────────────────────
+
+
+def is_encrypted_bytes(data):
+    """Indica si un buffer binario ya posee la cabecera de archivo cifrado Nimbus ERP."""
+    return isinstance(data, (bytes, bytearray)) and bytes(data).startswith(FILE_ENC_MAGIC)
+
+
+def encrypt_bytes(data):
+    """Cifra bytes con Fernet anteponiendo FILE_ENC_MAGIC (idempotente)."""
+    if not data:
+        return data
+    raw = bytes(data)
+    if raw.startswith(FILE_ENC_MAGIC):
+        return raw
+    token = get_fernet().encrypt(raw)
+    return FILE_ENC_MAGIC + token
+
+
+def decrypt_bytes(data):
+    """Descifra bytes con cabecera FILE_ENC_MAGIC; si están en claro (pre-migración), los retorna intactos."""
+    if not data:
+        return data
+    raw = bytes(data)
+    if not raw.startswith(FILE_ENC_MAGIC):
+        return raw
+    token = raw[len(FILE_ENC_MAGIC):]
+    try:
+        return get_fernet().decrypt(token)
+    except InvalidToken as exc:
+        raise ValueError(
+            'No se pudo descifrar un archivo sensible en media/. '
+            'Verifique FIELD_ENCRYPTION_KEYS.'
+        ) from exc
+
+
+def rotate_bytes(data):
+    """Re-cifra un archivo binario usando la llave primaria vigente."""
+    if not data:
+        return data
+    raw = bytes(data)
+    if not raw.startswith(FILE_ENC_MAGIC):
+        return encrypt_bytes(raw)
+    token = raw[len(FILE_ENC_MAGIC):]
+    rotated = get_fernet().rotate(token)
+    return FILE_ENC_MAGIC + rotated
+
+
+@deconstructible
+class EncryptedFileSystemStorage(FileSystemStorage):
+    """
+    Almacenamiento en disco con cifrado transparente Fernet / MultiFernet.
+
+    - Cifra los bytes antes de escribirlos en MEDIA_ROOT.
+    - Descifra al vuelo en `_open()`, manteniendo compatibilidad con archivos legacy en claro.
+    - Expone las URLs a través de `/media-segura/<ruta>` (vista autenticada) en lugar de `/media/`.
+    """
+
+    def _save(self, name, content):
+        if hasattr(content, 'seek'):
+            try:
+                content.seek(0)
+            except Exception:
+                pass
+        raw = content.read()
+        if isinstance(raw, str):
+            raw = raw.encode('utf-8')
+        cifrado = encrypt_bytes(raw)
+        return super()._save(name, ContentFile(cifrado))
+
+    def _open(self, name, mode='rb'):
+        with super()._open(name, 'rb') as f:
+            raw = f.read()
+        plano = decrypt_bytes(raw)
+        return ContentFile(plano, name=name)
+
+    def url(self, name):
+        ruta = str(name or '').replace('\\', '/').lstrip('/')
+        if not ruta:
+            return ''
+        try:
+            return reverse('servir_archivo_cifrado', kwargs={'ruta': ruta})
+        except Exception:
+            return f'/media-segura/{ruta}'
+
+
+encrypted_media_storage = EncryptedFileSystemStorage()

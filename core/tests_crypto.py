@@ -1,20 +1,29 @@
 from datetime import date
+import io
+from pathlib import Path
+import tempfile
 
 from cryptography.fernet import Fernet
+from django.contrib.auth.models import User
 from django.core.exceptions import ImproperlyConfigured
+from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.db import connection
 from django.test import TestCase, override_settings
+from PIL import Image
 
 from apps.administracion_finanzas.personas.models import Candidato, EventoCandidato
 from apps.administracion_finanzas.personas.telefono import buscar_duplicado_telefono
 from apps.administracion_finanzas.rrhh.models import Colaborador, PersonaBloqueada
 from core.crypto import (
     ENC_PREFIX,
+    FILE_ENC_MAGIC,
+    EncryptedFileSystemStorage,
     blind_index_telefono,
     decrypt_value,
     encrypt_value,
     is_encrypted,
+    is_encrypted_bytes,
     rotate_value,
 )
 
@@ -205,3 +214,63 @@ class CryptoCoreTests(TestCase):
             self.assertIsNotNone(duplicado)
             self.assertTrue(duplicado['existe'])
             self.assertEqual(duplicado['rut'], cand.rut)
+
+    def test_encrypted_image_storage_and_authenticated_media_view(self):
+        buf = io.BytesIO()
+        Image.new('RGB', (8, 8), color=(30, 90, 200)).save(buf, format='PNG')
+        png_bytes = buf.getvalue()
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(FIELD_ENCRYPTION_KEYS=[self.key1], MEDIA_ROOT=tmp_media):
+                storage = EncryptedFileSystemStorage(location=tmp_media)
+                saved_name = storage.save('candidatos/selfies/test_selfie.png', ContentFile(png_bytes))
+
+                # En disco los bytes deben estar cifrados y no contener cabecera PNG
+                disk_bytes = (Path(tmp_media) / saved_name).read_bytes()
+                self.assertTrue(is_encrypted_bytes(disk_bytes))
+                self.assertTrue(disk_bytes.startswith(FILE_ENC_MAGIC))
+                self.assertFalse(disk_bytes.startswith(b'\x89PNG'))
+
+                # Al abrir vía storage se descifran los bytes exactos
+                with storage.open(saved_name, 'rb') as f:
+                    self.assertEqual(f.read(), png_bytes)
+
+                # La URL generada apunta a /media-segura/
+                url = storage.url(saved_name)
+                self.assertEqual(url, f'/media-segura/{saved_name}')
+
+                # Sin login: redirige a login (302)
+                resp_anon = self.client.get(url)
+                self.assertEqual(resp_anon.status_code, 302)
+
+                # Con login: devuelve imagen PNG descifrada y bloquea carpetas no autorizadas / traversal
+                user = User.objects.create_user(username='crypto_tester', password='Password123!')
+                self.client.force_login(user)
+
+                # Usar el storage global apuntando a tmp_media vía settings.MEDIA_ROOT
+                resp_ok = self.client.get(url)
+                self.assertEqual(resp_ok.status_code, 200)
+                self.assertEqual(resp_ok['Content-Type'], 'image/png')
+                self.assertEqual(resp_ok['Cache-Control'], 'private, no-store')
+                self.assertEqual(b''.join(resp_ok.streaming_content), png_bytes)
+
+                # Bloquea prefijo no permitido y traversal
+                self.assertEqual(self.client.get('/media-segura/reclutamiento/fondos/bg.png').status_code, 404)
+                self.assertEqual(self.client.get('/media-segura/candidatos/../../.env').status_code, 404)
+
+                # Probar comando encriptar_imagenes_sensibles sobre archivo en claro legacy
+                legacy_path = Path(tmp_media) / 'colaboradores' / 'fotos' / 'legacy.png'
+                legacy_path.parent.mkdir(parents=True, exist_ok=True)
+                legacy_path.write_bytes(png_bytes)
+                self.assertFalse(is_encrypted_bytes(legacy_path.read_bytes()))
+
+                call_command('encriptar_imagenes_sensibles')
+                self.assertTrue(is_encrypted_bytes(legacy_path.read_bytes()))
+
+                # Rotar llave de imágenes
+                with override_settings(FIELD_ENCRYPTION_KEYS=[self.key2, self.key1], MEDIA_ROOT=tmp_media):
+                    call_command('encriptar_imagenes_sensibles', rotar_llaves=True)
+
+                with override_settings(FIELD_ENCRYPTION_KEYS=[self.key2], MEDIA_ROOT=tmp_media):
+                    with storage.open('colaboradores/fotos/legacy.png', 'rb') as f:
+                        self.assertEqual(f.read(), png_bytes)
