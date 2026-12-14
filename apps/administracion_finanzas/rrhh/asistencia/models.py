@@ -2,6 +2,8 @@ import hashlib
 from django.conf import settings
 from django.db import models
 
+from core.crypto import EncryptedTextField
+
 
 class ReglaAsistencia(models.Model):
     """Regla horaria sincronizada con los turnos de RRHH."""
@@ -150,7 +152,7 @@ class IncidenciaAsistencia(models.Model):
     fecha_fin = models.DateField(db_index=True)
     horas_extra = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     estado = models.CharField(max_length=15, choices=EstadoIncidencia.choices, default=EstadoIncidencia.APROBADA)
-    motivo = models.TextField(blank=True)
+    motivo = EncryptedTextField(blank=True)
     aprobado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

@@ -326,30 +326,40 @@ def _filtrar_prescindibles_queryset(rut_query='', query=''):
 
     if query:
         reemplazos = (("Á", "A"), ("É", "E"), ("Í", "I"), ("Ó", "O"), ("Ú", "U"), ("Ü", "U"))
-        query_norm = query.upper()
-        for a, b in reemplazos:
-            query_norm = query_norm.replace(a, b)
 
+        def _norm_busqueda(texto):
+            t = str(texto or '').upper()
+            for a, b in reemplazos:
+                t = t.replace(a, b)
+            return t
+
+        query_norm = _norm_busqueda(query)
         palabras = [p for p in query_norm.split() if p]
         if palabras:
-            condicion_total = Q()
-            score_cases = []
-            for palabra in palabras:
-                cond_palabra = Q(nombre_completo__icontains=palabra) | Q(motivo__icontains=palabra)
-                condicion_total |= cond_palabra
-                score_cases.append(Case(When(cond_palabra, then=1), default=0, output_field=IntegerField()))
+            # `motivo` está cifrado en BD; se evalúa en memoria junto a `nombre_completo`
+            puntajes = {}
+            for p_id, nom, mot in queryset.values_list('id', 'nombre_completo', 'motivo'):
+                nom_n = _norm_busqueda(nom)
+                mot_n = _norm_busqueda(mot)
+                score = sum(1 for palabra in palabras if (palabra in nom_n or palabra in mot_n))
+                if score > 0:
+                    puntajes[p_id] = score
 
-            score_expr = score_cases[0]
-            for expr in score_cases[1:]:
-                score_expr = score_expr + expr
+            if not puntajes:
+                return queryset.none()
 
+            orden_cases = [When(id=p_id, then=score) for p_id, score in puntajes.items()]
             queryset = (
-                queryset.filter(condicion_total)
-                .annotate(relevancia=score_expr)
+                queryset.filter(id__in=puntajes.keys())
+                .annotate(relevancia=Case(*orden_cases, default=0, output_field=IntegerField()))
                 .order_by('-relevancia', '-fecha_bloqueo', 'nombre_completo')
             )
         else:
-            queryset = queryset.filter(Q(nombre_completo__icontains=query) | Q(motivo__icontains=query))
+            pks = [
+                p_id for p_id, nom, mot in queryset.values_list('id', 'nombre_completo', 'motivo')
+                if query_norm in _norm_busqueda(nom) or query_norm in _norm_busqueda(mot)
+            ]
+            queryset = queryset.filter(id__in=pks)
 
     return queryset
 

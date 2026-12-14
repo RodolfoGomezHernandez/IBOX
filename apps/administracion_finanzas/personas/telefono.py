@@ -102,7 +102,11 @@ def buscar_duplicado_telefono(telefono_raw, excluir_rut=None):
     ]
 
     from django.db.models import Q
+    from core.crypto import blind_index_telefono
+
+    tel_hash = blind_index_telefono(ultimos_9)
     q_tel = Q(telefono__endswith=ultimos_9) | Q(telefono__in=variantes)
+    q_tel_hash = (Q(telefono_hash=tel_hash) | q_tel) if tel_hash else q_tel
 
     ruts_excluir = set()
     if excluir_rut:
@@ -114,7 +118,7 @@ def buscar_duplicado_telefono(telefono_raw, excluir_rut=None):
 
     # 1. Base General de Candidatos / Postulantes
     from apps.administracion_finanzas.personas.models import Candidato
-    qs_cand = Candidato.objects.filter(q_tel).exclude(estado_ficha='ANONIMIZADO')
+    qs_cand = Candidato.objects.filter(q_tel_hash).exclude(estado_ficha='ANONIMIZADO')
     if ruts_excluir:
         qs_cand = qs_cand.exclude(rut__in=ruts_excluir)
     cand_match = qs_cand.order_by('-fecha_postulacion', '-id').first()
@@ -132,7 +136,7 @@ def buscar_duplicado_telefono(telefono_raw, excluir_rut=None):
 
     # 2. Colaboradores de Dotación
     from apps.administracion_finanzas.rrhh.models import Colaborador
-    qs_colab = Colaborador.objects.filter(q_tel)
+    qs_colab = Colaborador.objects.filter(q_tel_hash)
     if ruts_excluir:
         qs_colab = qs_colab.exclude(rut__in=ruts_excluir)
     colab_match = qs_colab.first()

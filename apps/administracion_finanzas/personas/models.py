@@ -3,6 +3,14 @@ from django.db import models
 from django.utils import timezone
 from django.contrib.auth.models import User
 
+from core.crypto import (
+    EncryptedCharField,
+    EncryptedDateField,
+    EncryptedEmailField,
+    EncryptedTextField,
+    blind_index_telefono,
+)
+
 from apps.administracion_finanzas.rrhh.nacionalidades import NACIONALIDADES_OFICIALES, normalizar_nacionalidad
 from apps.administracion_finanzas.rrhh.rut import es_rut_valido, formatear_rut
 
@@ -575,24 +583,25 @@ class Candidato(models.Model):
     
     nombre_completo = models.CharField(max_length=200, blank=True, null=True)
 
-    fecha_nacimiento = models.DateField(blank=True, null=True)
+    fecha_nacimiento = EncryptedDateField(blank=True, null=True)
     sexo = models.CharField(max_length=20, choices=SEXO_OPCIONES, blank=True, null=True)
     talla_ropa = models.CharField(max_length=10, blank=True, null=True)
     numero_calzado = models.CharField(max_length=10, blank=True, null=True)
     
     # Contacto y Emergencia
-    telefono = models.CharField(max_length=20, help_text="Número de celular/WhatsApp")
-    email = models.EmailField(blank=True, null=True)
-    contacto_emergencia_nombre = models.CharField(max_length=200, blank=True, null=True)
-    contacto_emergencia_parentesco = models.CharField(max_length=50, blank=True, null=True)
-    contacto_emergencia_telefono = models.CharField(max_length=50, blank=True, null=True)
+    telefono = EncryptedCharField(max_length=20, help_text="Número de celular/WhatsApp")
+    telefono_hash = models.CharField(max_length=64, blank=True, default='', db_index=True, editable=False)
+    email = EncryptedEmailField(blank=True, null=True)
+    contacto_emergencia_nombre = EncryptedCharField(max_length=200, blank=True, null=True)
+    contacto_emergencia_parentesco = EncryptedCharField(max_length=50, blank=True, null=True)
+    contacto_emergencia_telefono = EncryptedCharField(max_length=50, blank=True, null=True)
     
     # Dirección
     ciudad = models.CharField(max_length=100, blank=True, null=True)
     comuna = models.CharField(max_length=100, blank=True, null=True)
-    sector = models.CharField(max_length=150, blank=True, null=True)
-    direccion = models.CharField(max_length=200, blank=True, null=True)
-    numero = models.CharField(max_length=20, blank=True, null=True)
+    sector = EncryptedCharField(max_length=150, blank=True, null=True)
+    direccion = EncryptedCharField(max_length=200, blank=True, null=True)
+    numero = EncryptedCharField(max_length=20, blank=True, null=True)
     
     ESTADO_FICHA_OPCIONES = [
         ('POSTULANTE', 'Postulante Nuevo'),
@@ -622,7 +631,7 @@ class Candidato(models.Model):
     estado_civil = models.CharField(max_length=30, choices=ESTADO_CIVIL_OPCIONES, blank=True, null=True)
     nacionalidad = models.CharField(max_length=50, choices=NACIONALIDAD_OPCIONES, blank=True, null=True)
     escolaridad = models.CharField(max_length=50, choices=ESCOLARIDAD_OPCIONES, blank=True, null=True, verbose_name='Nivel de Escolaridad')
-    titulo_profesional = models.CharField(max_length=150, blank=True, null=True, verbose_name='Título Profesional')
+    titulo_profesional = EncryptedCharField(max_length=150, blank=True, null=True, verbose_name='Título Profesional')
     estado_ficha = models.CharField(
         max_length=50,
         choices=ESTADO_FICHA_OPCIONES,
@@ -658,18 +667,18 @@ class Candidato(models.Model):
     seccion = models.CharField(max_length=100, blank=True, null=True)
 
     # Previsión y Salud
-    prevision_salud = models.CharField(max_length=20, choices=PREVISION_OPCIONES, blank=True, null=True)
-    isapre = models.CharField(max_length=50, choices=ISAPRE_OPCIONES, blank=True, null=True)
-    afp = models.CharField(max_length=20, choices=AFP_OPCIONES, blank=True, null=True)
+    prevision_salud = EncryptedCharField(max_length=20, choices=PREVISION_OPCIONES, blank=True, null=True)
+    isapre = EncryptedCharField(max_length=50, choices=ISAPRE_OPCIONES, blank=True, null=True)
+    afp = EncryptedCharField(max_length=20, choices=AFP_OPCIONES, blank=True, null=True)
     es_pensionado = models.BooleanField(default=False)
-    tipo_pension = models.CharField(max_length=30, choices=TIPO_PENSION_OPCIONES, default='NO', blank=True, null=True)
+    tipo_pension = EncryptedCharField(max_length=30, choices=TIPO_PENSION_OPCIONES, default='NO', blank=True, null=True)
     tiene_discapacidad = models.BooleanField(default=False)
-    tipo_discapacidad = models.CharField(max_length=30, choices=TIPO_DISCAPACIDAD_OPCIONES, default='NO', blank=True, null=True)
+    tipo_discapacidad = EncryptedCharField(max_length=30, choices=TIPO_DISCAPACIDAD_OPCIONES, default='NO', blank=True, null=True)
 
     # Datos Bancarios
-    banco = models.CharField(max_length=50, choices=BANCO_OPCIONES, blank=True, null=True)
-    tipo_cuenta = models.CharField(max_length=30, choices=TIPO_CUENTA_OPCIONES, blank=True, null=True)
-    numero_cuenta = models.CharField(max_length=50, blank=True, null=True)
+    banco = EncryptedCharField(max_length=50, choices=BANCO_OPCIONES, blank=True, null=True)
+    tipo_cuenta = EncryptedCharField(max_length=30, choices=TIPO_CUENTA_OPCIONES, blank=True, null=True)
+    numero_cuenta = EncryptedCharField(max_length=50, blank=True, null=True)
 
     # Documentos (Fotos)
     foto_cedula_frente = models.ImageField(upload_to='candidatos/cedulas/', blank=True, null=True)
@@ -696,7 +705,7 @@ class Candidato(models.Model):
     fecha_postulacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True, verbose_name="Última Actualización")
     recomendable = models.BooleanField(default=True, help_text="Indica si es recomendable o está bloqueado")
-    motivo_bloqueo = models.CharField(
+    motivo_bloqueo = EncryptedCharField(
         max_length=255, blank=True, default='',
         help_text="Motivo INTERNO por el que la persona no es recomendable. "
                   "Nunca se muestra en el portal público al postulante."
@@ -763,7 +772,7 @@ class Candidato(models.Model):
     )
 
     # Campo para IA futura
-    observacion_ia = models.TextField(blank=True, null=True)
+    observacion_ia = EncryptedTextField(blank=True, null=True)
     stage = models.CharField(max_length=50, default='INICIO')
 
     class Meta:
@@ -987,6 +996,14 @@ class Candidato(models.Model):
             except Exception:
                 pass
 
+        self.telefono_hash = blind_index_telefono(self.telefono)
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None:
+            uf = set(update_fields)
+            if 'telefono' in uf:
+                uf.add('telefono_hash')
+                kwargs['update_fields'] = list(uf)
+
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -1018,7 +1035,7 @@ class FotoSolicitud(models.Model):
 
     rut = models.CharField(max_length=12)
     nombre_completo = models.CharField(max_length=200, blank=True, default='')
-    telefono = models.CharField(max_length=20, blank=True, default='')
+    telefono = EncryptedCharField(max_length=20, blank=True, default='')
     origen_postulacion = models.CharField(max_length=20, blank=True, default='')
 
     # El embudo tal como quedó al cerrar.
@@ -1092,7 +1109,7 @@ class EventoCandidato(models.Model):
         default='',
         verbose_name='Título / Resumen'
     )
-    descripcion = models.TextField(
+    descripcion = EncryptedTextField(
         verbose_name='Comentarios u Observaciones',
         help_text='Detalle del evento, observación o nota del reclutador'
     )
@@ -1308,7 +1325,7 @@ class ParticipacionTemporada(models.Model):
     )
     fecha_contratacion = models.DateField(null=True, blank=True, verbose_name='Fecha de Contratación')
     fecha_termino = models.DateField(null=True, blank=True, verbose_name='Fecha de Término / Finiquito')
-    motivo_termino = models.CharField(max_length=150, blank=True, default='', verbose_name='Motivo de Término')
+    motivo_termino = EncryptedCharField(max_length=150, blank=True, default='', verbose_name='Motivo de Término')
 
     # Cumplimiento Ley 21.719 (Protección de Datos Personales)
     es_anonimizado = models.BooleanField(

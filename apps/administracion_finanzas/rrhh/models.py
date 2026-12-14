@@ -8,6 +8,14 @@ from django.apps import apps
 from django.contrib.auth.models import User
 from django.db import models
 
+from core.crypto import (
+    EncryptedCharField,
+    EncryptedDateField,
+    EncryptedEmailField,
+    EncryptedTextField,
+    blind_index_telefono,
+)
+
 from .nacionalidades import NACIONALIDADES_OFICIALES, normalizar_nacionalidad
 from .rut import formatear_rut, rut_variantes
 
@@ -1439,27 +1447,28 @@ class Colaborador(models.Model):
     segundo_apellido = models.CharField(max_length=100, null=True, blank=True)
     nombre_completo = models.CharField(max_length=255)
     codigo_ficha = models.CharField(max_length=20, null=True, blank=True)
-    fecha_nacimiento = models.DateField(null=True, blank=True)
+    fecha_nacimiento = EncryptedDateField(null=True, blank=True)
     sexo = models.CharField(max_length=20, choices=Sexo.choices, null=True, blank=True)
     estado_civil = models.CharField(max_length=30, choices=EstadoCivil.choices, null=True, blank=True)
     nacionalidad = models.CharField(max_length=50, choices=NACIONALIDADES_OFICIALES, default=Nacionalidad.CHILENA, null=True, blank=True)
     escolaridad = models.CharField(max_length=100, null=True, blank=True)
-    titulo_profesional = models.CharField(max_length=150, null=True, blank=True)
+    titulo_profesional = EncryptedCharField(max_length=150, null=True, blank=True)
     talla_ropa = models.CharField(max_length=10, null=True, blank=True, help_text='Talla uniforme / EPP (XS, S, M, L, XL, XXL, etc.)')
     numero_calzado = models.CharField(max_length=10, null=True, blank=True, help_text='Nº de calzado / zapatos de seguridad')
 
     # 2. Contacto y Emergencia
-    email = models.EmailField(null=True, blank=True, verbose_name='Email personal')
-    correo_institucional = models.EmailField(null=True, blank=True, verbose_name='Correo institucional')
-    telefono = models.CharField(max_length=50, null=True, blank=True, help_text='Teléfono de contacto / WhatsApp')
-    direccion = models.CharField(max_length=255, null=True, blank=True)
+    email = EncryptedEmailField(null=True, blank=True, verbose_name='Email personal')
+    correo_institucional = EncryptedEmailField(null=True, blank=True, verbose_name='Correo institucional')
+    telefono = EncryptedCharField(max_length=50, null=True, blank=True, help_text='Teléfono de contacto / WhatsApp')
+    telefono_hash = models.CharField(max_length=64, blank=True, default='', db_index=True, editable=False)
+    direccion = EncryptedCharField(max_length=255, null=True, blank=True)
     region = models.CharField(max_length=100, null=True, blank=True)
     ciudad = models.CharField(max_length=50, null=True, blank=True)
     comuna = models.CharField(max_length=50, null=True, blank=True)
-    sector = models.CharField(max_length=150, null=True, blank=True)
-    contacto_emergencia_nombre = models.CharField(max_length=200, null=True, blank=True)
-    contacto_emergencia_parentesco = models.CharField(max_length=50, null=True, blank=True)
-    contacto_emergencia_telefono = models.CharField(max_length=50, null=True, blank=True)
+    sector = EncryptedCharField(max_length=150, null=True, blank=True)
+    contacto_emergencia_nombre = EncryptedCharField(max_length=200, null=True, blank=True)
+    contacto_emergencia_parentesco = EncryptedCharField(max_length=50, null=True, blank=True)
+    contacto_emergencia_telefono = EncryptedCharField(max_length=50, null=True, blank=True)
 
     # 3. Datos Laborales y Organizacionales
     cargo = models.CharField(max_length=100, null=True, blank=True)
@@ -1507,26 +1516,26 @@ class Colaborador(models.Model):
     )
 
     # 4. Previsión, Salud e Imponibles
-    afp = models.CharField(max_length=30, choices=AFP.choices, null=True, blank=True)
-    sistema_salud = models.CharField(max_length=20, choices=SistemaSalud.choices, null=True, blank=True)
-    isapre = models.CharField(max_length=50, choices=Isapre.choices, null=True, blank=True)
+    afp = EncryptedCharField(max_length=30, choices=AFP.choices, null=True, blank=True)
+    sistema_salud = EncryptedCharField(max_length=20, choices=SistemaSalud.choices, null=True, blank=True)
+    isapre = EncryptedCharField(max_length=50, choices=Isapre.choices, null=True, blank=True)
     es_pensionado = models.BooleanField(default=False)
-    tipo_pension = models.CharField(max_length=30, choices=TipoPension.choices, default=TipoPension.NO, blank=True)
+    tipo_pension = EncryptedCharField(max_length=30, choices=TipoPension.choices, default=TipoPension.NO, blank=True)
     tiene_discapacidad = models.BooleanField(default=False)
-    tipo_discapacidad = models.CharField(max_length=30, choices=TipoDiscapacidad.choices, default=TipoDiscapacidad.NO, blank=True)
+    tipo_discapacidad = EncryptedCharField(max_length=30, choices=TipoDiscapacidad.choices, default=TipoDiscapacidad.NO, blank=True)
     seguro_cesantia = models.BooleanField(default=True, help_text='Cotiza Seguro de Cesantía AFC')
     trabajo_pesado = models.BooleanField(default=False, help_text='Aplica cotización por trabajo pesado')
 
     # 5. Datos Bancarios y Pago
-    banco = models.CharField(max_length=50, choices=Banco.choices, null=True, blank=True)
-    tipo_cuenta = models.CharField(max_length=30, choices=TipoCuentaBanco.choices, null=True, blank=True)
-    numero_cuenta = models.CharField(max_length=50, null=True, blank=True)
-    forma_pago = models.CharField(max_length=30, choices=FormaPago.choices, default=FormaPago.TRANSFERENCIA, blank=True)
+    banco = EncryptedCharField(max_length=50, choices=Banco.choices, null=True, blank=True)
+    tipo_cuenta = EncryptedCharField(max_length=30, choices=TipoCuentaBanco.choices, null=True, blank=True)
+    numero_cuenta = EncryptedCharField(max_length=50, null=True, blank=True)
+    forma_pago = EncryptedCharField(max_length=30, choices=FormaPago.choices, default=FormaPago.TRANSFERENCIA, blank=True)
 
     # 6. Fueros, Sindicato y Bloqueos
-    sindicato = models.CharField(max_length=150, null=True, blank=True)
+    sindicato = EncryptedCharField(max_length=150, null=True, blank=True)
     tiene_fuero = models.BooleanField(default=False)
-    motivo_fuero = models.CharField(max_length=150, null=True, blank=True)
+    motivo_fuero = EncryptedCharField(max_length=150, null=True, blank=True)
     inicio_fuero = models.DateField(null=True, blank=True)
     termino_fuero = models.DateField(null=True, blank=True)
 
@@ -1545,7 +1554,7 @@ class Colaborador(models.Model):
         help_text='Impide el ingreso y la recontratacion. Es independiente del estado: '
                   'una persona puede estar finiquitada y ademas bloqueada.',
     )
-    motivo_bloqueo = models.TextField(null=True, blank=True)
+    motivo_bloqueo = EncryptedTextField(null=True, blank=True)
     fecha_bloqueo = models.DateField(
         null=True,
         blank=True,
@@ -1564,6 +1573,7 @@ class Colaborador(models.Model):
         self.seccion = normalizar_seccion_estandar(self.seccion) or None
         if self.nacionalidad:
             self.nacionalidad = normalizar_nacionalidad(self.nacionalidad)
+        self.telefono_hash = blind_index_telefono(self.telefono)
         update_fields = kwargs.get('update_fields')
 
         if update_fields is not None:
@@ -1572,6 +1582,8 @@ class Colaborador(models.Model):
                 update_fields_set.add('area')
             if 'seccion' not in update_fields_set:
                 update_fields_set.add('seccion')
+            if 'telefono' in update_fields_set:
+                update_fields_set.add('telefono_hash')
             kwargs['update_fields'] = list(update_fields_set)
 
         super().save(*args, **kwargs)
@@ -1801,7 +1813,7 @@ class HistorialEstado(models.Model):
     # Transición
     estado_anterior = models.CharField(max_length=20, choices=ESTADO_CHOICES)
     estado_nuevo = models.CharField(max_length=20, choices=ESTADO_CHOICES)
-    motivo = models.TextField(help_text='Obligatorio al bloquear')
+    motivo = EncryptedTextField(help_text='Obligatorio al bloquear')
     # En una recontratacion (FINIQUITADO -> VIGENTE) la ficha pierde su fecha de
     # termino; aca queda la del finiquito que se cerro, para que siga contando
     # en los finiquitos de su mes.
@@ -1837,7 +1849,7 @@ class PersonaBloqueada(models.Model):
 
     rut = models.CharField(max_length=20, unique=True)
     nombre_completo = models.CharField(max_length=255)
-    motivo = models.TextField()
+    motivo = EncryptedTextField()
     foto = models.ImageField(upload_to='bloqueados/', null=True, blank=True)
     fecha_bloqueo = models.DateField(auto_now_add=True)
     bloqueado_por = models.ForeignKey(

@@ -31,6 +31,11 @@ ALLOWED_HOSTS = ['*']
 
 SESSION_COOKIE_NAME = os.environ.get('SESSION_COOKIE_NAME', 'nimbus_session')
 
+# Cifrado simétrico autenticado (Fernet / MultiFernet) para datos sensibles en BD
+FIELD_ENCRYPTION_KEYS = [
+    _k.strip() for _k in os.environ.get('FIELD_ENCRYPTION_KEYS', '').split(',') if _k.strip()
+]
+
 INSTALLED_APPS = [
     'core',
     'apps.administracion_finanzas.apps.AdministracionFinanzasConfig',
