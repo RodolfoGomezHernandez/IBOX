@@ -168,7 +168,7 @@ ERRORES_TWILIO_WHATSAPP = {
 }
 
 
-# Orden de las variables {{1}}..{{5}} de la plantilla de citación aprobada en
+# Orden de las variables {{1}}..{{6}} de la plantilla de citación aprobada en
 # Twilio. Twilio numera las variables de la plantilla, no las nombra, así que
 # este orden TIENE que coincidir con el cuerpo aprobado. Para verificarlo:
 #     python manage.py inspeccionar_plantilla_twilio
@@ -178,7 +178,7 @@ ERRORES_TWILIO_WHATSAPP = {
 # (.../reclutamiento/subir-postulacion/) y la variable aporta únicamente el
 # SUFIJO que se pega detrás. Si aquí se manda la URL entera, el botón queda
 # apuntando a la base concatenada con otra URL y el formulario no abre.
-VARIABLES_PLANTILLA_CITACION = ('nombre', 'fecha', 'hora', 'lugar', 'token')
+VARIABLES_PLANTILLA_CITACION = ('nombre', 'cargo', 'fecha', 'hora', 'lugar', 'token')
 
 
 def describir_error_twilio(codigo, mensaje_original=''):
@@ -197,7 +197,7 @@ def describir_error_twilio(codigo, mensaje_original=''):
     return traduccion or original or f"error_code={codigo}"
 
 
-def construir_variables_plantilla(nombre, fecha, hora, lugar, token):
+def construir_variables_plantilla(nombre, cargo, fecha, hora, lugar, token):
     """
     Arma el dict {'1': ..., '2': ...} que espera `content_variables` de Twilio,
     respetando el orden de VARIABLES_PLANTILLA_CITACION.
@@ -205,7 +205,14 @@ def construir_variables_plantilla(nombre, fecha, hora, lugar, token):
     `token` es el sufijo del botón, no una URL. Ver la nota de
     VARIABLES_PLANTILLA_CITACION.
     """
-    valores = {'nombre': nombre, 'fecha': fecha, 'hora': hora, 'lugar': lugar, 'token': token}
+    valores = {
+        'nombre': nombre,
+        'cargo': cargo,
+        'fecha': fecha,
+        'hora': hora,
+        'lugar': lugar,
+        'token': token,
+    }
     return {
         str(i + 1): limpiar_param_plantilla(valores.get(clave, ''))
         for i, clave in enumerate(VARIABLES_PLANTILLA_CITACION)
@@ -413,6 +420,15 @@ def api_enviar_citacion_whatsapp(request):
                     registrar_fallo(candidato, "Sin nombre registrado.")
                     continue
 
+                cargo_citacion = (
+                    (candidato.solicitud_asociada.cargo if candidato.solicitud_asociada else '')
+                    or candidato.cargo
+                    or ''
+                ).strip()
+                if not cargo_citacion:
+                    registrar_fallo(candidato, "Sin cargo registrado en la solicitud asociada.")
+                    continue
+
                 telefono_destino = normalizar_telefono_chile(candidato.telefono)
                 if telefono_destino and telefono_destino in telefonos_contactados:
                     otro = contactado_por.get(telefono_destino)
@@ -437,6 +453,7 @@ def api_enviar_citacion_whatsapp(request):
                 # recibe solo el sufijo: la URL base vive en la plantilla.
                 variables = construir_variables_plantilla(
                     nombre=nombre_candidato,
+                    cargo=cargo_citacion,
                     fecha=config.fecha_citacion,
                     hora=config.hora_citacion,
                     lugar=config.lugar_citacion,
