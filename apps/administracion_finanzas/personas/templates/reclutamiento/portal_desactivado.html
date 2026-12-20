@@ -1,25 +1,44 @@
-{% extends 'core/base.html' %}
-
-{% block title %}Portal de Postulaciones Cerrado | Nimbus ERP{% endblock %}
-
-{% block content %}
-<div class="min-h-[75vh] flex items-center justify-center px-4 py-12">
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Postulaciones Cerrado | Nimbus ERP</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'core/img/favicon.ico' %}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'core/css/duralux.css' %}">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center px-4 py-12">
     <div class="max-w-lg w-full bg-white rounded-3xl shadow-xl border border-slate-100 p-8 text-center">
-        <div class="w-20 h-20 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-500 mx-auto mb-6 shadow-inner">
-            <i class="fa-solid fa-door-closed text-3xl"></i>
+        <div class="mb-6 flex justify-center">
+            <img src="{% static 'core/img/nimbus_logo_full.svg' %}" alt="Nimbus ERP" class="h-8">
         </div>
-        
+
+        <div class="w-20 h-20 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-500 mx-auto mb-6 shadow-inner">
+            <i data-feather="lock" class="w-9 h-9"></i>
+        </div>
+
         <h1 class="text-2xl font-bold text-slate-800 mb-3">Portal de Postulaciones No Disponible</h1>
-        
-        <p class="text-slate-600 text-sm leading-relaxed mb-8">
+
+        <p class="text-slate-600 text-sm leading-relaxed mb-2">
             {{ mensaje|default:"En este momento el portal de postulaciones abiertas no está recibiendo nuevos registros. Por favor vuelve a consultar próximamente." }}
         </p>
-
-        <div class="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <a href="/" class="w-full sm:w-auto px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition shadow-md">
-                Ir al Inicio
-            </a>
-        </div>
     </div>
-</div>
-{% endblock %}
+
+    <script>
+        if (window.feather) {
+            feather.replace();
+        }
+    </script>
+</body>
+</html>

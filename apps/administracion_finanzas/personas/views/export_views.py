@@ -747,7 +747,7 @@ def exportar_candidatos_excel(request):
             ws.column_dimensions[col_letter].width = max(max_len + 4, 12)
             
     # 6. HOJA CARGA MASIVA GREX
-    from .export_grex import agregar_hoja_carga_masiva_grex
+    from ..export_grex import agregar_hoja_carga_masiva_grex
     agregar_hoja_carga_masiva_grex(wb, todos, asignaciones_por_candidato=asignaciones_por_candidato, colabs_info_map=colabs_info_map)
 
     # 7. Preparar respuesta HTTP

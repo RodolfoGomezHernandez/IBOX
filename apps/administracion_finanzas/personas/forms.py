@@ -113,7 +113,7 @@ class SolicitudDotacionForm(forms.ModelForm):
             secciones = list(Seccion.objects.filter(activo=True).select_related('gerencia').order_by('nombre'))
             if secciones:
                 choices_seccion = [('', 'Selecciona una Sección')] + [(s.nombre, s.nombre) for s in secciones]
-                campos['seccion'].widget = forms.Select(choices=choices_seccion, attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500', 'id': 'id_seccion'})
+                campos['seccion'].widget = forms.Select(choices=choices_seccion, attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500', 'id': 'id_seccion', 'data-searchable-select': 'true'})
             else:
                 campos['seccion'].widget.attrs.update({'class': 'w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500', 'placeholder': 'Ej: Bodega', 'id': 'id_seccion'})
 
@@ -122,7 +122,7 @@ class SolicitudDotacionForm(forms.ModelForm):
             cargos = list(CargoEstandar.objects.filter(activo=True).order_by('nombre'))
             if cargos:
                 choices_cargo = [('', 'Selecciona un Cargo')] + [(c.nombre, c.nombre) for c in cargos]
-                campos['cargo'].widget = forms.Select(choices=choices_cargo, attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500', 'id': 'id_cargo'})
+                campos['cargo'].widget = forms.Select(choices=choices_cargo, attrs={'class': 'w-full p-2.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500', 'id': 'id_cargo', 'data-searchable-select': 'true'})
             else:
                 campos['cargo'].widget.attrs.update({'class': 'w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500', 'placeholder': 'Ej: Operario de Bodega', 'id': 'id_cargo'})
 
@@ -322,13 +322,24 @@ class SolicitudSeccionForm(SolicitudDotacionForm):
         from django.contrib.auth.models import User
 
         campo = self.fields['reclutador']
-        campo.queryset = User.objects.filter(groups__name='Reclutamiento', is_active=True).order_by('first_name', 'username')
-        campo.label_from_instance = lambda u: u.get_full_name() or u.username
+        campo.queryset = User.objects.filter(groups__name='GDO', is_active=True).order_by('first_name', 'username')
+        def _etiqueta_reclutador(u):
+            nombre = (u.get_full_name() or '').strip()
+            if not nombre:
+                from apps.administracion_finanzas.rrhh.models import Colaborador
+                from apps.administracion_finanzas.rrhh.rut import rut_variantes
+                col = Colaborador.objects.filter(rut__in=rut_variantes(u.username)).first()
+                if col:
+                    nombre = (col.nombre_completo or '').strip()
+            return f"{nombre} ({u.username})" if nombre and nombre != u.username else u.username
+
+        campo.label_from_instance = _etiqueta_reclutador
         campo.empty_label = 'Sin reclutador asignado'
         campo.required = False
         campo.widget.attrs.update({
             'class': 'w-full p-2.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500',
             'id': 'id_reclutador',
+            'data-searchable-select': 'true',
         })
 
 

@@ -420,8 +420,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 ? `${propiosSeccion.length} cargo(s) sugeridos de esta sección (${cargos.length} disponibles en total).`
                 : `${cargos.length} cargo(s) disponibles en el catálogo.`;
         }
-        if (window.NimbusSearchableSelect && typeof window.NimbusSearchableSelect.init === 'function') {
-            window.NimbusSearchableSelect.init(selectCargo.parentElement || document);
+        if (window.NimbusSearchableSelect && typeof window.NimbusSearchableSelect.initAll === 'function') {
+            window.NimbusSearchableSelect.initAll(selectCargo.parentElement || document);
         }
     }
 
@@ -553,8 +553,8 @@ function agregarLineaCargo() {
 
     const selectCargo = fila.querySelector('select[data-campo-linea="cargo"]');
     if (selectCargo && window.prepararCargoLineaNueva) window.prepararCargoLineaNueva(selectCargo);
-    if (window.NimbusSearchableSelect && typeof window.NimbusSearchableSelect.init === 'function') {
-        window.NimbusSearchableSelect.init(fila);
+    if (window.NimbusSearchableSelect && typeof window.NimbusSearchableSelect.initAll === 'function') {
+        window.NimbusSearchableSelect.initAll(fila);
     }
 
     const primerCampo = fila.querySelector('.searchable-select-wrapper input, select, input[type="number"]');
