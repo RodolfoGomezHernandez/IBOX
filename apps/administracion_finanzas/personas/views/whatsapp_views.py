@@ -490,7 +490,7 @@ def api_enviar_citacion_whatsapp(request):
     finally:
         # Los rechazos por límite llegan después del envío: el próximo aviso
         # previo tiene que consultar Twilio de nuevo y no usar el caché.
-        from .limite_whatsapp import olvidar_estado_limite
+        from ..limite_whatsapp import olvidar_estado_limite
         olvidar_estado_limite()
 
 
@@ -504,7 +504,7 @@ def api_estado_limite_whatsapp(request):
     bloquea el envío: los postulantes que escribieron a la empresa en las
     últimas 24 h igual reciben la citación.
     """
-    from .limite_whatsapp import estado_limite_whatsapp
+    from ..limite_whatsapp import estado_limite_whatsapp
     return JsonResponse({'status': 'success', **estado_limite_whatsapp()})
 
 
