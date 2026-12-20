@@ -10,9 +10,8 @@ def copiar_faenas_desde_dotacion(apps, schema_editor):
     tablas = schema_editor.connection.introspection.table_names()
     if 'dotacion_faena' not in tablas or 'faenas_faena' not in tablas:
         return
-    with schema_editor.connection.cursor() as cursor:
-        cursor.execute(
-            """
+    if schema_editor.connection.vendor == 'sqlite':
+        sql = """
             INSERT OR IGNORE INTO faenas_faena (
                 id, nombre, nombre_normalizado, codigo, tipo, ubicacion,
                 capacidad_diaria_cajas, descripcion, activo, orden,
@@ -23,8 +22,23 @@ def copiar_faenas_desde_dotacion(apps, schema_editor):
                 0, descripcion, activo, orden,
                 created_at, updated_at, temporada_id
             FROM dotacion_faena
-            """
-        )
+        """
+    else:
+        sql = """
+            INSERT INTO faenas_faena (
+                id, nombre, nombre_normalizado, codigo, tipo, ubicacion,
+                capacidad_diaria_cajas, descripcion, activo, orden,
+                created_at, updated_at, temporada_id
+            )
+            SELECT
+                id, nombre, nombre_normalizado, codigo, 'PLANTA_PACKING', '',
+                0, descripcion, activo, orden,
+                created_at, updated_at, temporada_id
+            FROM dotacion_faena
+            ON CONFLICT DO NOTHING
+        """
+    with schema_editor.connection.cursor() as cursor:
+        cursor.execute(sql)
 
 
 class Migration(migrations.Migration):

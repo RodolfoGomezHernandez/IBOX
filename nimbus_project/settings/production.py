@@ -5,7 +5,12 @@ DEBUG = False
 
 SECRET_KEY = config('SECRET_KEY')
 FIELD_ENCRYPTION_KEYS = config('FIELD_ENCRYPTION_KEYS', cast=lambda v: [s.strip() for s in v.split(',') if s.strip()])
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=lambda v: [s.strip() for s in v.split(',')])
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=lambda v: [s.strip() for s in v.split(',') if s.strip()])
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='',
+    cast=lambda v: [s.strip() for s in v.split(',') if s.strip()],
+)
 
 DATABASES = {
     'default': {
