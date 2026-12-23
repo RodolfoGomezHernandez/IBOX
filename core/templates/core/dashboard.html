@@ -141,8 +141,10 @@
         </div>
     </div>
 
-    <!-- TARJETA DESTACADA HERO (ESTILO TOTAL SALES CARD DE DURALUX) -->
-    <div class="overflow-hidden rounded-[6px] border border-[#e5e7eb] bg-white shadow-sm">
+    <!-- FILA PRINCIPAL: HERO + MÓDULOS (3/4) Y CALENDARIO COMPACTO (1/4) -->
+    <div class="grid grid-cols-1 xl:grid-cols-4 gap-5 items-start">
+        <!-- TARJETA DESTACADA HERO (3/4 DE PANTALLA) -->
+        <div class="xl:col-span-3 overflow-hidden rounded-[6px] border border-[#e5e7eb] bg-white shadow-sm">
         <div class="bg-[#3454d1] p-6 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div class="max-w-2xl">
                 <div class="inline-flex items-center gap-2 rounded-[4px] bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white border border-white/20 mb-3">
@@ -226,6 +228,45 @@
                 {% endif %}
             </div>
         </div>
+        </div>
+
+        <!-- CALENDARIO OPERACIONAL COMPACTO (1/4 DE PANTALLA) -->
+        <div class="xl:col-span-1 card border border-[#e6ebf2] shadow-sm rounded-[6px] overflow-hidden mb-0" id="bopsDashboardCalendarCard">
+            <div class="card-header bg-white border-bottom py-2.5 px-3 d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <i data-feather="calendar" style="width: 15px; height: 15px;" class="text-primary shrink-0"></i>
+                    <h6 class="mb-0 fw-bold text-[#283c50] fs-13 text-truncate" id="bopsCalMonthTitle">Calendario</h6>
+                </div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Navegación de calendario">
+                    <button type="button" class="btn btn-sm btn-light-brand px-1.5 py-1" id="bopsCalPrev" title="Mes anterior">
+                        <i data-feather="chevron-left" style="width: 13px; height: 13px;"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light-brand fw-semibold px-2 py-1 fs-11" id="bopsCalToday">Hoy</button>
+                    <button type="button" class="btn btn-sm btn-light-brand px-1.5 py-1" id="bopsCalNext" title="Mes siguiente">
+                        <i data-feather="chevron-right" style="width: 13px; height: 13px;"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="grid grid-cols-7 border-bottom bg-[#f8fafc] text-center fs-10 fw-bold text-uppercase text-muted py-1.5">
+                    <div>L</div>
+                    <div>M</div>
+                    <div>X</div>
+                    <div>J</div>
+                    <div>V</div>
+                    <div>S</div>
+                    <div>D</div>
+                </div>
+                <div id="bopsCalGrid" class="grid grid-cols-7"></div>
+            </div>
+            <div class="card-footer bg-[#f8fafc] border-top py-2.5 px-3">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <div class="fs-11 fw-bold text-[#283c50] text-truncate" id="bopsCalSelectedLabel">Agenda del día</div>
+                    <div class="fs-10 text-muted shrink-0" id="bopsCalSelectedCount"></div>
+                </div>
+                <div id="bopsCalDayEvents" class="mt-1.5 d-flex flex-column gap-1.5"></div>
+            </div>
+        </div>
     </div>
 
     <!-- ACCESOS RÁPIDOS DE CONFIGURACIÓN & MAESTROS -->
@@ -249,7 +290,7 @@
                 </div>
             </a>
 
-            <a href="{% url 'configuracion_temporadas' %}" class="flex items-center gap-3.5 p-4 rounded-[6px] border border-[#e5e7eb] hover:border-[#3454d1] hover:bg-[#ebeefa]/30 transition group">
+            <a href="{% url 'operaciones:operaciones_temporadas:index' %}" class="flex items-center gap-3.5 p-4 rounded-[6px] border border-[#e5e7eb] hover:border-[#3454d1] hover:bg-[#ebeefa]/30 transition group">
                 <div class="w-10 h-10 rounded-[6px] bg-[#e1fbed] text-[#17c666] flex items-center justify-center shrink-0 group-hover:scale-105 transition">
                     <i data-feather="calendar" style="width: 18px; height: 18px;"></i>
                 </div>
@@ -283,4 +324,203 @@
     {% endif %}
 
 </div>
+
+{{ dashboard_calendar_events|json_script:"bops-dashboard-calendar-events" }}
+<style>
+    .bops-cal-cell {
+        min-height: 40px;
+        border-right: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 4px 2px;
+        background: #ffffff;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        transition: background-color 0.15s ease;
+    }
+    .bops-cal-cell:nth-child(7n) {
+        border-right: none;
+    }
+    .bops-cal-cell:hover {
+        background: #f8fafc;
+    }
+    .bops-cal-cell.is-outside {
+        background: #fafbfc;
+        color: #94a3b8;
+    }
+    .bops-cal-cell.is-selected {
+        background: #f1f5ff;
+        box-shadow: inset 0 0 0 1.5px #3454d1;
+    }
+    .bops-cal-day-num {
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 11px;
+        font-weight: 600;
+        color: #283c50;
+    }
+    .bops-cal-cell.is-outside .bops-cal-day-num {
+        color: #cbd5e1;
+        font-weight: 500;
+    }
+    .bops-cal-day-num.is-today {
+        background: #3454d1;
+        color: #ffffff !important;
+        font-weight: 700;
+    }
+    .bops-cal-dots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        margin-top: 2px;
+        min-height: 6px;
+    }
+    .bops-cal-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .bops-cal-dot.type-temporada { background: #3454d1; }
+    .bops-cal-dot.type-operaciones { background: #17c666; }
+    .bops-cal-dot.type-reclutamiento { background: #ffa21d; }
+</style>
+<script>
+(function() {
+    const rawNode = document.getElementById('bops-dashboard-calendar-events');
+    const events = rawNode ? JSON.parse(rawNode.textContent || '[]') : [];
+    const eventsByDate = {};
+    events.forEach((ev) => {
+        if (!ev.date) return;
+        if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
+        eventsByDate[ev.date].push(ev);
+    });
+
+    const MESES = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+
+    const todayIso = '{{ today_iso|default:"" }}';
+    const baseDate = todayIso ? new Date(todayIso + 'T00:00:00') : new Date();
+    let viewYear = baseDate.getFullYear();
+    let viewMonth = baseDate.getMonth();
+    let selectedIso = formatIso(baseDate);
+
+    const gridEl = document.getElementById('bopsCalGrid');
+    const titleEl = document.getElementById('bopsCalMonthTitle');
+    const selLabelEl = document.getElementById('bopsCalSelectedLabel');
+    const selCountEl = document.getElementById('bopsCalSelectedCount');
+    const dayEventsEl = document.getElementById('bopsCalDayEvents');
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    function formatIso(d) {
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+
+    function renderSelectedDay(iso) {
+        selectedIso = iso;
+        const parts = iso.split('-');
+        const label = parts.length === 3 ? (parseInt(parts[2], 10) + ' de ' + MESES[parseInt(parts[1], 10) - 1] + ' de ' + parts[0]) : iso;
+        selLabelEl.textContent = 'Agenda del ' + label;
+
+        const list = eventsByDate[iso] || [];
+        selCountEl.textContent = list.length ? (list.length + ' hito(s) registrado(s)') : 'Sin hitos registrados';
+        dayEventsEl.innerHTML = '';
+
+        if (!list.length) {
+            const empty = document.createElement('span');
+            empty.className = 'fs-12 text-muted';
+            empty.textContent = 'No hay hitos de temporada, producción o reclutamiento programados para esta fecha.';
+            dayEventsEl.appendChild(empty);
+            return;
+        }
+
+        list.forEach((ev) => {
+            const item = document.createElement('div');
+            item.className = 'px-3 py-2 rounded border bg-white d-flex flex-column';
+            const badge = document.createElement('span');
+            badge.className = 'fs-12 fw-bold text-dark';
+            badge.textContent = ev.title;
+            const detail = document.createElement('span');
+            detail.className = 'fs-11 text-muted';
+            detail.textContent = ev.detail || '';
+            item.appendChild(badge);
+            item.appendChild(detail);
+            dayEventsEl.appendChild(item);
+        });
+    }
+
+    function renderCalendar() {
+        titleEl.textContent = MESES[viewMonth] + ' ' + viewYear;
+        gridEl.innerHTML = '';
+
+        const firstDay = new Date(viewYear, viewMonth, 1);
+        const startOffset = (firstDay.getDay() + 6) % 7; // Lunes = 0
+        const startDate = new Date(viewYear, viewMonth, 1 - startOffset);
+        const todayKey = formatIso(baseDate);
+
+        for (let i = 0; i < 42; i++) {
+            const cellDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+            const iso = formatIso(cellDate);
+            const isOutside = cellDate.getMonth() !== viewMonth;
+
+            const cell = document.createElement('div');
+            cell.className = 'bops-cal-cell' + (isOutside ? ' is-outside' : '') + (iso === selectedIso ? ' is-selected' : '');
+            cell.addEventListener('click', () => {
+                selectedIso = iso;
+                renderCalendar();
+            });
+
+            const num = document.createElement('span');
+            num.className = 'bops-cal-day-num' + (iso === todayKey ? ' is-today' : '');
+            num.textContent = cellDate.getDate();
+            cell.appendChild(num);
+
+            const dayEvents = eventsByDate[iso] || [];
+            if (dayEvents.length) {
+                const dots = document.createElement('div');
+                dots.className = 'bops-cal-dots';
+                dayEvents.slice(0, 3).forEach((ev) => {
+                    const dot = document.createElement('span');
+                    dot.className = 'bops-cal-dot type-' + (ev.type || 'temporada');
+                    dot.title = ev.title;
+                    dots.appendChild(dot);
+                });
+                cell.appendChild(dots);
+            }
+
+            gridEl.appendChild(cell);
+        }
+
+        renderSelectedDay(selectedIso);
+    }
+
+    document.getElementById('bopsCalPrev')?.addEventListener('click', () => {
+        viewMonth--;
+        if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+        renderCalendar();
+    });
+    document.getElementById('bopsCalNext')?.addEventListener('click', () => {
+        viewMonth++;
+        if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+        renderCalendar();
+    });
+    document.getElementById('bopsCalToday')?.addEventListener('click', () => {
+        viewYear = baseDate.getFullYear();
+        viewMonth = baseDate.getMonth();
+        selectedIso = formatIso(baseDate);
+        renderCalendar();
+    });
+
+    renderCalendar();
+})();
+</script>
 {% endblock %}

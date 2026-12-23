@@ -1350,7 +1350,7 @@
                     {% endif %}
 
                     <!-- APLICACIÓN PRINCIPAL: GERENCIA DE OPERACIONES -->
-                    {% if request.user.is_superuser or request.user|tiene_permiso:"operaciones.ver" or request.user|tiene_permiso:"faenas.ver" or request.user|tiene_permiso:"inventario.ver" or request.user|tiene_permiso:"compras.ver" or request.user|tiene_permiso:"produccion.ver" %}
+                    {% if request.user.is_superuser or request.user|tiene_permiso:"operaciones.ver" or request.user|tiene_permiso:"temporadas.ver" or request.user|tiene_permiso:"faenas.ver" or request.user|tiene_permiso:"inventario.ver" or request.user|tiene_permiso:"compras.ver" or request.user|tiene_permiso:"produccion.ver" %}
                     <li class="nxl-item nxl-caption">
                         <label>Gerencia de Operaciones</label>
                     </li>
@@ -1366,6 +1366,14 @@
                                 <a href="{% url 'operaciones:hub' %}" class="nxl-link d-flex align-items-center gap-2">
                                     <i data-feather="activity" style="width: 14px; height: 14px;"></i>
                                     <span>Resumen Operaciones</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if request.user.is_superuser or request.user|tiene_permiso:"temporadas.ver" %}
+                            <li class="nxl-item {% if '/operaciones/temporadas/' in request.path %}active{% endif %}">
+                                <a href="{% url 'operaciones:operaciones_temporadas:index' %}" class="nxl-link d-flex align-items-center gap-2">
+                                    <i data-feather="calendar" style="width: 14px; height: 14px;"></i>
+                                    <span>Temporadas</span>
                                 </a>
                             </li>
                             {% endif %}
@@ -1488,6 +1496,93 @@
                     <span class="fs-10 text-uppercase fw-bold text-primary tracking-wider lh-1">BOPS &bull; Business Operations Platform Suite</span>
                     <h5 class="mb-0 fw-bold text-dark mt-1">{% block header_title %}Panel Principal{% endblock %}</h5>
                 </div>
+
+                <!-- SELECTOR GLOBAL DE TEMPORADA (BANNER SUPERIOR JUNTO AL TÍTULO) -->
+                <div class="vr d-none d-md-block mx-2 my-3 text-muted opacity-25"></div>
+                <div class="dropdown nxl-h-item" id="headerTemporadaSelector">
+                    <button type="button"
+                            class="btn btn-sm btn-light-brand d-inline-flex align-items-center gap-2 dropdown-toggle"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            title="Cambiar temporada activa del ERP">
+                        <i data-feather="calendar" style="width: 14px; height: 14px;" class="text-primary"></i>
+                        <span class="fw-semibold text-truncate" style="max-width: 190px;">
+                            {% if MODO_TODAS_TEMPORADAS %}
+                                Todas las Temporadas
+                            {% elif TEMPORADA_ACTIVA_GLOBAL %}
+                                {{ TEMPORADA_ACTIVA_GLOBAL.nombre }}
+                            {% else %}
+                                Sin Temporada
+                            {% endif %}
+                        </span>
+                        {% if TEMPORADA_ACTIVA_GLOBAL and not MODO_TODAS_TEMPORADAS %}
+                            {% if TEMPORADA_ACTIVA_GLOBAL.estado == 'EN_CURSO' %}
+                                <span class="badge bg-soft-success text-success fs-10 d-none d-lg-inline">En Curso</span>
+                            {% elif TEMPORADA_ACTIVA_GLOBAL.estado == 'PLANIFICADA' %}
+                                <span class="badge bg-soft-warning text-warning fs-10 d-none d-lg-inline">Planificada</span>
+                            {% else %}
+                                <span class="badge bg-soft-secondary text-secondary fs-10 d-none d-lg-inline">Cerrada</span>
+                            {% endif %}
+                        {% endif %}
+                    </button>
+                    <div class="dropdown-menu nxl-h-dropdown p-0 shadow-lg border-gray-200" style="width: 310px;">
+                        <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark fs-13">Temporada de Trabajo</h6>
+                                <span class="fs-11 text-muted">Cambia el contexto operativo del ERP</span>
+                            </div>
+                        </div>
+                        <div class="py-1" style="max-height: 280px; overflow-y: auto;">
+                            {% for temp in TEMPORADAS_DISPONIBLES %}
+                            <form method="post" action="{% url 'cambiar_temporada_activa' %}" class="m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="temporada_id" value="{{ temp.id }}">
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit"
+                                        class="dropdown-item d-flex align-items-center justify-content-between gap-2 py-2 px-3 fs-12 {% if TEMPORADA_ACTIVA_GLOBAL and TEMPORADA_ACTIVA_GLOBAL.id == temp.id and not MODO_TODAS_TEMPORADAS %}bg-soft-primary text-primary fw-bold{% else %}fw-medium text-dark{% endif %}">
+                                    <span class="text-truncate">{{ temp.nombre }}</span>
+                                    <span class="d-inline-flex align-items-center gap-1 shrink-0">
+                                        {% if temp.estado == 'EN_CURSO' %}
+                                            <span class="badge bg-soft-success text-success fs-10">Activa</span>
+                                        {% elif temp.estado == 'PLANIFICADA' %}
+                                            <span class="badge bg-soft-warning text-warning fs-10">Plan</span>
+                                        {% else %}
+                                            <span class="badge bg-soft-secondary text-secondary fs-10">Cerrada</span>
+                                        {% endif %}
+                                    </span>
+                                </button>
+                            </form>
+                            {% empty %}
+                            <div class="px-3 py-2 fs-12 text-muted">No hay temporadas configuradas.</div>
+                            {% endfor %}
+                            <div class="dropdown-divider my-1"></div>
+                            <form method="post" action="{% url 'cambiar_temporada_activa' %}" class="m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="temporada_id" value="todas">
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit"
+                                        class="dropdown-item d-flex align-items-center justify-content-between py-2 px-3 fs-12 {% if MODO_TODAS_TEMPORADAS %}bg-soft-primary text-primary fw-bold{% else %}text-muted{% endif %}">
+                                    <span>Todas las Temporadas (Histórico)</span>
+                                    <i data-feather="layers" style="width: 13px; height: 13px;"></i>
+                                </button>
+                            </form>
+                        </div>
+                        {% if request.user.is_superuser or request.user|tiene_permiso:"temporadas.ver" %}
+                        <div class="p-2 border-top bg-light">
+                            <a href="{% url 'operaciones:operaciones_temporadas:index' %}" class="btn btn-sm btn-light-brand w-100 d-inline-flex align-items-center justify-content-center gap-1 fs-12">
+                                <i data-feather="sliders" style="width: 13px; height: 13px;"></i>
+                                <span>Administrar Temporadas</span>
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- INDICADOR INFORMATIVO DE SEMANA ACTUAL (ISO) -->
+                <span class="badge bg-soft-primary text-primary border border-primary-subtle d-none d-sm-inline-flex align-items-center gap-1 px-2.5 py-2 fs-12 fw-semibold"
+                      title="Semana ISO actual">
+                    <span>Semana {{ SEMANA_ACTUAL_ISO }}</span>
+                </span>
             </div>
 
             <!-- Header Right: CONTROLES CANÓNICOS DURALUX -->
@@ -1621,6 +1716,23 @@
         <!-- CONTENIDO DE LA PÁGINA -->
         <div class="nxl-content p-4 p-md-5">
             <div class="main-content">
+                {% if TEMPORADA_ACTIVA_GLOBAL and TEMPORADA_ACTIVA_GLOBAL.estado == 'FINALIZADA' and not MODO_TODAS_TEMPORADAS %}
+                <div class="alert alert-secondary border d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-4 fs-12" role="status">
+                    <div class="d-flex align-items-center gap-2">
+                        <i data-feather="lock" style="width: 15px; height: 15px;" class="text-secondary"></i>
+                        <span>
+                            Consultando temporada cerrada: <strong>{{ TEMPORADA_ACTIVA_GLOBAL.nombre }}</strong> (modo histórico para comparativos).
+                        </span>
+                    </div>
+                    <form method="post" action="{% url 'cambiar_temporada_activa' %}" class="m-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="temporada_id" value="">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-sm btn-light-brand py-1 px-2 fs-11">Volver a Temporada Vigente</button>
+                    </form>
+                </div>
+                {% endif %}
+
                 {% if messages %}
                 <div class="mb-4">
                     {% for message in messages %}

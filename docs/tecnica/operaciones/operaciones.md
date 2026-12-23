@@ -2,7 +2,7 @@
 
 ## 1. Arquitectura de Dominio y Relaciones Intermodulares
 
-La Gerencia de Operaciones (`apps/operaciones/`) agrupa cuatro módulos propietarios (`faenas`, `inventario`, `compras`, `produccion`) que consumen entidades maestras de `dotacion` y `reclutamiento` sin duplicarlas.
+La Gerencia de Operaciones (`apps/operaciones/`) agrupa cinco módulos propietarios (`temporadas`, `faenas`, `inventario`, `compras`, `produccion`) que consumen entidades maestras de `dotacion` y `reclutamiento` sin duplicarlas.
 
 ```mermaid
 flowchart TD
@@ -56,6 +56,10 @@ flowchart TD
 
 ## 2. Modelos y Restricciones por Submódulo
 
+### 2.0 Temporadas y Campañas (`apps/operaciones/temporadas/models.py`)
+- `HistorialAperturaTemporada`: trazabilidad de apertura de cada temporada, campaña origen, colaboradores permanentes heredados y faenas/cuadrillas clonadas.
+- Integración con `dotacion.TipoContrato.hereda_a_nueva_temporada` y `dotacion.DotacionTemporada` para preservar la foto histórica de cada campaña y permitir comparativos inter-temporada.
+
 ### 2.1 Faenas (`apps/operaciones/faenas/models.py`)
 - `Faena`: FK `temporada` (`reclutamiento.Temporada`), `centro_costo` (`dotacion.CentroCosto`), `responsable` (`dotacion.Colaborador`).
 - `Cuadrilla`: FK `faena`, `turno` (`dotacion.Turno`), `supervisor` (`dotacion.Colaborador`).
@@ -79,6 +83,13 @@ flowchart TD
 ---
 
 ## 3. Catálogo de Endpoints y Servicios Transaccionales
+
+### 3.0 Temporadas (`/operaciones/temporadas/`)
+| Ruta | `url_name` | Vista | Servicio Principal (`temporadas_service.py`) |
+| :--- | :--- | :--- | :--- |
+| `/operaciones/temporadas/` | `operaciones_temporadas:index` | `temporadas_index_view` | Listado de campañas, historial de aperturas y comparativo |
+| `/operaciones/temporadas/abrir/` | `operaciones_temporadas:abrir` | `abrir_temporada_view` | `abrir_nueva_temporada()` (herencia de indefinidos + clonación de faenas) |
+| `/operaciones/temporadas/<int:temporada_id>/estado/` | `operaciones_temporadas:cambiar_estado` | `cambiar_estado_temporada_view` | `cerrar_temporada()` / activación / reapertura |
 
 ### 3.1 Hub y Faenas (`/operaciones/` y `/operaciones/faenas/`)
 | Ruta | `url_name` | Vista | Servicio Principal (`faenas_service.py`) |

@@ -16,6 +16,7 @@ Este documento describe la arquitectura oficial por Gerencias de **BOPS ERP**, l
 | **Administración y Finanzas — RRHH** | `apps/administracion_finanzas/rrhh/` | `dotacion` | Maestro Organizacional, directorio de colaboradores, fichas, modificaciones laborales, historial de estados y prescindibles |
 | **Administración y Finanzas — Asistencia** | `apps/administracion_finanzas/rrhh/asistencia/` | `asistencia` | Reglas de turno, biometría local, marcajes, incidencias y cierre mensual |
 | **Operaciones — Hub** | `apps/operaciones/` | `operaciones` | Tablero resumen de la Gerencia de Operaciones, auditoría transversal y exportación |
+| **Operaciones — Temporadas** | `apps/operaciones/temporadas/` | `temporadas` | Gestión operativa de temporadas/campañas como caja contenedora, apertura con herencia de contratos permanentes, cierre histórico y comparativos |
 | **Operaciones — Faenas** | `apps/operaciones/faenas/` | `faenas` | Faenas operativas de temporada, cuadrillas y asignación de colaboradores |
 | **Operaciones — Inventario y EPP** | `apps/operaciones/inventario/` | `inventario` | Bodegas, catálogo de productos, stock, kardex de movimientos y entrega de EPP por tallas |
 | **Operaciones — Compras** | `apps/operaciones/compras/` | `compras` | Proveedores, requisiciones internas, órdenes de compra (OC) y recepciones en bodega |
@@ -77,6 +78,9 @@ Todos los permisos se validan en backend con `@group_required` / `tiene_permiso(
 | Dotación | HACER | `dotacion.subir_fotos` | Carga Masiva de Fotografías | `RRHH_Dotacion`, `Administrador` |
 | Dotación | HACER | `dotacion.configurar` | Configuración y Sincronización | `RRHH_Dotacion`, `Administrador` |
 | Operaciones | VER | `operaciones.ver` | Ver Hub Gerencia de Operaciones | `Operaciones`, `Administrador` |
+| Operaciones | VER | `temporadas.ver` | Ver Temporadas y Comparativos | `Operaciones`, `Jefatura_Operaciones`, `Administrador`, `RRHH_Dotacion`, `Reclutamiento`, `GDO` |
+| Operaciones | HACER | `temporadas.gestionar` | Gestionar Apertura y Cierre de Temporadas | `Operaciones`, `Jefatura_Operaciones`, `Administrador` |
+| Operaciones | VER | `temporadas.cambiar_contexto` | Cambiar Temporada Activa en Sesión | `Operaciones`, `Jefatura_Operaciones`, `Administrador`, `RRHH_Dotacion`, `RRHH_Asistencia`, `Reclutamiento`, `Compras`, `Bodega`, `Packing`, `GDO`, `Configuración` |
 | Operaciones | VER | `faenas.ver` | Ver Faenas y Cuadrillas | `Operaciones`, `Administrador` |
 | Operaciones | HACER | `faenas.gestionar` | Gestionar Faenas y Cuadrillas | `Operaciones`, `Administrador` |
 | Operaciones | VER | `inventario.ver` | Ver Inventario, Kardex y EPP | `Operaciones`, `Bodega`, `Administrador` |

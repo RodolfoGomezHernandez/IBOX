@@ -304,6 +304,12 @@ class TipoContrato(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
     nombre_normalizado = models.CharField(max_length=100, unique=True, db_index=True)
     codigo = models.CharField(max_length=20, blank=True, null=True)
+    hereda_a_nueva_temporada = models.BooleanField(
+        default=False,
+        db_index=True,
+        verbose_name='Hereda a nueva temporada',
+        help_text='Si está activo (ej. Indefinido), los colaboradores vigentes con este contrato se heredan automáticamente al abrir una nueva temporada.',
+    )
     activo = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -1991,3 +1997,76 @@ class RotacionMensual(models.Model):
         ]
         verbose_name = 'Rotacion Mensual'
         verbose_name_plural = 'Rotacion Mensual'
+
+
+class DotacionTemporada(models.Model):
+    """
+    Foto contractual y operativa de un Colaborador dentro de una Temporada específica.
+    Permite que cada temporada funcione como una caja histórica comparable y que los
+    colaboradores permanentes (ej. Indefinido) se hereden a nuevas campañas sin
+    sobrescribir ni perder su historial de temporadas anteriores.
+    """
+
+    colaborador = models.ForeignKey(
+        Colaborador,
+        on_delete=models.CASCADE,
+        related_name='registros_temporada',
+        verbose_name='Colaborador',
+    )
+    temporada = models.ForeignKey(
+        'reclutamiento.Temporada',
+        on_delete=models.CASCADE,
+        related_name='dotacion_temporada',
+        verbose_name='Temporada / Campaña',
+    )
+    faena = models.ForeignKey(
+        'faenas.Faena',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='dotacion_temporada',
+        verbose_name='Faena / Planta',
+    )
+    tipo_contrato = models.CharField(max_length=50, null=True, blank=True)
+    cargo = models.CharField(max_length=100, null=True, blank=True)
+    area = models.CharField(max_length=100, null=True, blank=True)
+    seccion = models.CharField(max_length=100, null=True, blank=True)
+    centro_costo = models.CharField(max_length=100, null=True, blank=True)
+    turno = models.CharField(max_length=150, null=True, blank=True)
+    estado = models.CharField(
+        max_length=20,
+        choices=Colaborador.Estado.choices,
+        default=Colaborador.Estado.VIGENTE,
+        db_index=True,
+    )
+    fecha_ingreso = models.DateField(null=True, blank=True)
+    fecha_termino = models.DateField(null=True, blank=True)
+    es_heredado = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text='Indica si la ficha fue heredada automáticamente al abrir la temporada.',
+    )
+    temporada_origen = models.ForeignKey(
+        'reclutamiento.Temporada',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='herencias_generadas',
+        verbose_name='Temporada de Origen',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-temporada__fecha_inicio', 'colaborador__nombre_completo']
+        verbose_name = 'Dotación por Temporada'
+        verbose_name_plural = 'Dotación por Temporada'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['colaborador', 'temporada'],
+                name='uniq_dotacion_colaborador_temporada',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.colaborador.nombre_completo} — {self.temporada.nombre}'

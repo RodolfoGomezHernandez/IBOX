@@ -911,6 +911,72 @@ def my_profile(request):
     return render(request, 'core/my_profile.html', context)
 
 
+def _build_dashboard_calendar_events(request):
+    """Construye los hitos del calendario principal acotados a la temporada activa."""
+    eventos = []
+    try:
+        from apps.administracion_finanzas.personas.models import SolicitudDotacion, Temporada
+        from apps.operaciones.produccion.models import OrdenTrabajoPacking
+
+        session_val = request.session.get('temporada_activa_id')
+        temporada_id = None
+        if session_val and session_val != 'todas':
+            try:
+                temporada_id = int(session_val)
+            except (ValueError, TypeError):
+                temporada_id = None
+
+        temps_qs = Temporada.objects.all()
+        if temporada_id:
+            temps_qs = temps_qs.filter(id=temporada_id)
+
+        for temp in temps_qs[:20]:
+            if temp.fecha_inicio:
+                eventos.append({
+                    'date': temp.fecha_inicio.isoformat(),
+                    'title': f'Inicio: {temp.nombre}',
+                    'type': 'temporada',
+                    'detail': f'Inicio de campaña ({temp.get_estado_display()})',
+                })
+            if temp.fecha_fin:
+                eventos.append({
+                    'date': temp.fecha_fin.isoformat(),
+                    'title': f'Término: {temp.nombre}',
+                    'type': 'temporada',
+                    'detail': f'Cierre estimado/real de campaña ({temp.get_estado_display()})',
+                })
+
+        ots_qs = OrdenTrabajoPacking.objects.select_related('faena', 'linea').order_by('-fecha_programada')
+        if temporada_id:
+            ots_qs = ots_qs.filter(temporada_id=temporada_id)
+        for ot in ots_qs[:40]:
+            fecha_ot = getattr(ot, 'fecha_programada', None)
+            if fecha_ot:
+                eventos.append({
+                    'date': fecha_ot.isoformat(),
+                    'title': f'OT {ot.codigo}',
+                    'type': 'operaciones',
+                    'detail': f'{ot.faena.nombre if ot.faena else "Packing"} — {ot.especie_variedad or "Producción"}',
+                })
+
+        sols_qs = SolicitudDotacion.objects.order_by('-fecha_solicitud')
+        if temporada_id:
+            sols_qs = sols_qs.filter(temporada_id=temporada_id)
+        for sol in sols_qs[:40]:
+            fecha_sol = getattr(sol, 'fecha_ingreso_requerida', None) or getattr(sol, 'fecha_solicitud', None)
+            if fecha_sol:
+                fecha_iso = fecha_sol.date().isoformat() if hasattr(fecha_sol, 'date') else fecha_sol.isoformat()
+                eventos.append({
+                    'date': fecha_iso,
+                    'title': f'Solicitud: {sol.cargo or "Dotación"}',
+                    'type': 'reclutamiento',
+                    'detail': f'Vacantes: {getattr(sol, "vacantes", 1)} — {sol.area or "General"}',
+                })
+    except Exception:
+        pass
+    return eventos
+
+
 @login_required
 def dashboard(request):
     """Portada principal de BOPS ERP."""
@@ -921,6 +987,8 @@ def dashboard(request):
     context = {
         'is_gdo_user': is_gdo_user,
         'today_label': _format_spanish_date(today),
+        'today_iso': today.isoformat(),
+        'dashboard_calendar_events': _build_dashboard_calendar_events(request),
         'home_links': _build_home_links(
             visible_modules,
             is_gdo_user=is_gdo_user,

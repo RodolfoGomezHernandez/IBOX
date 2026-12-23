@@ -3,6 +3,7 @@ Context Processors globales para BOPS ERP.
 Inyecta el contexto de Temporada activa y listado de temporadas para el ERP.
 """
 from typing import Dict, Any
+from django.utils import timezone
 
 
 def contexto_temporada(request) -> Dict[str, Any]:
@@ -45,6 +46,7 @@ def contexto_temporada(request) -> Dict[str, Any]:
             'TEMPORADAS_DISPONIBLES': temporadas,
             'TEMPORADA_ACTIVA_GLOBAL': temporada_activa,
             'MODO_TODAS_TEMPORADAS': modo_todas,
+            'SEMANA_ACTUAL_ISO': timezone.localdate().isocalendar()[1],
         }
     except Exception:
         # Fallback de seguridad ante migraciones o tablas pendientes
@@ -52,4 +54,5 @@ def contexto_temporada(request) -> Dict[str, Any]:
             'TEMPORADAS_DISPONIBLES': [],
             'TEMPORADA_ACTIVA_GLOBAL': None,
             'MODO_TODAS_TEMPORADAS': True,
+            'SEMANA_ACTUAL_ISO': timezone.localdate().isocalendar()[1],
         }

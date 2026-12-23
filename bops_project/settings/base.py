@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'apps.administracion_finanzas.personas.apps.PersonasConfig',
     'apps.administracion_finanzas.rrhh.asistencia.apps.AsistenciaConfig',
     'apps.operaciones.apps.OperacionesConfig',
+    'apps.operaciones.temporadas.apps.TemporadasConfig',
     'apps.operaciones.faenas.apps.FaenasConfig',
     'apps.operaciones.inventario.apps.InventarioConfig',
     'apps.operaciones.compras.apps.ComprasConfig',
