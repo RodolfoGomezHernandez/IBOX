@@ -9,14 +9,14 @@
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div class="border-l-4 border-[#FF5500] pl-4">
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5500]">Centro de Alertas</p>
-            <h1 class="text-2xl font-bold text-[var(--aurora-charcoal)]">Historial de Notificaciones</h1>
+            <h1 class="text-2xl font-bold text-[var(--bops-charcoal)]">Historial de Notificaciones</h1>
             <p class="text-xs text-slate-500 mt-1">Revisa todas las actividades, menciones y asignaciones dirigidas a tu usuario.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-4 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
                 <div class="text-center">
                     <span class="block text-[10px] font-bold uppercase text-slate-400">Total</span>
-                    <span class="text-lg font-black text-[var(--aurora-navy)]">{{ total_notificaciones }}</span>
+                    <span class="text-lg font-black text-[var(--bops-navy)]">{{ total_notificaciones }}</span>
                 </div>
                 <div class="h-7 w-px bg-slate-200"></div>
                 <div class="text-center">
@@ -28,7 +28,7 @@
             <button
                 type="button"
                 id="btnMarcarTodasCentro"
-                class="inline-flex items-center gap-2 rounded-xl bg-[var(--aurora-navy)] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--aurora-navy-soft)] shadow-sm"
+                class="inline-flex items-center gap-2 rounded-xl bg-[var(--bops-navy)] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--bops-primary-deep)] shadow-sm"
             >
                 <i class="fa-solid fa-check-double text-xs text-[#FF5500]"></i>
                 Marcar todas leídas
@@ -44,7 +44,7 @@
             <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 shrink-0">
                 <a
                     href="?estado=todas{% if modulo_filtro %}&modulo={{ modulo_filtro }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
-                    class="px-4 py-2 text-xs font-bold rounded-lg transition {% if estado_filtro != 'no_leidas' %}bg-white text-[var(--aurora-navy)] shadow-sm{% else %}text-slate-500 hover:text-slate-900{% endif %}"
+                    class="px-4 py-2 text-xs font-bold rounded-lg transition {% if estado_filtro != 'no_leidas' %}bg-white text-[var(--bops-navy)] shadow-sm{% else %}text-slate-500 hover:text-slate-900{% endif %}"
                 >
                     Todas las alertas
                 </a>
@@ -66,7 +66,7 @@
                     <select
                         name="modulo"
                         onchange="this.form.submit()"
-                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-[var(--aurora-orange)] focus:outline-none shadow-sm"
+                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-[var(--bops-primary)] focus:outline-none shadow-sm"
                     >
                         <option value="">Todos los módulos</option>
                         {% for valor, etiqueta in modulos_choices %}
@@ -81,7 +81,7 @@
                         name="q"
                         value="{{ query }}"
                         placeholder="Buscar por texto..."
-                        class="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs font-medium text-slate-700 placeholder-slate-400 focus:border-[var(--aurora-orange)] focus:outline-none shadow-sm"
+                        class="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs font-medium text-slate-700 placeholder-slate-400 focus:border-[var(--bops-primary)] focus:outline-none shadow-sm"
                     >
                 </div>
                 <button
@@ -117,7 +117,7 @@
                                 {% if photo_url %}
                                     <img src="{{ photo_url }}" alt="{{ notif.emisor.username }}" class="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200">
                                 {% else %}
-                                    <div class="w-10 h-10 rounded-full bg-[var(--aurora-navy)] text-white text-xs font-bold flex items-center justify-center ring-1 ring-white/50">
+                                    <div class="w-10 h-10 rounded-full bg-[var(--bops-navy)] text-white text-xs font-bold flex items-center justify-center ring-1 ring-white/50">
                                         {{ notif.emisor|user_initials }}
                                     </div>
                                 {% endif %}
@@ -132,7 +132,7 @@
                     <!-- Contenido -->
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2 mb-1">
-                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-[var(--aurora-navy)]">
+                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-[var(--bops-navy)]">
                                 {{ notif.get_modulo_display }}
                             </span>
                             <span class="text-[11px] text-slate-400">
@@ -146,7 +146,7 @@
                             {% endif %}
                         </div>
 
-                        <h3 class="text-sm font-bold text-[var(--aurora-charcoal)]">{{ notif.titulo }}</h3>
+                        <h3 class="text-sm font-bold text-[var(--bops-charcoal)]">{{ notif.titulo }}</h3>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed">{{ notif.mensaje }}</p>
 
                         {% if notif.emisor %}
@@ -163,7 +163,7 @@
                     <button
                         type="button"
                         onclick="marcarLeidaIndividual('{{ notif.id }}')"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-[var(--aurora-navy)] hover:bg-slate-50 transition"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-[var(--bops-navy)] hover:bg-slate-50 transition"
                         title="Marcar como leída"
                     >
                         <i class="fa-solid fa-check text-slate-400"></i>
@@ -175,7 +175,7 @@
                     <a
                         href="{{ notif.enlace }}"
                         onclick="marcarLeidaIndividual('{{ notif.id }}', false)"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--aurora-orange)] hover:bg-[var(--aurora-orange-deep)] px-3 py-1.5 text-xs font-bold text-white transition shadow-sm"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bops-primary)] hover:bg-[var(--bops-primary-deep)] px-3 py-1.5 text-xs font-bold text-white transition shadow-sm"
                     >
                         Ver recurso
                         <i class="fa-solid fa-arrow-right text-[10px]"></i>
@@ -220,7 +220,7 @@
             <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4 text-slate-300">
                 <i class="fa-regular fa-bell-slash text-2xl"></i>
             </div>
-            <h3 class="text-base font-bold text-[var(--aurora-charcoal)]">No se encontraron notificaciones</h3>
+            <h3 class="text-base font-bold text-[var(--bops-charcoal)]">No se encontraron notificaciones</h3>
             <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
                 No hay notificaciones disponibles con los filtros aplicados actualmente.
             </p>

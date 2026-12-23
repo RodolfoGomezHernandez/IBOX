@@ -7,7 +7,7 @@ from openpyxl.utils import get_column_letter
 
 
 def generar_excel_operaciones(nombre_archivo: str, titulo_hoja: str, columnas: list[str], filas: list[list]) -> HttpResponse:
-    """Construye una respuesta HTTP XLSX con estilo institucional Nimbus ERP."""
+    """Construye una respuesta HTTP XLSX con estilo institucional BOPS ERP."""
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = titulo_hoja[:31]

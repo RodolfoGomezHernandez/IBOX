@@ -17,7 +17,7 @@ class InventarioYEppTests(TestCase):
     """Pruebas de Kardex PMP, control de stock y entrega de EPP conectado a RRHH."""
 
     def setUp(self):
-        self.user = User.objects.create_superuser(username='bodeguero', password='secret', email='b@nimbus.cl')
+        self.user = User.objects.create_superuser(username='bodeguero', password='secret', email='b@bops.cl')
         self.temporada = Temporada.objects.create(nombre='TEMP 2026', fecha_inicio=date(2026, 10, 1), es_vigente_defecto=True)
         self.faena = Faena.objects.create(temporada=self.temporada, nombre='PACKING SUR', codigo='PS')
         self.bodega = Bodega.objects.create(codigo='BOD-EPP', nombre='PAÑOL EPP', tipo=Bodega.TipoBodega.EPP, faena=self.faena)

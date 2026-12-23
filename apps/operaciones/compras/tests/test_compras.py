@@ -28,7 +28,7 @@ class ComprasAbastecimientoTests(TestCase):
     """Pruebas del flujo Requisición -> Aprobación -> OC -> Recepción en Bodega (PMP)."""
 
     def setUp(self):
-        self.user = User.objects.create_superuser(username='comprador', password='secret', email='c@nimbus.cl')
+        self.user = User.objects.create_superuser(username='comprador', password='secret', email='c@bops.cl')
         self.temporada = Temporada.objects.create(nombre='TEMP CEREZA', fecha_inicio=date(2026, 11, 1), es_vigente_defecto=True)
         self.cc = CentroCosto.objects.create(codigo='CC-102', nombre='PACKING')
         self.faena = Faena.objects.create(temporada=self.temporada, nombre='PACKING CENTRAL', codigo='PC', centro_costo=self.cc)

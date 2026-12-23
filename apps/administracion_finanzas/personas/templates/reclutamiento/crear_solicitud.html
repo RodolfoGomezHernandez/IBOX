@@ -7,7 +7,7 @@ Formulario de solicitudes por sección. Modos (variable `modo`):
   editar_cargo    sección (solo lectura) + datos de un cargo
 {% endcomment %}
 
-{% block title %}{% if modo == 'editar_cargo' %}Editar Cargo #{{ cargo_obj.id }}{% elif modo == 'editar_seccion' %}Editar Sección{% elif modo == 'agregar' %}Agregar Cargos{% else %}Solicitar Dotación{% endif %} | Nimbus ERP{% endblock %}
+{% block title %}{% if modo == 'editar_cargo' %}Editar Cargo #{{ cargo_obj.id }}{% elif modo == 'editar_seccion' %}Editar Sección{% elif modo == 'agregar' %}Agregar Cargos{% else %}Solicitar Dotación{% endif %} | BOPS ERP{% endblock %}
 {% block extra_head %}
 {# Formulario: sus parámetros (ej. ?solicitud_seccion=) son acciones, no filtros a recordar. #}
 <meta name="persistir-filtros" content="no">
@@ -200,7 +200,7 @@ Formulario de solicitudes por sección. Modos (variable `modo`):
                     </tr>
                 </template>
                 <div class="flex items-center justify-between mt-2.5">
-                    <button type="button" onclick="agregarLineaCargo()" class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--aurora-sky)] hover:text-[var(--aurora-navy)] py-1.5 px-2.5 rounded-lg hover:bg-sky-50 transition">
+                    <button type="button" onclick="agregarLineaCargo()" class="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--bops-primary)] hover:text-[var(--bops-navy)] py-1.5 px-2.5 rounded-lg hover:bg-sky-50 transition">
                         + Agregar cargo
                     </button>
                     <button type="button" id="btnQuitarLineas" onclick="quitarLineasSeleccionadas()" class="hidden items-center gap-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 py-1.5 px-2.5 rounded-lg hover:bg-rose-50 transition">
@@ -420,8 +420,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 ? `${propiosSeccion.length} cargo(s) sugeridos de esta sección (${cargos.length} disponibles en total).`
                 : `${cargos.length} cargo(s) disponibles en el catálogo.`;
         }
-        if (window.NimbusSearchableSelect && typeof window.NimbusSearchableSelect.initAll === 'function') {
-            window.NimbusSearchableSelect.initAll(selectCargo.parentElement || document);
+        if (window.BopsSearchableSelect && typeof window.BopsSearchableSelect.initAll === 'function') {
+            window.BopsSearchableSelect.initAll(selectCargo.parentElement || document);
         }
     }
 
@@ -553,8 +553,8 @@ function agregarLineaCargo() {
 
     const selectCargo = fila.querySelector('select[data-campo-linea="cargo"]');
     if (selectCargo && window.prepararCargoLineaNueva) window.prepararCargoLineaNueva(selectCargo);
-    if (window.NimbusSearchableSelect && typeof window.NimbusSearchableSelect.initAll === 'function') {
-        window.NimbusSearchableSelect.initAll(fila);
+    if (window.BopsSearchableSelect && typeof window.BopsSearchableSelect.initAll === 'function') {
+        window.BopsSearchableSelect.initAll(fila);
     }
 
     const primerCampo = fila.querySelector('.searchable-select-wrapper input, select, input[type="number"]');

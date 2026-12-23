@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% load static %}
 
-{% block title %}Configuración Organizacional | Nimbus ERP{% endblock %}
+{% block title %}Configuración Organizacional | BOPS ERP{% endblock %}
 {% block header_title %}Configuración Organizacional{% endblock %}
 
 {% block content %}
@@ -1143,7 +1143,7 @@
 
         <div class="modal-body overflow-y-auto">
             <!-- Opción 1: Archivo Excel -->
-            <form id="formCargaArchivo" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" enctype="multipart/form-data" class="space-y-4" onsubmit="window.NimbusLoader?.show({ title: 'Importando Archivo Excel...', subtitle: 'Leyendo hojas y actualizando el Maestro Organizacional.', steps: ['Leyendo archivo Excel (.xlsx)...', 'Validando hojas y jerarquías...', 'Creando y actualizando catálogos...', 'Finalizando y recargando vista...'] });">
+            <form id="formCargaArchivo" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" enctype="multipart/form-data" class="space-y-4" onsubmit="window.BopsLoader?.show({ title: 'Importando Archivo Excel...', subtitle: 'Leyendo hojas y actualizando el Maestro Organizacional.', steps: ['Leyendo archivo Excel (.xlsx)...', 'Validando hojas y jerarquías...', 'Creando y actualizando catálogos...', 'Finalizando y recargando vista...'] });">
                 {% csrf_token %}
                 <input type="hidden" name="metodo_carga" value="archivo">
                 <input type="hidden" name="tab_origen" value="{{ tab }}">
@@ -1182,7 +1182,7 @@
             </form>
 
             <!-- Opción 2: Pegado Rápido -->
-            <form id="formCargaPegado" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" class="space-y-4 hidden" onsubmit="window.NimbusLoader?.show({ title: 'Procesando Pegado Rápido...', subtitle: 'Incorporando registros al catálogo seleccionado.', steps: ['Leyendo texto ingresado...', 'Validando formato y duplicados...', 'Guardando registros en base de datos...', 'Finalizando y recargando vista...'] });">
+            <form id="formCargaPegado" method="post" action="{% url 'dotacion_configuracion_importar_masivo' %}" class="space-y-4 hidden" onsubmit="window.BopsLoader?.show({ title: 'Procesando Pegado Rápido...', subtitle: 'Incorporando registros al catálogo seleccionado.', steps: ['Leyendo texto ingresado...', 'Validando formato y duplicados...', 'Guardando registros en base de datos...', 'Finalizando y recargando vista...'] });">
                 {% csrf_token %}
                 <input type="hidden" name="metodo_carga" value="pegado">
                 <input type="hidden" name="tab_origen" value="{{ tab }}">

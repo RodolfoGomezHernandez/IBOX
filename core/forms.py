@@ -172,7 +172,7 @@ def _validate_max_length_list(values, max_length, field_label):
 from django.contrib.auth.forms import PasswordChangeForm, PasswordResetForm, SetPasswordForm
 
 
-class AuroraPasswordChangeForm(PasswordChangeForm):
+class BopsPasswordChangeForm(PasswordChangeForm):
     def clean(self):
         cleaned_data = super().clean()
         old_password = cleaned_data.get('old_password')
@@ -193,13 +193,13 @@ class AuroraPasswordChangeForm(PasswordChangeForm):
         return user
 
 
-class AuroraPasswordResetForm(PasswordResetForm):
+class BopsPasswordResetForm(PasswordResetForm):
     email = forms.CharField(
         label="Correo electrónico o RUT",
         max_length=254,
         widget=forms.TextInput(attrs={
             'autocomplete': 'username',
-            'placeholder': 'Ej: usuario@aurora.cl o 12.345.678-9',
+            'placeholder': 'Ej: usuario@bops.cl o 12.345.678-9',
         })
     )
 
@@ -243,7 +243,7 @@ class AuroraPasswordResetForm(PasswordResetForm):
 
 
 
-class AuroraSetPasswordForm(SetPasswordForm):
+class BopsSetPasswordForm(SetPasswordForm):
     def save(self, commit=True):
         user = super().save(commit=commit)
         if hasattr(user, 'security_profile'):

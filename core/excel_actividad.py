@@ -7,27 +7,27 @@ from django.http import HttpResponse
 from django.utils import timezone
 
 
-AURORA_NAVY = '001E3D'
-AURORA_ORANGE = 'FF5500'
-AURORA_LIGHT_BLUE = '0284C7'
-AURORA_BG = 'F8FAFC'
-AURORA_BORDER = 'E2E8F0'
+BOPS_NAVY = '0F172A'
+BOPS_PRIMARY = '3454D1'
+BOPS_LIGHT_BLUE = '6080F5'
+BOPS_BG = 'F8FAFC'
+BOPS_BORDER = 'E2E8F0'
 
 FUENTE_TITULO = Font(name='Calibri', size=16, bold=True, color='FFFFFF')
-FUENTE_SUBTITULO = Font(name='Calibri', size=11, bold=True, color=AURORA_NAVY)
+FUENTE_SUBTITULO = Font(name='Calibri', size=11, bold=True, color=BOPS_NAVY)
 FUENTE_CABECERA = Font(name='Calibri', size=10, bold=True, color='FFFFFF')
-RELLENO_CABECERA = PatternFill('solid', fgColor=AURORA_NAVY)
-RELLENO_TITULO = PatternFill('solid', fgColor=AURORA_NAVY)
+RELLENO_CABECERA = PatternFill('solid', fgColor=BOPS_NAVY)
+RELLENO_TITULO = PatternFill('solid', fgColor=BOPS_NAVY)
 RELLENO_FILA_PAR = PatternFill('solid', fgColor='F1F5F9')
 ALINEACION_CABECERA = Alignment(horizontal='center', vertical='center', wrap_text=True)
 ALINEACION_CENTRO = Alignment(horizontal='center', vertical='center')
 ALINEACION_IZQ = Alignment(horizontal='left', vertical='center', wrap_text=True)
 
 BORDE_DELGADO = Border(
-    left=Side(style='thin', color=AURORA_BORDER),
-    right=Side(style='thin', color=AURORA_BORDER),
-    top=Side(style='thin', color=AURORA_BORDER),
-    bottom=Side(style='thin', color=AURORA_BORDER),
+    left=Side(style='thin', color=BOPS_BORDER),
+    right=Side(style='thin', color=BOPS_BORDER),
+    top=Side(style='thin', color=BOPS_BORDER),
+    bottom=Side(style='thin', color=BOPS_BORDER),
 )
 
 
@@ -47,7 +47,7 @@ def exportar_respuestas_actividad_excel(announcement):
 
     # 1. Cabecera Institucional
     ws.merge_cells('A1:G1')
-    ws['A1'] = f"NIMBUS ERP - EVALUACIÓN DE ACTIVIDAD: {announcement.title.upper()}"
+    ws['A1'] = f"BOPS ERP - EVALUACIÓN DE ACTIVIDAD: {announcement.title.upper()}"
     ws['A1'].font = FUENTE_TITULO
     ws['A1'].fill = RELLENO_TITULO
     ws['A1'].alignment = Alignment(horizontal='left', vertical='center', indent=1)

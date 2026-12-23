@@ -1,6 +1,6 @@
-# Arquitectura Modular e Integración — Nimbus Enterprise ERP
+# Arquitectura Modular e Integración — BOPS Enterprise ERP
 
-Este documento describe la arquitectura oficial por Gerencias de **Nimbus ERP**, las relaciones intermodulares entre aplicaciones y la matriz completa de permisos RBAC del sistema de diseño Duralux.
+Este documento describe la arquitectura oficial por Gerencias de **BOPS ERP**, las relaciones intermodulares entre aplicaciones y la matriz completa de permisos RBAC del sistema de diseño Duralux.
 
 > Ver también el esquema detallado de base de datos en [Diagrama Entidad-Relación (ERD)](DIAGRAMA_ENTIDAD_RELACION.md).
 
@@ -10,7 +10,8 @@ Este documento describe la arquitectura oficial por Gerencias de **Nimbus ERP**,
 
 | Gerencia / Núcleo | Ubicación en Repositorio | `app_label` Django | Responsabilidad Principal |
 | :--- | :--- | :--- | :--- |
-| **Núcleo Transversal** | `core/` | `core` | Autenticación, Jerarquía Delegada, RBAC, Auditoría SU, Notificaciones, Configuraciones globales |
+| **Configuración Raíz Django** | `bops_project/` | N/A | Settings (`base`, `local`, `production`), enrutamiento global `urls.py`, WSGI y ASGI |
+| **Núcleo Transversal** | `core/` | `core` | Autenticación, Jerarquía Delegada, RBAC, Auditoría SU, Notificaciones, Configuraciones globales, UI/UX base (`window.BopsLoader`, `window.BopsCharts`, `window.BopsSearchableSelect`, `window.BopsDatepicker`) |
 | **Administración y Finanzas — Personas** | `apps/administracion_finanzas/personas/` | `reclutamiento` | Solicitudes de selección, portal público de postulación, citaciones, base de postulantes, contratación hacia Dotación y métricas de temporada |
 | **Administración y Finanzas — RRHH** | `apps/administracion_finanzas/rrhh/` | `dotacion` | Maestro Organizacional, directorio de colaboradores, fichas, modificaciones laborales, historial de estados y prescindibles |
 | **Administración y Finanzas — Asistencia** | `apps/administracion_finanzas/rrhh/asistencia/` | `asistencia` | Reglas de turno, biometría local, marcajes, incidencias y cierre mensual |
@@ -118,4 +119,4 @@ Todos los permisos se validan en backend con `@group_required` / `tiene_permiso(
 
 - **Identificador Único de Personas:** El RUT en formato chileno estándar (`XX.XXX.XXX-X`) mediante `formatear_rut()` y `rut_variantes()` (`apps/administracion_finanzas/rrhh/rut.py`) en backend y `window.formatearRutChileno()` en frontend (`core/templates/core/base.html`).
 - **Normalización de Nacionalidades:** Catálogo canónico único en `apps/administracion_finanzas/rrhh/nacionalidades.py` (`NACIONALIDADES_OFICIALES`, `normalizar_nacionalidad()`) compartido entre `dotacion.Colaborador` y `reclutamiento.Candidato`.
-- **Feedback Bloqueante Global:** `window.NimbusLoader` en `core/templates/core/base.html` intercepta envíos de formularios y navegaciones pesadas (> 180 ms) con etapas en vivo.
+- **Feedback Bloqueante Global:** `window.BOPSLoader` en `core/templates/core/base.html` intercepta envíos de formularios y navegaciones pesadas (> 180 ms) con etapas en vivo.

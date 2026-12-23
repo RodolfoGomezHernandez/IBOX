@@ -100,7 +100,7 @@ def _construir_perfil_movil(user, identificador=''):
 @require_http_methods(["POST"])
 def mobile_login(request):
     """
-    Endpoint de autenticación para la app móvil Mi Aurora.
+    Endpoint de autenticación para la app móvil BOPS Móvil.
     Recibe identificador (RUT, usuario o correo) y contraseña.
     Retorna el perfil del colaborador y el token de sesión móvil.
     """
@@ -144,7 +144,7 @@ def mobile_login(request):
         return JsonResponse({'success': False, 'error': 'Su usuario se encuentra inactivo. Contacte a Personas.'}, status=403)
 
     if acceso_movil_revocado(user):
-        return JsonResponse({'success': False, 'error': 'Su acceso a Mi Aurora no está habilitado. Contacte a Personas.'}, status=403)
+        return JsonResponse({'success': False, 'error': 'Su acceso a BOPS Móvil no está habilitado. Contacte a Personas.'}, status=403)
 
     user.last_login = timezone.now()
     user.save(update_fields=['last_login'])

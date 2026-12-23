@@ -697,7 +697,7 @@ def _extraer_rotacion_desde_tabla(texto):
 def calcular_rotacion_mensual_periodo(year, month):
     """
     Calcula la tasa de rotacion mensual para un mes y anio especificos segun la
-    formula recomendada de Nimbus ERP:
+    formula recomendada de BOPS ERP:
         Tasa (%) = (Bajas del Mes / Dotacion Promedio del Mes) * 100
     Donde:
         Dotacion Inicio   = Colaboradores vigentes al dia 1 del mes (ingreso < inicio_mes y termino >= inicio_mes).

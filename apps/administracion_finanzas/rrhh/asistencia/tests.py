@@ -27,7 +27,7 @@ class AsistenciaModuloTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_superuser(
             username='admin_asistencia',
-            email='admin@nimbus.cl',
+            email='admin@bops.cl',
             password='PasswordTest123!',
         )
         self.turno = Turno.objects.create(

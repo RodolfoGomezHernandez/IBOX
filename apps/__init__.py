@@ -1,3 +1,3 @@
 """
-Paquete raíz de aplicaciones modulares de Nimbus Enterprise ERP.
+Paquete raíz de aplicaciones modulares de BOPS Enterprise ERP.
 """

@@ -1,6 +1,6 @@
-# Nimbus - Sistema de Nimbus ERP (Dotación y Reclutamiento)
+# BOPS — Business Operations Platform Suite (ERP)
 
-Plataforma empresarial de recursos humanos construida en **Django 6**, orientada a la gestión integral de **Dotación** y **Reclutamiento y Selección**.
+Plataforma empresarial integral (**BOPS ERP**) construida en **Django**, orientada a la gestión unificada de **Operaciones**, **Dotación**, **Asistencia** y **Reclutamiento y Selección**.
 
 ## Módulos Incluidos
 
@@ -48,8 +48,8 @@ Plataforma empresarial de recursos humanos construida en **Django 6**, orientada
 
 ### 1. Clonar el repositorio
 ```bash
-git clone https://github.com/RodolfoGomezHernandez/Nimbus.git
-cd Nimbus
+git clone <url-del-repositorio-bops>
+cd BOPS
 ```
 
 ### 2. Configurar el Entorno Virtual

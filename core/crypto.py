@@ -1,5 +1,5 @@
 """
-Módulo transversal de cifrado simétrico autenticado a nivel de campo para Nimbus ERP.
+Módulo transversal de cifrado simétrico autenticado a nivel de campo para BOPS ERP.
 
 Usa Fernet / MultiFernet (AES-128-CBC + HMAC-SHA256) de la librería `cryptography`.
 - Las llaves se leen exclusivamente desde `settings.FIELD_ENCRYPTION_KEYS` (variable de entorno).
@@ -67,7 +67,7 @@ def get_fernet():
 
 
 def is_encrypted(value):
-    """Indica si el valor ya posee el prefijo de texto cifrado de Nimbus ERP."""
+    """Indica si el valor ya posee el prefijo de texto cifrado de BOPS ERP."""
     return isinstance(value, str) and value.startswith(ENC_PREFIX)
 
 
@@ -273,7 +273,7 @@ class EncryptedDateField(models.TextField):
 
 
 def is_encrypted_bytes(data):
-    """Indica si un buffer binario ya posee la cabecera de archivo cifrado Nimbus ERP."""
+    """Indica si un buffer binario ya posee la cabecera de archivo cifrado BOPS ERP."""
     return isinstance(data, (bytes, bytearray)) and bytes(data).startswith(FILE_ENC_MAGIC)
 
 

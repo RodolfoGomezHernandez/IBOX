@@ -1,10 +1,10 @@
-# Manual de Usuario: Personas (Reclutamiento y Selección) — Nimbus ERP
+# Manual de Usuario: Personas (Reclutamiento y Selección) — BOPS ERP
 
 ## 1. Objetivo del Módulo
 Gestionar todo el ciclo de atracción, selección y contratación de personal por temporada: solicitudes de vacantes por gerencia y sección, captación mediante formulario público, base general de postulantes, citaciones a charla, validación preventiva contra prescindibles y paso automático a Dotación.
 
 ## 2. Permisos Necesarios
-| Perfil / Rol Sugerido | Permiso en Nimbus ERP | Acciones Habilitadas |
+| Perfil / Rol Sugerido | Permiso en BOPS ERP | Acciones Habilitadas |
 | :--- | :--- | :--- |
 | Consultor / Jefatura | `reclutamiento.ver` / `reclutamiento.ver_postulantes` | Consultar solicitudes de vacantes, base de postulantes y fichas |
 | Analista de Reportes | `reclutamiento.ver_reportes` / `reclutamiento.exportar` | Ver métricas históricas de temporada y exportar Excel/PDF |

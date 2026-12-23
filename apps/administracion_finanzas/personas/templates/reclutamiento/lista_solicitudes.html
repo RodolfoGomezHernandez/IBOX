@@ -1,7 +1,7 @@
 {% extends "core/base.html" %}
 {% load static %}
 
-{% block title %}Dashboard de Reclutamiento - Nimbus ERP{% endblock %}
+{% block title %}Dashboard de Reclutamiento - BOPS ERP{% endblock %}
 
 {% block content %}
 <div class="w-full mx-auto p-4 md:p-6 lg:p-8">
@@ -26,7 +26,7 @@
     <style>
         #formFiltroSolicitudes .form-control-sm,
         #formFiltroSolicitudes .form-select-sm,
-        #formFiltroSolicitudes .nimbus-ss-trigger {
+        #formFiltroSolicitudes .bops-ss-trigger {
             height: 38px;
             min-height: 38px;
         }
@@ -309,7 +309,7 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-2.5 shrink-0">
-                        <a href="{% url 'crear_solicitud' %}?solicitud_seccion={{ s.id }}" class="text-xs font-bold text-[var(--aurora-sky)] hover:underline whitespace-nowrap mr-1" title="Agregar más cargos a esta sección">
+                        <a href="{% url 'crear_solicitud' %}?solicitud_seccion={{ s.id }}" class="text-xs font-bold text-[var(--bops-primary)] hover:underline whitespace-nowrap mr-1" title="Agregar más cargos a esta sección">
                             + Agregar cargo
                         </a>
 
@@ -394,7 +394,7 @@
                                 <td class="px-3 py-3 text-slate-400 font-mono">{{ solicitud.id }}</td>
                                 <td class="px-3 py-3 min-w-[210px]">
                                     <div class="flex flex-col">
-                                        <button type="button" onclick="togglePostulantes(this)" aria-expanded="false" aria-controls="postulantes-{{ solicitud.id }}" class="inline-flex items-center gap-2 font-bold text-left text-slate-900 hover:text-[var(--aurora-sky)] group text-xs" title="Desplegar postulantes de este cargo">
+                                        <button type="button" onclick="togglePostulantes(this)" aria-expanded="false" aria-controls="postulantes-{{ solicitud.id }}" class="inline-flex items-center gap-2 font-bold text-left text-slate-900 hover:text-[var(--bops-primary)] group text-xs" title="Desplegar postulantes de este cargo">
                                             <span class="w-5 h-5 rounded-md bg-slate-100 group-hover:bg-sky-100 flex items-center justify-center text-slate-400 group-hover:text-sky-600 transition-colors shrink-0">
                                                 <i class="fa-solid fa-chevron-right text-[9px] transition-transform"></i>
                                             </span>
@@ -686,7 +686,7 @@
                 <div class="text-slate-300 text-5xl mb-4"><i class="fa-solid fa-folder-open"></i></div>
                 <h3 class="text-lg font-bold text-slate-700">No hay solicitudes activas</h3>
                 <p class="text-slate-500 mt-1 max-w-sm mx-auto">Comienza ingresando los cargos que necesita una sección para iniciar el proceso de reclutamiento.</p>
-                <a href="{% url 'crear_solicitud' %}" data-no-persist class="inline-block mt-4 bg-[var(--aurora-sky)] hover:bg-[#02639a] text-white font-bold py-2 px-6 rounded-lg transition-colors">
+                <a href="{% url 'crear_solicitud' %}" data-no-persist class="inline-block mt-4 bg-[var(--bops-primary)] hover:bg-[#02639a] text-white font-bold py-2 px-6 rounded-lg transition-colors">
                     Crear Solicitud
                 </a>
             </div>
@@ -699,7 +699,7 @@
         <div class="mb-8">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-2.5 h-6 bg-[var(--aurora-orange)] rounded-full"></div>
+                    <div class="w-2.5 h-6 bg-[var(--bops-primary)] rounded-full"></div>
                     <div>
                         <h3 class="text-base font-black text-[#001E3D] uppercase tracking-wide leading-tight">
                             Métricas Generales de Solicitudes Cerradas
@@ -752,11 +752,11 @@
                         <div>
                             <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cobertura de Cupos</span>
                             <div class="flex items-baseline gap-1.5">
-                                <span class="text-3xl font-black text-[var(--aurora-orange)] tracking-tight">{{ kpis_cerradas.cobertura_promedio|default:0 }}%</span>
+                                <span class="text-3xl font-black text-[var(--bops-primary)] tracking-tight">{{ kpis_cerradas.cobertura_promedio|default:0 }}%</span>
                                 <span class="text-xs font-semibold text-slate-400">global</span>
                             </div>
                         </div>
-                        <div class="w-10 h-10 rounded-xl bg-orange-50 text-[var(--aurora-orange)] flex items-center justify-center text-lg">
+                        <div class="w-10 h-10 rounded-xl bg-orange-50 text-[var(--bops-primary)] flex items-center justify-center text-lg">
                             <i class="fa-solid fa-bullseye"></i>
                         </div>
                     </div>
@@ -812,11 +812,11 @@
                         <div>
                             <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Recontratación</span>
                             <div class="flex items-baseline gap-1.5">
-                                <span class="text-3xl font-black text-[var(--aurora-orange)] tracking-tight">{{ kpis_cerradas.tasa_recontratacion|default:0 }}%</span>
+                                <span class="text-3xl font-black text-[var(--bops-primary)] tracking-tight">{{ kpis_cerradas.tasa_recontratacion|default:0 }}%</span>
                                 <span class="text-xs font-semibold text-slate-400">ex colab.</span>
                             </div>
                         </div>
-                        <div class="w-10 h-10 rounded-xl bg-orange-50 text-[var(--aurora-orange)] flex items-center justify-center text-lg">
+                        <div class="w-10 h-10 rounded-xl bg-orange-50 text-[var(--bops-primary)] flex items-center justify-center text-lg">
                             <i class="fa-solid fa-clock-rotate-left"></i>
                         </div>
                     </div>
@@ -832,7 +832,7 @@
             <div class="mt-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
                 <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 mb-4 border-b border-slate-100 gap-4">
                     <div class="flex items-center gap-3">
-                        <div class="w-1.5 h-8 bg-[var(--aurora-orange)] rounded-full shrink-0"></div>
+                        <div class="w-1.5 h-8 bg-[var(--bops-primary)] rounded-full shrink-0"></div>
                         <div>
                             <h3 class="text-sm font-black uppercase tracking-wider text-[#001E3D]">Contratación de Ex Colaboradores vs. Postulantes Nuevos</h3>
                             <p class="text-xs text-slate-500 font-medium">Distribución histórica de contrataciones según fidelización y temporadas previas trabajadas</p>
@@ -860,7 +860,7 @@
                                 <span class="text-slate-900 font-black tabular-nums">{{ kpis_cerradas.total_contratados_ex|default:0 }} personas ({{ kpis_cerradas.tasa_recontratacion|default:0 }}%)</span>
                             </div>
                             <div class="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-200">
-                                <div class="bg-[var(--aurora-orange)] h-full rounded-full transition-all duration-500" style="width: {{ kpis_cerradas.tasa_recontratacion|default:0 }}%;"></div>
+                                <div class="bg-[var(--bops-primary)] h-full rounded-full transition-all duration-500" style="width: {{ kpis_cerradas.tasa_recontratacion|default:0 }}%;"></div>
                             </div>
                         </div>
 
@@ -908,7 +908,7 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
-                        <a href="{% url 'reporte_historico_seccion' s.id %}" class="text-xs font-bold text-[var(--aurora-sky)] hover:underline whitespace-nowrap">Reporte de la sección</a>
+                        <a href="{% url 'reporte_historico_seccion' s.id %}" class="text-xs font-bold text-[var(--bops-primary)] hover:underline whitespace-nowrap">Reporte de la sección</a>
                         <div class="flex flex-col items-end bg-[#001E3D] text-white rounded-xl px-4 py-2">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Contratados / Vacantes</span>
                             <span class="text-xl font-black text-[#FF5500] tabular-nums leading-tight">
@@ -941,7 +941,7 @@
                                 </td>
                                 <td class="px-3 py-3 text-slate-400 font-mono">{{ solicitud.id }}</td>
                                 <td class="px-3 py-3 min-w-[200px]">
-                                    <a href="{% url 'reporte_historico_solicitud' solicitud.id %}" class="font-bold text-slate-800 hover:text-[var(--aurora-sky)] hover:underline" title="Ver reporte histórico del cargo">{{ solicitud.cargo }}</a>
+                                    <a href="{% url 'reporte_historico_solicitud' solicitud.id %}" class="font-bold text-slate-800 hover:text-[var(--bops-primary)] hover:underline" title="Ver reporte histórico del cargo">{{ solicitud.cargo }}</a>
                                     {% if solicitud.observaciones_cierre %}<span class="block text-[10px] text-slate-400 italic">"{{ solicitud.observaciones_cierre|truncatechars:70 }}"</span>{% endif %}
                                 </td>
                                 <td class="px-3 py-3 text-slate-600 min-w-[180px]">{{ solicitud.turno|default:"-" }}</td>
@@ -1305,7 +1305,7 @@
 
             <!-- Liberación de candidatos restantes -->
             <div class="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5">
-                <input type="checkbox" name="liberar_restantes" id="checkLiberarRestantes" value="true" checked class="mt-0.5 rounded border-slate-300 text-[var(--aurora-sky)] focus:ring-sky-500">
+                <input type="checkbox" name="liberar_restantes" id="checkLiberarRestantes" value="true" checked class="mt-0.5 rounded border-slate-300 text-[var(--bops-primary)] focus:ring-sky-500">
                 <label for="checkLiberarRestantes" class="text-xs text-slate-700 cursor-pointer">
                     <span class="font-bold">Liberar postulantes no contratados a la Base General</span>
                     <p class="text-[11px] text-slate-500 mt-0.5">Devuelve limpias las fichas de quienes no fueron contratados para que estén disponibles en futuros llamados.</p>

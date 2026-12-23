@@ -17,7 +17,7 @@ class PrescindiblesIntegracionTests(TestCase):
 
         self.admin = User.objects.create_superuser(
             username='admin_dotacion_test',
-            email='admin_dot@nimbus.cl',
+            email='admin_dot@bops.cl',
             password='TestUserPass!987',
         )
         UserSecurityProfile.objects.update_or_create(
@@ -27,7 +27,7 @@ class PrescindiblesIntegracionTests(TestCase):
 
         self.usuario_sin_prescindibles = User.objects.create_user(
             username='solo_dotacion_test',
-            email='solo_dot@nimbus.cl',
+            email='solo_dot@bops.cl',
             password='TestUserPass!987',
         )
         self.usuario_sin_prescindibles.groups.add(self.grupo_dotacion)
@@ -43,7 +43,7 @@ class PrescindiblesIntegracionTests(TestCase):
 
         self.usuario_solo_prescindibles = User.objects.create_user(
             username='solo_presc_test',
-            email='solo_presc@nimbus.cl',
+            email='solo_presc@bops.cl',
             password='TestUserPass!987',
         )
         self.usuario_solo_prescindibles.groups.add(self.grupo_bloqueados)

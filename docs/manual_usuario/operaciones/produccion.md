@@ -1,10 +1,10 @@
-# Manual de Usuario: Producción Packing — Nimbus ERP
+# Manual de Usuario: Producción Packing — BOPS ERP
 
 ## 1. Objetivo del Módulo
 Planificar y controlar la operación diaria de las líneas de packing: apertura de Órdenes de Trabajo (OT), registro de partes diarios de producción por cuadrilla, consumo de insumos desde bodega, trazabilidad de pallets y órdenes de mantención de líneas.
 
 ## 2. Permisos Necesarios
-| Perfil / Rol Sugerido | Permiso en Nimbus ERP | Acciones Habilitadas |
+| Perfil / Rol Sugerido | Permiso en BOPS ERP | Acciones Habilitadas |
 | :--- | :--- | :--- |
 | Visualizador Packing | `produccion.ver` | Consultar tablero de producción, OTs, partes diarios y pallets |
 | Supervisor / Digitador Packing | `produccion.gestionar` | Crear líneas, OTs, partes diarios, registrar consumos/pallets y gestionar mantenciones |

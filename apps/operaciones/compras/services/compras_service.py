@@ -206,4 +206,4 @@ def exportar_ocs_xlsx(ocs_qs):
         ]
         for oc in ocs_qs
     ]
-    return generar_excel_operaciones('ordenes_compra_nimbus.xlsx', 'Ordenes de Compra', columnas, filas)
+    return generar_excel_operaciones('ordenes_compra_bops.xlsx', 'Ordenes de Compra', columnas, filas)

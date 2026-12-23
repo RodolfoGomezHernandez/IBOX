@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% load static auth_extras %}
 
-{% block title %}Dotacion | Nimbus ERP{% endblock %}
+{% block title %}Dotacion | BOPS ERP{% endblock %}
 {% block header_title %}Dotacion{% endblock %}
 
 {% block content %}
@@ -453,7 +453,7 @@
                         </button>
                     </div>
                 </div>
-                <form method="post" enctype="multipart/form-data" class="row g-2 align-items-end" onsubmit="window.NimbusLoader?.show({ title: 'Procesando Carga de Fichas...', subtitle: 'Validando colaboradores contra el Maestro Organizacional.', steps: ['Leyendo archivo Excel de dotación...', 'Validando RUTs, cargos, turnos y centros de costo...', 'Guardando y actualizando fichas en base de datos...', 'Generando resumen de resultados...'] });">
+                <form method="post" enctype="multipart/form-data" class="row g-2 align-items-end" onsubmit="window.BopsLoader?.show({ title: 'Procesando Carga de Fichas...', subtitle: 'Validando colaboradores contra el Maestro Organizacional.', steps: ['Leyendo archivo Excel de dotación...', 'Validando RUTs, cargos, turnos y centros de costo...', 'Guardando y actualizando fichas en base de datos...', 'Generando resumen de resultados...'] });">
                     {% csrf_token %}
                     <input type="hidden" name="accion" value="fichas">
                     <div class="col-12 col-md-8 col-lg-9">
@@ -858,14 +858,14 @@ function formatMetric(value, suffix = '', decimals = 0) {
 }
 
 function upsertChart(id, type, labels, values, label, options = {}) {
-    if (!window.NimbusCharts) return;
+    if (!window.BopsCharts) return;
     if (charts[id] && typeof charts[id].destroy === 'function') {
         try { charts[id].destroy(); } catch (_) {}
     }
     const el = document.getElementById(id);
     if (!el) return;
     const isPie = type === 'doughnut' || type === 'pie';
-    charts[id] = window.NimbusCharts.render(el, type, labels, values, label, {
+    charts[id] = window.BopsCharts.render(el, type, labels, values, label, {
         ...options,
         monochromeBlue: isPie ? (id === 'chartSexo' || id === 'chartTipoContrato') : undefined,
         colors: isPie && id === 'chartNacionalidad'

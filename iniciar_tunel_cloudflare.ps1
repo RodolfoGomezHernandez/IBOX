@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Inicia Nimbus ERP en modo local y abre un tunel publico con Cloudflare (Quick Tunnel).
+    Inicia BOPS ERP en modo local y abre un tunel publico con Cloudflare (Quick Tunnel).
 .DESCRIPTION
     Permite que personas fuera de la red local accedan a la aplicacion mediante una URL HTTPS temporal
     generada por cloudflared (*.trycloudflare.com).
@@ -72,8 +72,8 @@ $djangoProcess = $null
 if (Test-LocalPort -CheckPort $Port) {
     Write-Host "Servidor Django ya detectado en http://127.0.0.1:$Port. Se reutilizara esa instancia." -ForegroundColor Green
 } else {
-    Write-Host "Iniciando servidor local de Nimbus ERP en puerto $Port..." -ForegroundColor Cyan
-    $env:DJANGO_SETTINGS_MODULE = "nimbus_project.settings.local"
+    Write-Host "Iniciando servidor local de BOPS ERP en puerto $Port..." -ForegroundColor Cyan
+    $env:DJANGO_SETTINGS_MODULE = "bops_project.settings.local"
     $djangoProcess = Start-Process -FilePath $pythonExe `
         -ArgumentList "manage.py", "runserver", "127.0.0.1:$Port" `
         -WorkingDirectory $ProjectRoot `

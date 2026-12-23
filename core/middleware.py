@@ -339,7 +339,7 @@ class AppOnlyUserIsolationMiddleware:
                         logout(request)
                         messages.error(
                             request,
-                            "Tu cuenta está habilitada exclusivamente para acceder desde la aplicación móvil Mi Aurora. Descarga la app para ingresar."
+                            "Tu cuenta está habilitada exclusivamente para acceder desde la aplicación móvil BOPS Móvil. Descarga la app para ingresar."
                         )
                         return redirect('/accounts/login/')
 

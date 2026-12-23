@@ -1,10 +1,10 @@
-# Manual de Usuario: Inventario, Kardex y EPP — Nimbus ERP
+# Manual de Usuario: Inventario, Kardex y EPP — BOPS ERP
 
 ## 1. Objetivo del Módulo
 Controlar el stock físico por bodega, registrar entradas, salidas y traspasos con trazabilidad completa en Kardex, y gestionar la entrega de Elementos de Protección Personal (EPP) y vestuario según las tallas registradas en la ficha de cada colaborador.
 
 ## 2. Permisos Necesarios
-| Perfil / Rol Sugerido | Permiso en Nimbus ERP | Acciones Habilitadas |
+| Perfil / Rol Sugerido | Permiso en BOPS ERP | Acciones Habilitadas |
 | :--- | :--- | :--- |
 | Consulta Bodega | `inventario.ver` | Consultar bodegas, stock actual, Kardex e historial de EPP |
 | Bodeguero | `inventario.gestionar` | Crear bodegas y productos, editar catálogo y registrar movimientos de inventario |

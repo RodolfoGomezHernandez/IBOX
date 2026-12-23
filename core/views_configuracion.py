@@ -1,5 +1,5 @@
 """
-Módulo de Vistas para la Sección de Configuración Global de Nimbus ERP.
+Módulo de Vistas para la Sección de Configuración Global de BOPS ERP.
 
 Centraliza la administración transversal de:
 - Auditoría SU (Movimientos, Conexiones, Modificaciones BD y cierre de sesiones).

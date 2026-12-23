@@ -10,7 +10,7 @@ PWA_DIST_DIR = os.path.abspath(os.path.join(settings.BASE_DIR, '..', 'app_movil'
 @xframe_options_exempt
 def pwa_serve_view(request, path=''):
     """
-    Sirve la versión PWA / Web de la app móvil Mi Aurora en la ruta /app/.
+    Sirve la versión PWA / Web de la app móvil BOPS Móvil en la ruta /app/.
     Permite a los usuarios de iPhone (iOS) y navegadores móviles instalar la app
     como un acceso directo independiente (Standalone PWA) directamente desde Safari/Chrome.
     """
@@ -47,9 +47,9 @@ def pwa_serve_view(request, path=''):
             """
             <!DOCTYPE html>
             <html lang="es">
-            <head><meta charset="utf-8"><title>Mi Aurora Móvil</title></head>
-            <body style="font-family:sans-serif; text-align:center; padding:50px; background:#001E3D; color:#FFF;">
-                <h2>Mi Aurora Móvil (PWA)</h2>
+            <head><meta charset="utf-8"><title>BOPS Móvil</title></head>
+            <body style="font-family:Inter,sans-serif; text-align:center; padding:50px; background:#0f172a; color:#FFF;">
+                <h2>BOPS Móvil (PWA)</h2>
                 <p>La versión web móvil está siendo preparada. Ejecute <code>npm run build:web</code> dentro de <code>app_movil</code>.</p>
             </body>
             </html>
@@ -65,10 +65,10 @@ def pwa_serve_view(request, path=''):
         ios_meta = """
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Mi Aurora" />
+    <meta name="apple-mobile-web-app-title" content="BOPS" />
     <link rel="apple-touch-icon" href="/app/apple-touch-icon.png" />
     <link rel="manifest" href="/app/manifest.json" />
-    <meta name="theme-color" content="#001E3D" />
+    <meta name="theme-color" content="#0f172a" />
         """
         html = html.replace('</head>', f'{ios_meta}\n</head>')
     

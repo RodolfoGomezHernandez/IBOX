@@ -1,6 +1,6 @@
-# Manuales de Usuario — Nimbus Enterprise ERP
+# Manuales de Usuario — BOPS Enterprise ERP
 
-Bienvenido al centro de manuales operativos de **Nimbus ERP**. Cada guía está organizada por Gerencia y Módulo, orientada tanto a usuarios operativos como a jefaturas y administradores.
+Bienvenido al centro de manuales operativos de **BOPS ERP**. Cada guía está organizada por Gerencia y Módulo, orientada tanto a usuarios operativos como a jefaturas y administradores.
 
 ---
 
@@ -22,7 +22,7 @@ Bienvenido al centro de manuales operativos de **Nimbus ERP**. Cada guía está 
 
 ---
 
-## Convenciones Generales de Uso en Nimbus ERP
+## Convenciones Generales de Uso en BOPS ERP
 - **RUT Chileno:** Todo campo de ingreso o búsqueda de RUT formatea automáticamente el valor con puntos y guion (`XX.XXX.XXX-X`).
 - **Indicador de Carga Bloqueante:** Al ejecutar procesos pesados (cargas masivas Excel o vistas extensas), una pantalla de carga bloqueará temporalmente los clics e indicará en qué etapa va el proceso para evitar envíos duplicados.
 - **Iconografía:** Los botones y menús siguen la interfaz Duralux con iconos **Feather Icons**.

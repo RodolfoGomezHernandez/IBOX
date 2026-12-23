@@ -1,10 +1,10 @@
-# Manual de Usuario: Faenas y Cuadrillas — Nimbus ERP
+# Manual de Usuario: Faenas y Cuadrillas — BOPS ERP
 
 ## 1. Objetivo del Módulo
 Administrar las faenas operativas de cada temporada y organizar al personal vigente en cuadrillas de trabajo con turno y supervisor asignado, sirviendo como eje para Producción, Inventario y Compras.
 
 ## 2. Permisos Necesarios
-| Perfil / Rol Sugerido | Permiso en Nimbus ERP | Acciones Habilitadas |
+| Perfil / Rol Sugerido | Permiso en BOPS ERP | Acciones Habilitadas |
 | :--- | :--- | :--- |
 | Consulta Operaciones | `operaciones.ver` / `faenas.ver` | Ver Hub de Operaciones, faenas activas y conformación de cuadrillas |
 | Jefe de Operaciones / Supervisor | `faenas.gestionar` | Crear y editar faenas, activar/desactivar faenas, crear cuadrillas y asignar/desasignar colaboradores |

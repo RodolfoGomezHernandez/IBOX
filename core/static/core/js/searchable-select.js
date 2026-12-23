@@ -1,5 +1,5 @@
 /**
- * Nimbus ERP - Componente Universal de Select Buscable (Searchable Combobox)
+ * BOPS ERP - Componente Universal de Select Buscable (Searchable Combobox)
  *
  * Características clave:
  * 1. Campo de texto interactivo: Muestra con total claridad la palabra que el usuario escribe en tiempo real.

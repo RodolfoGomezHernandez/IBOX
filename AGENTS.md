@@ -1,25 +1,39 @@
-# Reglas Operativas del Agente - Nimbus Enterprise ERP
+# Reglas Operativas del Agente - BOPS (Business Operations Platform Suite)
 
-Este documento establece las **Directivas Arquitectónicas, Operativas y de Desarrollo** para agentes de IA y desarrolladores en el repositorio **Nimbus ERP**.
+Este documento establece las **Directivas Arquitectónicas, Operativas y de Desarrollo** para agentes de IA y desarrolladores en el repositorio **BOPS** (*Business Operations Platform Suite* — **BOPS ERP**).
 
 ---
 
 ## 1. Identidad de Marca y Naming (Estricto)
 
-- **Nombre Oficial Único**: **Nimbus ERP** o **Nimbus Enterprise ERP**.
-- **Prohibición Total**: Bajo ninguna circunstancia se debe reintroducir o mencionar *"People Analytics"*, *"Aurora Australis"* o *"Aurora HR"* en código, plantillas, títulos, correos, nombres de archivos, documentación o interfaces de usuario.
-- **Logotipos Oficiales**:
-  - Logo Principal Completo: `/static/core/img/nimbus_logo_full.svg`
-  - Símbolo Isotipo: `/static/core/img/nimbus_logo_symbol.svg`
-  - Variante Blanca: `/static/core/img/nimbus_logo_white.svg`
-  - Favicons: `/static/core/img/favicon.ico`, `favicon.png`, `apple-touch-icon.png`
+- **Nombre Oficial Único**: **BOPS** (*Business Operations Platform Suite*), **BOPS ERP** o **BOPS Enterprise ERP**.
+- **Significado Oficial**: **B**usiness **O**perations **P**latform **S**uite — plataforma integral que une las gerencias y módulos operativos en un solo sistema.
+- **Prohibición Total**: Bajo ninguna circunstancia se debe reintroducir o mencionar *"Nimbus"*, *"Nimbus ERP"*, *"People Analytics"*, *"Aurora"*, *"Aurora Australis"* o *"Aurora HR"* en código, plantillas, títulos, correos, nombres de archivos, carpetas, enlaces, documentación o interfaces de usuario.
+- **Logotipos Oficiales (Concepto "B" Modular — 4 Bloques de Gerencia)**:
+  - Logo Principal Completo: `/static/core/img/bops_logo_full.svg`
+  - Símbolo Isotipo (Mini-Sidebar y Favicon SVG): `/static/core/img/bops_logo_symbol.svg`
+  - Variante Blanca (Modo Oscuro / Fondos Navy `#0f172a`): `/static/core/img/bops_logo_white.svg`
+  - Versiones Raster (PDFs / Reportes): `/static/core/img/bops_logo.png`, `/static/core/img/bops_symbol.png`
+  - Favicons: `/static/core/img/favicon.ico`, `/static/core/img/favicon.png`, `/static/core/img/apple-touch-icon.png`
+- **Animación Oficial de Carga**: **BOPS Ensamblaje Modular** (`window.BopsLoader` y clase SVG `.bops-loader-assemble`), donde los 4 bloques geométricos de la letra **B** se ensamblan suavemente.
 
 ---
 
-## 2. Cumplimiento Front-End y Sistema de Diseño
+## 2. Cumplimiento Front-End, Sistema de Diseño y Regla "Menos es Más"
 
 Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la especificación detallada en:
-👉 **[DESIGN_SYSTEM.md](file:///c:/Nimbus/DESIGN_SYSTEM.md)**
+👉 **[DESIGN_SYSTEM.md](file:///c:/BOPS/DESIGN_SYSTEM.md)**
+
+### Regla Rectora de Diseño: "Menos es Más" (Interfaz Limpia y Sencilla)
+1. **Claridad y Simplicidad ante Todo**: Cada pantalla debe tener un propósito evidente en menos de 3 segundos. Eliminar ruido visual, decoraciones innecesarias, texto repetitivo, bordes dobles, sombras pesadas y badges ornamentales.
+2. **Jerarquía Visual Única**:
+   - Máximo **1 acción primaria** (`.btn.btn-primary`) por vista, tarjeta o modal.
+   - Todas las acciones secundarias deben usar `.btn.btn-light-brand` o agruparse en un menú desplegable discreto (`.btn-group` / dropdown).
+3. **Espacio en Blanco Respirable**: Usar separaciones consistentes y tarjetas sobrias (`border: 1px solid #e6ebf2`, fondos blancos limpios sobre superficie `#f5f7fb`), evitando comprimir bloques o apilar recuadros anidados sin necesidad.
+4. **Divulgación Progresiva**: Mostrar únicamente los campos, columnas y controles esenciales para la tarea principal; delegar opciones avanzadas, cargas masivas o configuraciones secundarias a modales, pestañas limpias o paneles colapsables.
+5. **Consistencia Cromática y Tipográfica**:
+   - Paleta base disciplinada: **Azul Royal (`#3454d1`)** como único color de acento interactivo, **Navy Profundo (`#0f172a` / `#283c50`)** para titulares, y grises neutros (`#64748b`, `#e6ebf2`, `#f5f7fb`) para estructura.
+   - Colores semánticos (`success`, `warning`, `danger`, `info`) reservados exclusivamente para estados reales de negocio.
 
 ### Directivas Esenciales de Front-End:
 1. **Hoja de Estilo Principal**: `core/static/core/css/duralux.css` (Bootstrap 5.3 + Duralux SCSS Framework compilado oficial).
@@ -35,22 +49,25 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
      - Iconos cuadrados: `.btn.btn-icon.btn-light-brand`
    - Los iconos dentro de botones deben ser **Feather Icons** (`<i data-feather="..."></i>`), nunca FontAwesome con tintes inline (`text-[#FF5500]`).
 3. **Iconografía Oficial**: **Feather Icons** (`<i data-feather="..."></i>`), invocando `feather.replace()` en la carga o mutación dinámica del DOM.
-4. **Tailwind CSS**: Se utiliza únicamente para espaciados y utilidades secundarias, con `corePlugins: { preflight: false }` para evitar sobrescribir los estilos de Duralux/Bootstrap.
+4. **Tailwind CSS**: Se utiliza únicamente para espaciados y utilidades de layout secundarias, con `corePlugins: { preflight: false }` para evitar sobrescribir los estilos de Duralux/Bootstrap.
 5. **Estructura de Dropdowns**: Los menús desplegables de la cabecera superior (`.nxl-h-dropdown`) deben ser contenedores `<div>`, **nunca `<ul>`**, para evitar que la regla nativa de flexbox de la cabecera los distorsione horizontalmente.
-6. **Gráficos y Calendarios Oficiales Duralux**: Todo gráfico debe renderizarse con **ApexCharts** (`window.NimbusCharts`) siguiendo exactamente el estándar de `DESIGN_SYSTEM.md` (Sección 6), y todo campo de fecha debe respetar la inicialización global **Flatpickr** (`window.NimbusDatepicker`).
+6. **Gráficos, Calendarios y Carga Oficiales BOPS**:
+   - Todo gráfico debe renderizarse con **ApexCharts** (`window.BopsCharts`) siguiendo exactamente el estándar de `DESIGN_SYSTEM.md`.
+   - Todo campo de fecha debe respetar la inicialización global **Flatpickr** (`window.BopsDatepicker`).
+   - Toda pantalla de carga bloqueante o transición pesada debe usar el componente oficial **`window.BopsLoader`** con la animación SVG **BOPS Ensamblaje Modular**.
 7. **Escala Tipográfica Global (90%)**: El tamaño base raíz del sistema está fijado en `html { font-size: 90%; }` en `core/templates/core/base.html` para mantener una densidad visual cómoda y compacta en todo el ERP.
-8. **Preservación de Contexto y Posición al Guardar**: Al guardar o actualizar un dato, se debe mantener al usuario en la **misma vista, pestaña y posición de scroll** (sin redirigir a pantallas principales ni perder el punto de trabajo), mostrando la pantalla de carga bloqueante global cuando el proceso lo requiera.
+8. **Preservación de Contexto y Posición al Guardar**: Al guardar o actualizar un dato, se debe mantener al usuario en la **misma vista, pestaña y posición de scroll** (sin redirigir a pantallas principales ni perder el punto de trabajo), mostrando la pantalla de carga bloqueante global (`window.BopsLoader`) cuando el proceso lo requiera.
 
 ---
 
 ## 3. Protocolo de Ejecución y Entorno de Desarrollo
 
 - **Entorno Virtual Oficial**:
-  - Windows: `C:\Nimbus\venv\Scripts\python.exe` (o `.\venv\Scripts\python.exe`)
+  - Windows: `.\venv\Scripts\python.exe` (raíz actual del repositorio)
 - **Módulo de Configuración Django (SETTINGS)**:
-  - `DJANGO_SETTINGS_MODULE = 'nimbus_project.settings.local'`
+  - `DJANGO_SETTINGS_MODULE = 'bops_project.settings.local'`
 - **Aprovisionamiento Obligatorio de Base de Datos en Worktrees**:
-  - Al crear o inicializar cualquier nuevo *git worktree*, **SIEMPRE se debe copiar la base de datos de desarrollo** desde la raíz `C:\Nimbus\db.sqlite3` hacia el worktree (`.\db.sqlite3`).
+  - Al crear o inicializar cualquier nuevo *git worktree*, **SIEMPRE se debe copiar la base de datos de desarrollo** desde la raíz del repositorio (`db.sqlite3`) hacia el worktree (`.\db.sqlite3`).
   - Debido a que `db.sqlite3` está excluido en `.gitignore`, un worktree nuevo sin esta copia genera un archivo SQLite de 0 bytes, provocando errores `OperationalError: no such table: auth_user` en el login.
 - **Comandos de Gestión**:
   - Para migraciones: `.\venv\Scripts\python.exe manage.py migrate`
@@ -132,11 +149,12 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 
 1. **Jerarquía Oficial de Aplicaciones**:
    Todo nuevo desarrollo modular del ERP debe organizarse bajo el directorio contenedor `apps/` agrupado por Gerencias:
-   - `apps/rrhh/`: Gerencia de Personas y Capital Humano (`dotacion/`, `reclutamiento/`, `remuneraciones/`, `asistencia/`, `talento/`).
+   - `apps/administracion_finanzas/` y `apps/rrhh/`: Gerencia de Personas y Capital Humano (`dotacion/`, `reclutamiento/`, `remuneraciones/`, `asistencia/`, `talento/`).
    - `apps/operaciones/`: Gerencia de Operaciones y Cadena de Suministro (`faenas/`, `inventario/`, `compras/`, `produccion/`).
    - `apps/finanzas/`: Gerencia de Finanzas y Contabilidad (`contabilidad/`, `tesoreria/`, `facturacion_sii/`, `presupuestos/`).
    - `apps/comercial/`: Gerencia Comercial (`crm/`, `ventas/`).
    - `core/`: Núcleo transversal de la empresa (Autenticación, Jerarquía Delegada, Permisos, Auditoría Global, Multi-empresa).
+   - `bops_project/`: Configuración raíz del proyecto Django (`settings/`, `urls.py`, `wsgi.py`, `asgi.py`).
 2. **Definición Previa Obligatoria de Ubicación**:
    - **Antes de escribir una sola línea de código, modelo o vista**, el agente o desarrollador **DEBE definir y explicitar en qué gerencia (`apps/<gerencia>/`) y en qué módulo/aplicación específica quedará ubicado**.
    - Queda estrictamente prohibido crear aplicaciones sueltas en la raíz del proyecto o mezclar responsabilidades de distintas gerencias.
@@ -146,7 +164,7 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
    - `views/`: Capa de Presentación (Controladores modulares en paquete `views/`, nunca archivos monolíticos).
    - `services/`: Capa de Negocio y Casos de Uso (Lógica transaccional pesada, validaciones e integraciones).
    - `forms/`: Formularios Django y validaciones de entrada.
-   - `templates/<modulo>/`: Plantillas Duralux / Bootstrap 5.3 + Feather Icons.
+   - `templates/<modulo>/`: Plantillas Duralux / Bootstrap 5.3 + Feather Icons siguiendo el principio "Menos es Más".
    - `tests/`: Pruebas unitarias y de integración.
 4. **Propiedad Exclusiva de Dominio y Comunicación Intermodular (ERP Integral)**:
    - **Desacoplamiento y Propiedad Exclusiva**: Cada entidad de negocio pertenece exclusivamente a su gerencia propietaria (ej. `Faena`, `Bodega`, `Producto`, `OrdenCompra`, `Produccion` pertenecen a `apps/operaciones/`; nunca deben residir ni acoplarse como propiedad de `rrhh`).
@@ -161,7 +179,7 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
    - Cada vez que un agente o desarrollador ejecute pruebas, scripts temporales, utilidades de testing, generadores de datos o bases de datos efímeras, **DEBEN SER ELIMINADOS INMEDIATAMENTE tras su ejecución**.
    - Queda estrictamente prohibido dejar archivos de prueba sueltos, scripts de verificación temporal (`test_*.py`, `temp_*`, `.bak`, `.dump`, `.log`) en el repositorio o confirmados en commits.
 2. **Saneamiento Continuo**:
-   - Ningún remanente de código o textos provenientes de desarrollos anteriores o prototipos (*"People Analytics"*, *"Aurora"*) puede persistir en archivos del proyecto.
+   - Ningún remanente de código, estilos, imágenes o textos provenientes de desarrollos anteriores (*"Nimbus"*, *"People Analytics"*, *"Aurora"*) puede persistir en archivos activos del proyecto.
    - La suite de tests oficial debe residir exclusivamente en la carpeta `tests/` designada para cada módulo o en los archivos de test formales de Django.
 
 ---
@@ -179,7 +197,7 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 ## 8. Estandarización Obligatoria de Filtros y Selectores Buscables
 
 1. **Búsqueda Interactiva en Todo Filtro con Listado**:
-   - Todo filtro de búsqueda o campo `<select>` que presente un listado de opciones en **Nimbus ERP** **DEBE** permitir al usuario escribir para filtrar y resaltar coincidencias en vivo de forma clara y legible mediante el componente global `window.NimbusSearchableSelect` (`core/templates/core/base.html`).
+   - Todo filtro de búsqueda o campo `<select>` que presente un listado de opciones en **BOPS ERP** **DEBE** permitir al usuario escribir para filtrar y resaltar coincidencias en vivo de forma clara y legible mediante el componente global `window.BopsSearchableSelect` (`core/templates/core/base.html`).
 2. **Aplicación Global y Control Explícito**:
    - Todos los `<select>` dentro de barras/formularios de filtros (`form[method="get"]`), así como cualquier `<select>` con 6 o más opciones, se transforman automáticamente manteniendo sincronizado el `<select>` nativo y sus eventos `change`.
    - Incluir `data-searchable-select="true"` cuando se desee habilitar explícitamente en selectores cortos; usar `data-no-search="true"` únicamente en selectores fijos muy breves (2–3 opciones) donde la búsqueda no aporte valor.
@@ -191,4 +209,5 @@ Todo cambio, vista o componente de interfaz **DEBE** apegarse estrictamente a la
 - **Regla General de Desarrollo**: Todo cambio funcional, de interfaz, de rutas, permisos, modelos o reglas de negocio **DEBE** ir acompañado de la actualización correspondiente en:
   - **Manuales de Usuario** (`docs/manual_usuario/<gerencia>/<modulo>.md`).
   - **Documentación Técnica** (`docs/tecnica/<gerencia>/...` y/o `docs/tecnica/ARQUITECTURA_MODULAR.md`).
+- Seguir el protocolo de `.gemini/skills/bops-doc-manager/SKILL.md`.
 - No se considera completo un desarrollo o refactorización hasta que tanto el código como sus manuales y documentación técnica reflejen fielmente el comportamiento actual del sistema.

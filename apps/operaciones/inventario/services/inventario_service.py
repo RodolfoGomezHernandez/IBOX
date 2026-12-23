@@ -253,7 +253,7 @@ def exportar_stock_xlsx(productos_qs):
         ]
         for p in productos_qs
     ]
-    return generar_excel_operaciones('inventario_stock_nimbus.xlsx', 'Stock Valorizado', columnas, filas)
+    return generar_excel_operaciones('inventario_stock_bops.xlsx', 'Stock Valorizado', columnas, filas)
 
 
 def exportar_kardex_xlsx(movimientos_qs):
@@ -279,4 +279,4 @@ def exportar_kardex_xlsx(movimientos_qs):
         ]
         for m in movimientos_qs
     ]
-    return generar_excel_operaciones('kardex_inventario_nimbus.xlsx', 'Kardex', columnas, filas)
+    return generar_excel_operaciones('kardex_inventario_bops.xlsx', 'Kardex', columnas, filas)

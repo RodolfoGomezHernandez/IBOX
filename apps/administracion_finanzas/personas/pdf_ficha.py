@@ -1,6 +1,6 @@
 """
 Módulo de generación de PDF: Ficha para Contratación.
-Reproduce fielmente el formato oficial de Nimbus ERP para fichas de contratación,
+Reproduce fielmente el formato oficial de BOPS ERP para fichas de contratación,
 incluyendo logotipo corporativo, casillas de RUT, datos personales, escolaridad,
 datos de pago, previsionales y firmas legales.
 """
@@ -45,7 +45,7 @@ def _obtener_turnos_cache():
 
 def _obtener_ruta_logo():
     """Busca la ruta del logotipo oficial corporativo en staticfiles o BASE_DIR (formato PNG compatible con ReportLab)."""
-    for nombre in ('core/img/nimbus_logo.png', 'core/img/nimbus_logo_full.png'):
+    for nombre in ('core/img/bops_logo.png', 'core/img/bops_symbol.png'):
         ruta_encontrada = finders.find(nombre)
         if ruta_encontrada and os.path.exists(ruta_encontrada):
             return ruta_encontrada
@@ -54,9 +54,9 @@ def _obtener_ruta_logo():
     if base_dir:
         import pathlib
         bdir = pathlib.Path(base_dir)
-        if bdir.name in ('nimbus_project', 'aurora_project'):
+        if bdir.name == 'bops_project':
             bdir = bdir.parent
-        for nombre in ('nimbus_logo.png', 'nimbus_logo_full.png'):
+        for nombre in ('bops_logo.png', 'bops_symbol.png'):
             candidata = os.path.join(str(bdir), 'core', 'static', 'core', 'img', nombre)
             if os.path.exists(candidata):
                 return candidata
@@ -661,7 +661,7 @@ def _construir_pagina_ficha(d, logo_path):
         der_elementos = [logo_img, Spacer(1, 3 * pt), tabla_rut]
     else:
         der_elementos = [
-            Paragraph("<b>NIMBUS ERP</b>", ParagraphStyle('AltLogo', fontName='Helvetica-Bold', fontSize=14, alignment=2)),
+            Paragraph("<b>BOPS ERP</b>", ParagraphStyle('AltLogo', fontName='Helvetica-Bold', fontSize=14, alignment=2)),
             Spacer(1, 3 * pt),
             tabla_rut
         ]
@@ -1180,7 +1180,7 @@ def _construir_pagina_induccion_sgi(d, logo_path):
     if logo_path and os.path.exists(logo_path):
         logo_img = Image(logo_path, width=130 * pt, height=36 * pt, kind='proportional')
     else:
-        logo_img = Paragraph("<b>NIMBUS ERP</b>", ParagraphStyle('SGILogo', fontName='Helvetica-Bold', fontSize=12, alignment=1))
+        logo_img = Paragraph("<b>BOPS ERP</b>", ParagraphStyle('SGILogo', fontName='Helvetica-Bold', fontSize=12, alignment=1))
 
     p_titulo = Paragraph(
         "<b>INDUCCIÓN DE SISTEMA DE GESTIÓN INTEGRADO</b>",
@@ -1316,7 +1316,7 @@ def _construir_pagina_induccion_prevencion_riesgos(d, logo_path):
     if logo_path and os.path.exists(logo_path):
         logo_img = Image(logo_path, width=130 * pt, height=36 * pt, kind='proportional')
     else:
-        logo_img = Paragraph("<b>NIMBUS ERP</b>", ParagraphStyle('PRLogo', fontName='Helvetica-Bold', fontSize=12, alignment=1))
+        logo_img = Paragraph("<b>BOPS ERP</b>", ParagraphStyle('PRLogo', fontName='Helvetica-Bold', fontSize=12, alignment=1))
 
     p_titulo = Paragraph(
         "<b>INDUCCIÓN DE PREVENCIÓN DE RIESGOS<br/>INFORMACIÓN DE LOS RIESGOS LABORALES</b>",
@@ -1492,7 +1492,7 @@ def _construir_pagina_declaracion_salud(d, logo_path):
         ]
     else:
         col1_content = [
-            Paragraph("<b>NIMBUS ERP</b>", ParagraphStyle('DSAltLogo', fontName='Helvetica-Bold', fontSize=10, alignment=1)),
+            Paragraph("<b>BOPS ERP</b>", ParagraphStyle('DSAltLogo', fontName='Helvetica-Bold', fontSize=10, alignment=1)),
             Paragraph("Lote A-B Hijuela 3 Potrero Guadalupe S/N", ParagraphStyle('DSAddr', fontName='Helvetica', fontSize=6.0, leading=7.5, alignment=1))
         ]
 

@@ -74,7 +74,7 @@ class FaenasOperacionesTests(TestCase):
         resp_denied = self.client.get(reverse('operaciones:operaciones_faenas:index'))
         self.assertEqual(resp_denied.status_code, 302)
 
-        admin_user = User.objects.create_superuser(username='admin_op', password='secret', email='a@nimbus.cl')
+        admin_user = User.objects.create_superuser(username='admin_op', password='secret', email='a@bops.cl')
         self.client.force_login(admin_user)
         resp_ok = self.client.get(reverse('operaciones:operaciones_faenas:index'))
         self.assertEqual(resp_ok.status_code, 200)
@@ -85,7 +85,7 @@ class FaenasOperacionesTests(TestCase):
         self.assertContains(resp_det, 'Configuración de Faena')
 
     def test_desasignar_cuadrilla_vía_post(self):
-        admin_user = User.objects.create_superuser(username='admin_op2', password='secret', email='a2@nimbus.cl')
+        admin_user = User.objects.create_superuser(username='admin_op2', password='secret', email='a2@bops.cl')
         self.client.force_login(admin_user)
         cuadrilla = Cuadrilla.objects.create(faena=self.faena, nombre='CUADRILLA L2')
         asig = asignar_colaborador_a_cuadrilla(cuadrilla, self.colab, AsignacionCuadrilla.RolCuadrilla.SELECCIONADOR, date(2026, 11, 15))

@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Acceso &bull; Nimbus ERP{% endblock %}</title>
-    <!-- Favicon & Iconos de pestaña con nuevo logo Nimbus ERP -->
-    <link rel="icon" type="image/svg+xml" href="{% static 'core/img/nimbus_logo_symbol.svg' %}">
+    <title>{% block title %}Acceso &bull; BOPS ERP{% endblock %}</title>
+    <!-- Favicon & Iconos de pestaña BOPS -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'core/img/bops_logo_symbol.svg' %}">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'core/img/favicon.png' %}">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'core/img/apple-touch-icon.png' %}">
     
@@ -70,20 +70,31 @@
     
     <style>
         :root {
-            --duralux-primary: #3454d1;
-            --duralux-primary-hover: #2a44a8;
-            --duralux-primary-soft: #ebeefa;
-            --duralux-dark: #283c50;
-            --duralux-body-bg: #f0f2f8;
-            --duralux-body-color: #4b5563;
-            --duralux-border: #e5e7eb;
+            --bops-primary: #3454d1;
+            --bops-primary-hover: #2a44a8;
+            --bops-primary-light: #6080f5;
+            --bops-primary-soft: #ebeefa;
+            --bops-navy: #0f172a;
+            --bops-dark: #283c50;
+            --bops-body-bg: #f5f7fb;
+            --bops-border: #e6ebf2;
         }
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            background-color: #f0f2f8;
+            background-color: #f5f7fb;
             color: #4b5563;
             -webkit-font-smoothing: antialiased;
         }
+        /* Animación oficial BOPS Ensamblaje para pantallas de acceso */
+        .bops-piece { transform-box: fill-box; transform-origin: center; will-change: transform, opacity; }
+        .bops-loader-assemble .p1 { animation: bops-auth-tl 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+        .bops-loader-assemble .p2 { animation: bops-auth-tr 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+        .bops-loader-assemble .p3 { animation: bops-auth-br 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+        .bops-loader-assemble .p4 { animation: bops-auth-bl 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+        @keyframes bops-auth-tl { 0%, 100% { transform: translate(-7px, -7px) scale(0.92); opacity: 0.35; } 28%, 72% { transform: translate(0, 0) scale(1); opacity: 1; } }
+        @keyframes bops-auth-tr { 0%, 6%, 100% { transform: translate(7px, -7px) scale(0.92); opacity: 0.35; } 34%, 72% { transform: translate(0, 0) scale(1); opacity: 1; } }
+        @keyframes bops-auth-br { 0%, 12%, 100% { transform: translate(7px, 7px) scale(0.92); opacity: 0.35; } 40%, 72% { transform: translate(0, 0) scale(1); opacity: 1; } }
+        @keyframes bops-auth-bl { 0%, 18%, 100% { transform: translate(-7px, 7px) scale(0.92); opacity: 0.35; } 46%, 72% { transform: translate(0, 0) scale(1); opacity: 1; } }
     </style>
     {% block extra_head %}{% endblock %}
 </head>

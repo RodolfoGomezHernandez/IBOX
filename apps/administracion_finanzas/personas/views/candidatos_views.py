@@ -1461,7 +1461,7 @@ def descargar_plantilla_candidatos(request):
         
         # Estilos
         header_font = Font(bold=True, color="FFFFFF")
-        fill_obligatorio = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid") # Slate-900 (Aurora)
+        fill_obligatorio = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid") # Slate-900 (BOPS)
         fill_opcional = PatternFill(start_color="334155", end_color="334155", fill_type="solid") # Slate-700
         header_alignment = Alignment(horizontal="center", vertical="center")
         thin_border = Border(left=Side(style='thin', color='CBD5E1'), 

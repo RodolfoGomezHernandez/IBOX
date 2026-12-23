@@ -1,5 +1,5 @@
 """
-Autenticación y segregación de roles de la API móvil Mi Aurora (APK y PWA).
+Autenticación y segregación de roles de la API móvil BOPS Móvil (APK y PWA).
 
 La app recibe un token firmado al iniciar sesión y lo envía en cada petición
 mediante la cabecera `Authorization: Bearer <token>`. El backend nunca confía

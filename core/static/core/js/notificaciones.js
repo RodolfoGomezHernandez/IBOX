@@ -1,6 +1,6 @@
 /**
  * notificaciones.js
- * Cliente SSE y gestor interactivo del Sistema de Notificaciones de Nimbus ERP.
+ * Cliente SSE y gestor interactivo del Sistema de Notificaciones de BOPS ERP.
  * Integra:
  *  - EventSource (Server-Sent Events) en tiempo real
  *  - Contador badge dinámico en la campana
@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const config = window.NIMBUS_NOTIFICACIONES_CONFIG || window.AURORA_NOTIFICACIONES_CONFIG || {};
+    const config = window.BOPS_NOTIFICACIONES_CONFIG || {};
     if (!config.resumenUrl) {
         return;
     }
@@ -45,23 +45,23 @@
         if (emisor && emisor.foto) {
             return `<img src="${emisor.foto}" alt="${emisor.nombre || ''}" class="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200">`;
         }
-        const iniciales = (emisor && emisor.iniciales) ? emisor.iniciales : 'AU';
-        return `<div class="w-8 h-8 rounded-full bg-[var(--aurora-navy)] text-white text-[11px] font-bold flex items-center justify-center shrink-0 ring-1 ring-white/50">${iniciales}</div>`;
+        const iniciales = (emisor && emisor.iniciales) ? emisor.iniciales : 'BP';
+        return `<div class="w-8 h-8 rounded-full bg-[var(--bops-navy)] text-white text-[11px] font-bold flex items-center justify-center shrink-0 ring-1 ring-white/50">${iniciales}</div>`;
     }
 
     function renderizarItemNotificacion(notif) {
         const item = document.createElement('div');
-        item.className = `p-3 transition cursor-pointer flex gap-3 items-start relative group ${notif.leida ? 'bg-white hover:bg-slate-50' : 'bg-orange-50/40 hover:bg-orange-50/70 border-l-2 border-[#FF5500]'}`;
+        item.className = `p-3 transition cursor-pointer flex gap-3 items-start relative group ${notif.leida ? 'bg-white hover:bg-slate-50' : 'bg-[#ebeefa]/50 hover:bg-[#ebeefa]/80 border-l-2 border-[#3454d1]'}`;
         item.setAttribute('data-id', notif.id);
 
         const avatar = generarAvatarHTML(notif.emisor);
-        const dotNoLeida = notif.leida ? '' : `<span class="w-2 h-2 rounded-full bg-[#FF5500] shrink-0 mt-1" title="No leída"></span>`;
+        const dotNoLeida = notif.leida ? '' : `<span class="w-2 h-2 rounded-full bg-[#3454d1] shrink-0 mt-1" title="No leída"></span>`;
 
         item.innerHTML = `
             ${avatar}
             <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-1 mb-0.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--aurora-sky)]">${notif.modulo_display || notif.modulo}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--bops-primary)]">${notif.modulo_display || notif.modulo}</span>
                     <span class="text-[10px] text-slate-400 whitespace-nowrap">${notif.tiempo_relativo || ''}</span>
                 </div>
                 <h4 class="text-xs font-semibold text-slate-900 truncate">${notif.titulo}</h4>
@@ -104,7 +104,7 @@
 
         const toast = document.createElement('div');
         toast.className = 'pointer-events-auto transform transition-all duration-300 ease-out translate-x-full opacity-0 flex items-start gap-3 p-3.5 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur shadow-2xl relative overflow-hidden group cursor-pointer';
-        toast.style.borderLeft = '4px solid #FF5500';
+        toast.style.borderLeft = '4px solid #3454d1';
 
         const avatar = generarAvatarHTML(notif.emisor);
 
@@ -112,10 +112,10 @@
             ${avatar}
             <div class="flex-1 min-w-0 pr-4">
                 <div class="flex items-center justify-between mb-0.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--aurora-orange)]">${notif.modulo_display || notif.modulo}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--bops-primary)]">${notif.modulo_display || notif.modulo}</span>
                     <span class="text-[10px] text-slate-400">Ahora</span>
                 </div>
-                <h4 class="text-xs font-bold text-[var(--aurora-charcoal)] truncate">${notif.titulo}</h4>
+                <h4 class="text-xs font-bold text-[var(--bops-charcoal)] truncate">${notif.titulo}</h4>
                 <p class="text-xs text-slate-600 line-clamp-2 mt-0.5 leading-snug">${notif.mensaje}</p>
             </div>
             <button type="button" class="absolute top-2 right-2 text-slate-400 hover:text-slate-700 transition p-1 text-xs" title="Cerrar">
@@ -253,8 +253,8 @@
                                 idsNotificadosToast.add(notif.id);
                                 mostrarToast(notif);
                                 if (btnCampana) {
-                                    btnCampana.classList.add('ring-2', 'ring-[var(--aurora-orange)]');
-                                    setTimeout(() => btnCampana.classList.remove('ring-2', 'ring-[var(--aurora-orange)]'), 1200);
+                                    btnCampana.classList.add('ring-2', 'ring-[var(--bops-primary)]');
+                                    setTimeout(() => btnCampana.classList.remove('ring-2', 'ring-[var(--bops-primary)]'), 1200);
                                 }
                             });
                         } else {

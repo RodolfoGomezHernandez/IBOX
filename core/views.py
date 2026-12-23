@@ -833,8 +833,8 @@ def _apply_password_form_styles(password_form):
 
 def _build_logo_diagnostic():
     asset_names = [
-        'core/img/nimbus_logo_full.svg',
-        'core/img/logo_aurora_oficial.jpeg',
+        'core/img/bops_logo_full.svg',
+        'core/img/bops_logo_symbol.svg',
     ]
     asset_data = []
 
@@ -913,7 +913,7 @@ def my_profile(request):
 
 @login_required
 def dashboard(request):
-    """Portada principal de Nimbus ERP."""
+    """Portada principal de BOPS ERP."""
     today = timezone.localdate()
     visible_modules = _build_visible_modules(request.user)
     is_gdo_user = _is_gdo_user(request.user)

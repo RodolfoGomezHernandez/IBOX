@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% load static auth_extras %}
 
-{% block title %}Dashboard | Nimbus ERP{% endblock %}
+{% block title %}Dashboard | BOPS ERP{% endblock %}
 {% block header_title %}Dashboard{% endblock %}
 
 {% block content %}
@@ -146,8 +146,8 @@
         <div class="bg-[#3454d1] p-6 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div class="max-w-2xl">
                 <div class="inline-flex items-center gap-2 rounded-[4px] bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white border border-white/20 mb-3">
-                    <i data-feather="cloud" style="width: 14px; height: 14px;"></i>
-                    <span>Plataforma Nimbus Enterprise</span>
+                    <i data-feather="layers" style="width: 14px; height: 14px;"></i>
+                    <span>BOPS &bull; Business Operations Platform Suite</span>
                 </div>
                 <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
                     Bienvenido, {{ request.user|user_display_name }}

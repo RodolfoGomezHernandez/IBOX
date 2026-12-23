@@ -1,7 +1,7 @@
 {
-  "name": "nimbus-erp",
+  "name": "bops-erp",
   "version": "1.0.0",
-  "description": "Estilos para Nimbus Enterprise ERP",
+  "description": "Estilos para BOPS (Business Operations Platform Suite)",
   "main": "index.js",
   "scripts": {
     "dev": "tailwindcss -i ./static/src/input.css -o ./static/css/output.css --watch",

@@ -5,13 +5,12 @@
 {% block extra_head %}
 <style>
     :root {
-        --aurora-orange: #3454d1;
-        --aurora-orange-deep: #2a44a8;
-        --aurora-charcoal: #283c50;
-        --aurora-line: #e5e7eb;
-        --aurora-mist: #ebeefa;
-        --aurora-sky: #3454d1;
-        --aurora-navy: #283c50;
+        --bops-primary: #3454d1;
+        --bops-primary-deep: #2a44a8;
+        --bops-charcoal: #283c50;
+        --bops-line: #e5e7eb;
+        --bops-mist: #ebeefa;
+        --bops-navy: #0f172a;
     }
     /* --- Barra de herramientas y menús desplegables de Reclutamiento (Tokens Oficiales Duralux) --- */
     .rec-btn-primario {
@@ -38,7 +37,7 @@
 
     .rec-menu-panel {
         position: absolute; right: 0; margin-top: .5rem; min-width: 15rem; z-index: 40;
-        background: #fff; border: 1px solid var(--aurora-line); border-radius: .75rem;
+        background: #fff; border: 1px solid var(--bops-line); border-radius: .75rem;
         box-shadow: 0 12px 28px rgba(15,23,42,.12); padding: .375rem 0;
     }
     .rec-menu-panel--arriba { bottom: 100%; margin-bottom: .5rem; margin-top: 0; }
@@ -51,15 +50,15 @@
         width: 2rem; height: 2rem; border-radius: .5rem;
         color: #94a3b8; transition: background .12s ease, color .12s ease;
     }
-    .rec-btn-fila:hover { background: var(--aurora-mist); color: var(--aurora-charcoal); }
+    .rec-btn-fila:hover { background: var(--bops-mist); color: var(--bops-charcoal); }
     tr:hover .rec-btn-fila { color: #64748b; }
 
     .rec-menu-item {
         display: flex; align-items: center; gap: .625rem; width: 100%;
         padding: .5rem .875rem; font-size: .8125rem; font-weight: 500;
-        color: var(--aurora-charcoal); text-align: left; transition: background .12s ease;
+        color: var(--bops-charcoal); text-align: left; transition: background .12s ease;
     }
-    .rec-menu-item:hover { background: var(--aurora-mist); }
+    .rec-menu-item:hover { background: var(--bops-mist); }
     .rec-menu-item i { width: 1rem; text-align: center; color: #94a3b8; font-size: .8125rem; }
     .rec-menu-item--peligro { color: #b91c1c; }
     .rec-menu-item--peligro:hover { background: #fef2f2; }
@@ -69,7 +68,7 @@
         padding: .5rem .875rem .25rem; font-size: .625rem; font-weight: 700;
         letter-spacing: .08em; text-transform: uppercase; color: #94a3b8;
     }
-    .rec-menu-separador { height: 1px; background: var(--aurora-line); margin: .375rem 0; }
+    .rec-menu-separador { height: 1px; background: var(--bops-line); margin: .375rem 0; }
 
     .rec-barra-seleccion {
         position: fixed; left: 50%; bottom: 1.5rem; z-index: 45;
@@ -2677,7 +2676,7 @@
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Locución de la Grabadora Oficial</label>
-                <textarea id="textoLocucionGrabadora" rows="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-[#3454D1]">Hola, te llamamos de Nimbus ERP. Para completar el proceso de reclutamiento debes completar el formulario que se te envió a tu número de WhatsApp. De lo contrario tu postulación será descartada. Que tengas buen día.</textarea>
+                <textarea id="textoLocucionGrabadora" rows="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-[#3454D1]">Hola, te llamamos de BOPS ERP. Para completar el proceso de reclutamiento debes completar el formulario que se te envió a tu número de WhatsApp. De lo contrario tu postulación será descartada. Que tengas buen día.</textarea>
                 <p class="text-[11px] text-slate-400 mt-1">Locución oficial sintetizada en español neutro. Al contestar, la persona escuchará este mensaje.</p>
             </div>
         </div>
@@ -2821,7 +2820,7 @@
             <button onclick="cerrarModalMover()" class="px-4 py-2 bg-white border border-slate-200 text-slate-600 text-sm font-semibold rounded-xl hover:bg-slate-100 transition" title="Cancela la operación completa: no se asigna a nadie">
                 Cancelar
             </button>
-            <button onclick="confirmarMoverMasivo(null)" id="btnConfirmarMover" class="px-5 py-2 bg-[var(--aurora-sky)] text-white text-sm font-bold rounded-xl shadow-md hover:bg-[var(--aurora-navy)] transition">
+            <button onclick="confirmarMoverMasivo(null)" id="btnConfirmarMover" class="px-5 py-2 bg-[var(--bops-primary)] text-white text-sm font-bold rounded-xl shadow-md hover:bg-[var(--bops-navy)] transition">
                 Confirmar Asignación
             </button>
             <button onclick="confirmarMoverMasivo('forzar')" id="btnForzarMover" class="hidden px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl shadow-md transition" title="Asigna a todos: traspasa a los que están en otra solicitud y reincorpora a los descartados">

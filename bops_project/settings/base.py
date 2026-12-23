@@ -29,7 +29,7 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'clave-local-insegura-cambiar-en-produ
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 ALLOWED_HOSTS = ['*']
 
-SESSION_COOKIE_NAME = os.environ.get('SESSION_COOKIE_NAME', 'nimbus_session')
+SESSION_COOKIE_NAME = os.environ.get('SESSION_COOKIE_NAME', 'bops_session')
 
 # Cifrado simétrico autenticado (Fernet / MultiFernet) para datos sensibles en BD
 FIELD_ENCRYPTION_KEYS = [
@@ -70,7 +70,7 @@ MIDDLEWARE = [
     'core.middleware.ForcePasswordChangeMiddleware',
 ]
 
-ROOT_URLCONF = 'nimbus_project.urls'
+ROOT_URLCONF = 'bops_project.urls'
 
 TEMPLATES = [
     {
@@ -89,7 +89,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'nimbus_project.wsgi.application'
+WSGI_APPLICATION = 'bops_project.wsgi.application'
 
 DATABASES = {
     'default': {
@@ -148,4 +148,4 @@ EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Nimbus <no-reply@nimbus.cl>')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'BOPS <no-reply@bops.cl>')

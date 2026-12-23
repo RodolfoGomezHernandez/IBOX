@@ -9,7 +9,7 @@ from django.views.generic.base import RedirectView
 import django.contrib.auth.views
 import core.auth_views
 from core.auth_views import (
-    AuroraLoginView,
+    BopsLoginView,
     logout_view,
 )
 
@@ -35,16 +35,16 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     # Autenticación y Cuentas
-    path('accounts/login/', AuroraLoginView.as_view(), name='login'),
+    path('accounts/login/', BopsLoginView.as_view(), name='login'),
     path('accounts/logout/', logout_view, name='logout'),
-    path('accounts/password_change/', core.auth_views.AuroraPasswordChangeView.as_view(), name='password_change'),
+    path('accounts/password_change/', core.auth_views.BopsPasswordChangeView.as_view(), name='password_change'),
     path('accounts/password_change/done/', django.contrib.auth.views.PasswordChangeDoneView.as_view(template_name='registration/password_change_done.html'), name='password_change_done'),
 
     # Recuperación de contraseña
-    path('accounts/password_reset/', core.auth_views.AuroraPasswordResetView.as_view(), name='password_reset'),
-    path('accounts/password_reset/done/', core.auth_views.AuroraPasswordResetDoneView.as_view(), name='password_reset_done'),
-    path('accounts/reset/<uidb64>/<token>/', core.auth_views.AuroraPasswordResetConfirmView.as_view(), name='password_reset_confirm'),
-    path('accounts/reset/done/', core.auth_views.AuroraPasswordResetCompleteView.as_view(), name='password_reset_complete'),
+    path('accounts/password_reset/', core.auth_views.BopsPasswordResetView.as_view(), name='password_reset'),
+    path('accounts/password_reset/done/', core.auth_views.BopsPasswordResetDoneView.as_view(), name='password_reset_done'),
+    path('accounts/reset/<uidb64>/<token>/', core.auth_views.BopsPasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+    path('accounts/reset/done/', core.auth_views.BopsPasswordResetCompleteView.as_view(), name='password_reset_complete'),
 
     # Dashboard principal y Perfil
     path('', dashboard, name='dashboard'),
@@ -62,7 +62,7 @@ urlpatterns = [
     # Archivos e imágenes sensibles cifradas (acceso autenticado)
     path('media-segura/<path:ruta>', servir_archivo_cifrado, name='servir_archivo_cifrado'),
 
-    # Módulos del Sistema Nimbus Enterprise ERP
+    # Módulos del Sistema BOPS (Business Operations Platform Suite)
     path('configuracion/', include('core.urls_configuracion')),
 
     # Aplicación Principal: Administración y Finanzas

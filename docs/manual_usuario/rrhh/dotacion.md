@@ -1,10 +1,10 @@
-# Manual de Usuario: Dotación y Prescindibles — Nimbus ERP
+# Manual de Usuario: Dotación y Prescindibles — BOPS ERP
 
 ## 1. Objetivo del Módulo
-Administrar la dotación vigente e histórica de colaboradores de **Nimbus Enterprise ERP**, centralizando fichas contractuales, cargas masivas desde Excel, gestión de fotografías, modificaciones laborales con trazabilidad y registro confidencial de personas prescindibles.
+Administrar la dotación vigente e histórica de colaboradores de **BOPS Enterprise ERP**, centralizando fichas contractuales, cargas masivas desde Excel, gestión de fotografías, modificaciones laborales con trazabilidad y registro confidencial de personas prescindibles.
 
 ## 2. Permisos Necesarios
-| Perfil / Rol Sugerido | Permiso en Nimbus ERP | Acciones Habilitadas |
+| Perfil / Rol Sugerido | Permiso en BOPS ERP | Acciones Habilitadas |
 | :--- | :--- | :--- |
 | Consulta RRHH / Jefatura | `dotacion.ver` | Ver indicadores, gráficos demográficos, directorio y fichas de solo lectura |
 | Auditoría Prescindibles | `dotacion.ver_bloqueados` | Consultar el listado confidencial de personas prescindibles |

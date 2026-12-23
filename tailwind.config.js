@@ -54,9 +54,11 @@ module.exports = {
           text: '#4b5563',
           border: '#e5e7eb',
         },
-        nimbus: {
+        bops: {
           500: '#3454d1',
           600: '#2a44a8',
+          light: '#6080f5',
+          navy: '#0f172a',
         }
       },
       fontFamily: {

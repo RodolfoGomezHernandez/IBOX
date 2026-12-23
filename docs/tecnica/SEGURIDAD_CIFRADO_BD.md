@@ -1,8 +1,8 @@
-# Cifrado de Datos Sensibles en Base de Datos — Nimbus ERP
+# Cifrado de Datos Sensibles en Base de Datos — BOPS ERP
 
 ## 1. Arquitectura y Diseño
 
-Nimbus ERP implementa cifrado simétrico autenticado a nivel de campo en la capa ORM transversal (`core/crypto.py`), compatible tanto con **SQLite** (desarrollo local) como con **PostgreSQL** (producción).
+BOPS ERP implementa cifrado simétrico autenticado a nivel de campo en la capa ORM transversal (`core/crypto.py`), compatible tanto con **SQLite** (desarrollo local) como con **PostgreSQL** (producción).
 
 - **Algoritmo**: `Fernet` / `MultiFernet` de la librería `cryptography` (AES-128-CBC + HMAC-SHA256 con timestamp).
 - **Prefijo en BD**: `enc::v1::<token_fernet>`.

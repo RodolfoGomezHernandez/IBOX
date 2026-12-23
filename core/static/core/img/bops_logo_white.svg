@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 54" width="232" height="54" fill="none" role="img" aria-label="BOPS - Business Operations Platform Suite">
+  <!-- Isotipo B Modular (Variante Oscura / Blanca) -->
+  <g transform="translate(4, 3) scale(0.415)">
+    <rect x="8" y="8" width="27" height="62" rx="9" fill="#ffffff"/>
+    <path d="M43 14 C43 10.7 45.7 8 49 8 L66 8 C79.3 8 90 18.7 90 31.5 C90 44.3 79.3 55 66 55 L49 55 C45.7 55 43 52.3 43 49 Z" fill="#3454d1"/>
+    <path d="M43 68 C43 64.7 45.7 62 49 62 L69 62 C82.8 62 94 72.7 94 86 C94 99.3 82.8 110 69 110 L49 110 C45.7 110 43 107.3 43 104 Z" fill="#6080f5"/>
+    <rect x="8" y="78" width="27" height="32" rx="9" fill="#3454d1"/>
+  </g>
+
+  <!-- Wordmark BOPS -->
+  <text x="54" y="33" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="27" font-weight="800" letter-spacing="0.03em" fill="#ffffff">BOPS</text>
+
+  <!-- Subtítulo corporativo -->
+  <text x="55" y="46" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="7.4" font-weight="600" letter-spacing="0.09em" fill="#94a3b8">BUSINESS OPERATIONS PLATFORM SUITE</text>
+</svg>

@@ -23,7 +23,7 @@ class JerarquiaUsuariosTestCase(TestCase):
         # Superusuario Global (Nivel 0)
         self.root_user = User.objects.create_superuser(
             username='root_admin',
-            email='root@nimbus.cl',
+            email='root@bops.cl',
             password='Password123!',
             first_name='Super',
             last_name='Admin'
@@ -33,7 +33,7 @@ class JerarquiaUsuariosTestCase(TestCase):
         # Administrador Gerencial de Operaciones (Nivel 1)
         self.admin_ops = User.objects.create_user(
             username='admin_ops',
-            email='ops@nimbus.cl',
+            email='ops@bops.cl',
             password='Password123!',
             first_name='Admin',
             last_name='Operaciones'
@@ -49,7 +49,7 @@ class JerarquiaUsuariosTestCase(TestCase):
         nuevo_user = crear_usuario_jerarquico(
             creador=self.root_user,
             username='admin_rrhh',
-            email='rrhh@nimbus.cl',
+            email='rrhh@bops.cl',
             first_name='Admin',
             last_name='RRHH',
             password='Password123!',
@@ -72,7 +72,7 @@ class JerarquiaUsuariosTestCase(TestCase):
         jefe = crear_usuario_jerarquico(
             creador=self.admin_ops,
             username='jefe_faena',
-            email='jefe@nimbus.cl',
+            email='jefe@bops.cl',
             first_name='Jefe',
             last_name='Faena',
             password='Password123!',
@@ -90,7 +90,7 @@ class JerarquiaUsuariosTestCase(TestCase):
             crear_usuario_jerarquico(
                 creador=self.admin_ops,
                 username='infiltrado',
-                email='inf@nimbus.cl',
+                email='inf@bops.cl',
                 first_name='Test',
                 last_name='Test',
                 password='Password123!',
@@ -104,7 +104,7 @@ class JerarquiaUsuariosTestCase(TestCase):
             crear_usuario_jerarquico(
                 creador=self.admin_ops,
                 username='escalador_su',
-                email='su@nimbus.cl',
+                email='su@bops.cl',
                 first_name='Test',
                 last_name='Test',
                 password='Password123!',
@@ -116,7 +116,7 @@ class JerarquiaUsuariosTestCase(TestCase):
             crear_usuario_jerarquico(
                 creador=self.admin_ops,
                 username='escalador_admin',
-                email='admin2@nimbus.cl',
+                email='admin2@bops.cl',
                 first_name='Test',
                 last_name='Test',
                 password='Password123!',
@@ -130,7 +130,7 @@ class JerarquiaUsuariosTestCase(TestCase):
         jefe = crear_usuario_jerarquico(
             creador=self.admin_ops,
             username='jefe_turno',
-            email='turno@nimbus.cl',
+            email='turno@bops.cl',
             first_name='Jefe',
             last_name='Turno',
             password='Password123!',
@@ -142,7 +142,7 @@ class JerarquiaUsuariosTestCase(TestCase):
         operador = crear_usuario_jerarquico(
             creador=jefe,
             username='operador_1',
-            email='op1@nimbus.cl',
+            email='op1@bops.cl',
             first_name='Juan',
             last_name='Perez',
             password='Password123!',
@@ -178,7 +178,7 @@ class JerarquiaUsuariosTestCase(TestCase):
         self.client.force_login(self.admin_ops)
         payload = {
             'username': 'nuevo_supervisor',
-            'email': 'sup@nimbus.cl',
+            'email': 'sup@bops.cl',
             'first_name': 'Supervisor',
             'last_name': 'Turno',
             'password': 'Password123!',
@@ -201,7 +201,7 @@ class JerarquiaUsuariosTestCase(TestCase):
         sub = crear_usuario_jerarquico(
             creador=self.admin_ops,
             username='user_a_bloquear',
-            email='bloq@nimbus.cl',
+            email='bloq@bops.cl',
             first_name='Bloqueo',
             last_name='Test',
             password='Password123!',

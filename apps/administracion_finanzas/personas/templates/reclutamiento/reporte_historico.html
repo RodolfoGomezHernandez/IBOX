@@ -1,6 +1,6 @@
 {% extends "core/base.html" %}
 
-{% block title %}Reporte Histórico Solicitud #{{ solicitud.id }} - Nimbus ERP{% endblock %}
+{% block title %}Reporte Histórico Solicitud #{{ solicitud.id }} - BOPS ERP{% endblock %}
 
 {% block content %}
 <div class="container mx-auto p-4 md:p-6 lg:p-8 max-w-7xl">
@@ -9,14 +9,14 @@
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <div>
             <div class="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
-                <a href="{% url 'lista_solicitudes' %}?tab=cerradas" class="hover:text-[var(--aurora-sky)] transition-colors">
+                <a href="{% url 'lista_solicitudes' %}?tab=cerradas" class="hover:text-[var(--bops-primary)] transition-colors">
                     <i class="fa-solid fa-arrow-left mr-1"></i> Historial de Solicitudes
                 </a>
                 <span>/</span>
                 <span class="text-slate-600">Reporte de Cierre #{{ solicitud.id }}</span>
             </div>
             <div class="flex items-center gap-3">
-                <h1 class="text-3xl font-black text-[var(--aurora-charcoal)]">
+                <h1 class="text-3xl font-black text-[var(--bops-charcoal)]">
                     #{{ solicitud.id }} - {{ solicitud.cargo }}
                 </h1>
                 <span class="px-3 py-1 inline-flex text-xs font-black rounded-lg uppercase tracking-wider
@@ -79,7 +79,7 @@
                     <span class="text-xs text-slate-500 font-bold">días</span>
                 </div>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-sky-50 text-[var(--aurora-sky)] flex items-center justify-center text-xl">
+            <div class="w-12 h-12 rounded-xl bg-sky-50 text-[var(--bops-primary)] flex items-center justify-center text-xl">
                 <i class="fa-regular fa-clock"></i>
             </div>
         </div>

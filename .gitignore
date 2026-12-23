@@ -1,4 +1,4 @@
-# .gitignore - Nimbus Enterprise ERP
+# .gitignore - BOPS Enterprise ERP
 
 # Python y Virtualenv
 __pycache__/

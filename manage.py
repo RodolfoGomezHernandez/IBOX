@@ -1,12 +1,12 @@
 #!/usr/bin/env python
-"""Utilidad de línea de comandos de Django para tareas administrativas de Nimbus."""
+"""Utilidad de línea de comandos de Django para tareas administrativas de BOPS ERP."""
 import os
 import sys
 
 
 def main():
     """Ejecutar tareas administrativas."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'nimbus_project.settings.local')
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'bops_project.settings.local')
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

@@ -1,10 +1,10 @@
-# Manual de Usuario: Configuración ERP y Seguridad — Nimbus ERP
+# Manual de Usuario: Configuración ERP y Seguridad — BOPS ERP
 
 ## 1. Objetivo del Módulo
-Centralizar la configuración estructural de **Nimbus Enterprise ERP**: catálogos del Maestro Organizacional (cargos estándar, gerencias, secciones, turnos, centros de costo, contratos, geografía y tallas), gestión de campañas/temporadas, permisos granulares de usuarios, jerarquía delegada y auditoría global.
+Centralizar la configuración estructural de **BOPS Enterprise ERP**: catálogos del Maestro Organizacional (cargos estándar, gerencias, secciones, turnos, centros de costo, contratos, geografía y tallas), gestión de campañas/temporadas, permisos granulares de usuarios, jerarquía delegada y auditoría global.
 
 ## 2. Permisos Necesarios
-| Perfil / Rol Sugerido | Permiso en Nimbus ERP | Acciones Habilitadas |
+| Perfil / Rol Sugerido | Permiso en BOPS ERP | Acciones Habilitadas |
 | :--- | :--- | :--- |
 | Administrador de Organización / RRHH | `configuracion.ver_organizacion` | Consultar, crear, editar e importar catálogos del Maestro Organizacional |
 | Administrador de Campañas | `configuracion.ver_temporadas` | Administrar temporadas activas y métricas de campaña |

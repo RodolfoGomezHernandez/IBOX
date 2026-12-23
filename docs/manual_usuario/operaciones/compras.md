@@ -1,10 +1,10 @@
-# Manual de Usuario: Compras y Abastecimiento — Nimbus ERP
+# Manual de Usuario: Compras y Abastecimiento — BOPS ERP
 
 ## 1. Objetivo del Módulo
-Gestionar el ciclo completo de abastecimiento de **Nimbus ERP**: mantención de proveedores, creación y aprobación de requisiciones internas, emisión de Órdenes de Compra (OC) y recepción en bodega con impacto automático en el inventario.
+Gestionar el ciclo completo de abastecimiento de **BOPS ERP**: mantención de proveedores, creación y aprobación de requisiciones internas, emisión de Órdenes de Compra (OC) y recepción en bodega con impacto automático en el inventario.
 
 ## 2. Permisos Necesarios
-| Perfil / Rol Sugerido | Permiso en Nimbus ERP | Acciones Habilitadas |
+| Perfil / Rol Sugerido | Permiso en BOPS ERP | Acciones Habilitadas |
 | :--- | :--- | :--- |
 | Solicitante / Consulta | `compras.ver` | Consultar proveedores, requisiciones y órdenes de compra |
 | Comprador / Abastecimiento | `compras.gestionar` | Crear proveedores, crear requisiciones, emitir OCs, recepcionar y exportar Excel |

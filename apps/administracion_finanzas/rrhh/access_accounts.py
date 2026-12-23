@@ -56,7 +56,7 @@ def _extraer_primer_nombre(nombre_completo):
 def _extraer_apellido(nombre_completo):
     tokens = _tokenizar_nombre(nombre_completo)
     if not tokens:
-        return 'Aurora'
+        return 'Bops'
     if len(tokens) == 1:
         return tokens[0]
     if len(tokens) == 2:
@@ -138,7 +138,7 @@ def _formatear_password(apellido, rut=None):
     normalized = unicodedata.normalize('NFKD', str(apellido or '').strip())
     normalized = normalized.encode('ascii', 'ignore').decode('ascii')
     normalized = re.sub(r'[^A-Za-z0-9]+', '', normalized)
-    normalized = normalized or 'Aurora'
+    normalized = normalized or 'Bops'
     return f'{normalized[:1].upper()}{normalized[1:].lower()}2026'
 
 

@@ -186,4 +186,4 @@ def exportar_partes_packing_xlsx(partes_qs):
         ]
         for p in partes_qs
     ]
-    return generar_excel_operaciones('partes_packing_nimbus.xlsx', 'Produccion Packing', columnas, filas)
+    return generar_excel_operaciones('partes_packing_bops.xlsx', 'Produccion Packing', columnas, filas)

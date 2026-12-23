@@ -71,7 +71,7 @@ def _auto_provision_local_user_for_login(raw_identifier):
 from django.contrib import messages
 from core.middleware import MAX_INTENTOS_ANTES_BLOQUEO, VENTANA_INTENTOS_MINUTOS
 
-class NimbusLoginView(LoginView):
+class BopsLoginView(LoginView):
     template_name = 'registration/login.html'
     redirect_authenticated_user = True
 
@@ -146,7 +146,7 @@ class NimbusLoginView(LoginView):
     def form_valid(self, form):
         user = form.get_user()
         # Restricción: Si el usuario pertenece exclusivamente al grupo 'APP' (o no tiene grupos administrativos y no es staff/superuser)
-        # se le bloquea el acceso web invitándolo a usar la app móvil Mi Aurora.
+        # se le bloquea el acceso web invitándolo a usar la app móvil BOPS Móvil.
         if not user.is_superuser and not user.is_staff:
             user_groups = set(user.groups.values_list('name', flat=True))
             grupos_admin = {'GDO', 'RRHH_Dotacion', 'RRHH_Asistencia', 'Transporte', 'Reclutamiento', 'Guardias', 'Administrador', 'Contratistas'}
@@ -155,9 +155,9 @@ class NimbusLoginView(LoginView):
                 logout(self.request)
                 messages.error(
                     self.request,
-                    "Tu cuenta está habilitada exclusivamente para acceder desde la aplicación móvil Mi Aurora. Descarga la app para ingresar."
+                    "Tu cuenta está habilitada exclusivamente para acceder desde la aplicación móvil BOPS Móvil. Descarga la app para ingresar."
                 )
-                form.add_error(None, "Acceso exclusivo para la app móvil Mi Aurora.")
+                form.add_error(None, "Acceso exclusivo para la app móvil BOPS Móvil.")
                 return self.render_to_response(self.get_context_data(form=form))
 
         response = super().form_valid(form)
@@ -172,10 +172,10 @@ from django.contrib.auth.views import (
     PasswordResetCompleteView,
 )
 from django.urls import reverse_lazy
-from core.forms import AuroraPasswordChangeForm, AuroraPasswordResetForm, AuroraSetPasswordForm
+from core.forms import BopsPasswordChangeForm, BopsPasswordResetForm, BopsSetPasswordForm
 
-class AuroraPasswordChangeView(PasswordChangeView):
-    form_class = AuroraPasswordChangeForm
+class BopsPasswordChangeView(PasswordChangeView):
+    form_class = BopsPasswordChangeForm
     success_url = reverse_lazy('password_change_done')
     template_name = 'registration/password_change_form.html'
 
@@ -189,8 +189,8 @@ class AuroraPasswordChangeView(PasswordChangeView):
         return response
 
 
-class AuroraPasswordResetView(PasswordResetView):
-    form_class = AuroraPasswordResetForm
+class BopsPasswordResetView(PasswordResetView):
+    form_class = BopsPasswordResetForm
     template_name = 'registration/password_reset_form.html'
     email_template_name = 'registration/password_reset_email.html'
     subject_template_name = 'registration/password_reset_subject.txt'
@@ -198,12 +198,12 @@ class AuroraPasswordResetView(PasswordResetView):
     success_url = reverse_lazy('password_reset_done')
 
 
-class AuroraPasswordResetDoneView(PasswordResetDoneView):
+class BopsPasswordResetDoneView(PasswordResetDoneView):
     template_name = 'registration/password_reset_done.html'
 
 
-class AuroraPasswordResetConfirmView(PasswordResetConfirmView):
-    form_class = AuroraSetPasswordForm
+class BopsPasswordResetConfirmView(PasswordResetConfirmView):
+    form_class = BopsSetPasswordForm
     template_name = 'registration/password_reset_confirm.html'
     success_url = reverse_lazy('password_reset_complete')
 
@@ -216,7 +216,7 @@ class AuroraPasswordResetConfirmView(PasswordResetConfirmView):
         return response
 
 
-class AuroraPasswordResetCompleteView(PasswordResetCompleteView):
+class BopsPasswordResetCompleteView(PasswordResetCompleteView):
     template_name = 'registration/password_reset_complete.html'
 
 
@@ -225,13 +225,4 @@ class AuroraPasswordResetCompleteView(PasswordResetCompleteView):
 def logout_view(request):
     auth_logout(request)
     return redirect(settings.LOGOUT_REDIRECT_URL)
-
-
-# Aliases oficiales Nimbus ERP
-AuroraLoginView = NimbusLoginView
-NimbusPasswordChangeView = AuroraPasswordChangeView
-NimbusPasswordResetView = AuroraPasswordResetView
-NimbusPasswordResetDoneView = AuroraPasswordResetDoneView
-NimbusPasswordResetConfirmView = AuroraPasswordResetConfirmView
-NimbusPasswordResetCompleteView = AuroraPasswordResetCompleteView
 

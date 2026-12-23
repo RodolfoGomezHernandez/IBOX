@@ -1,5 +1,5 @@
 """
-Asistencia a inducción por reconocimiento facial (app Mi Aurora).
+Asistencia a inducción por reconocimiento facial (app BOPS Móvil).
 
 Reutiliza el motor de portería (YuNet + SFace), pero con un caché propio y una
 población acotada: solo se compara contra los postulantes citados (confirmaron
@@ -446,7 +446,7 @@ def marcar_asistencia(candidato, usuario, metodo, confianza=None):
             rut=candidato.rut,
             tipo_evento='ASISTENCIA',
             titulo='Asistencia registrada desde la app',
-            descripcion=f'Asistencia a induccion registrada en la app Mi Aurora mediante {detalle}',
+            descripcion=f'Asistencia a induccion registrada en la app BOPS Móvil mediante {detalle}',
             creado_por=usuario,
         )
     return True, 'REGISTRADO', 'Asistencia registrada.'

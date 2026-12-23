@@ -1,4 +1,4 @@
-# Documentación Técnica: Gerencia de Administración y Finanzas (Personas, Dotación y Asistencia) — Nimbus ERP
+# Documentación Técnica: Gerencia de Administración y Finanzas (Personas, Dotación y Asistencia) — BOPS ERP
 
 ## 1. Arquitectura de Dominio y Flujo de Datos
 

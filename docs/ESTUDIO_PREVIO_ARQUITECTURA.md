@@ -1,12 +1,12 @@
 # Estudio Previo de Arquitectura y Estructuración de Software
-## Nimbus Enterprise ERP: Plan de Evolución a ERP Integral
+## BOPS Enterprise ERP: Plan de Evolución a ERP Integral
 
 - **Fecha:** 21 de Noviembre de 2026
 - **Rama Activa:** `estudio_previo_arquitectura`
 - **Rama Base:** `dev` (Commit: `de3260c`)
 - **Ramas Integradas:** `revisar_estilos_guia` (Commit: `d6afc6d`)
-- **Entorno de Trabajo:** Worktree Aislado (`Nimbus/estudio_previo_arquitectura`)
-- **Framework & Runtime:** Django 6.x | Python 3.12+ (Entorno Virtual: `C:\Nimbus\venv`)
+- **Entorno de Trabajo:** Worktree Aislado (`BOPS/estudio_previo_arquitectura`)
+- **Framework & Runtime:** Django 6.x | Python 3.12+ (Entorno Virtual: `C:\BOPS\venv`)
 - **Sistema de Diseño:** Duralux SCSS Framework (`core/static/core/css/duralux.css`) + Feather Icons
 
 ---
@@ -14,7 +14,7 @@
 ## 1. Visión Estratégica: De Sistema RRHH a ERP Corporativo Completo
 
 ### 1.1 Propósito y Alcance de la Transformación
-El objetivo estratégico es convertir **Nimbus ERP** en una solución integral de planificación de recursos empresariales (**Enterprise Resource Planning**). A partir de la sólida base operativa actual en **Gestión de Personas (Dotación, Reclutamiento, Seguridad y Control Organizacional)**, se planifica la expansión modular hacia las cuatro áreas neurálgicas de la organización:
+El objetivo estratégico es convertir **BOPS ERP** en una solución integral de planificación de recursos empresariales (**Enterprise Resource Planning**). A partir de la sólida base operativa actual en **Gestión de Personas (Dotación, Reclutamiento, Seguridad y Control Organizacional)**, se planifica la expansión modular hacia las cuatro áreas neurálgicas de la organización:
 
 1. **Recursos Humanos & Gestión de Personas (RRHH):** Ampliación con Remuneraciones/Nómina (LRE DT), Control de Asistencia legal y Desempeño.
 2. **Operaciones & Cadena de Suministro:** Gestión de Faenas, Cuadrillas, Bodega/Inventario, Compras y Abastecimiento.
@@ -30,7 +30,7 @@ El objetivo estratégico es convertir **Nimbus ERP** en una solución integral d
 
 | Módulo | Estado Previo (As-Is) | Estado Actual (Fase 0 + Estilos Integrados) |
 | :--- | :--- | :--- |
-| **`core`** | Modelos con textos de marca obsoletos (`IntranetConfig`), `auth_views` con nomenclatura antigua. | **Saneado:** Nombres actualizados a Nimbus ERP, migración `0039` aplicada. `NimbusLoginView` establecido con aliases oficiales. |
+| **`core`** | Modelos con textos de marca obsoletos (`IntranetConfig`), `auth_views` con nomenclatura antigua. | **Saneado:** Nombres actualizados a BOPS ERP, migración `0039` aplicada. `BOPSLoginView` establecido con aliases oficiales. |
 | **`dotacion`** | Monolito `views.py` (164 KB / 3.730 líneas). | **Reestructurado en Sub-App RRHH:** Migrado a `apps/administracion_finanzas/rrhh/` con vistas modulares (`views/`). URLs y permisos 100% retrocompatibles. |
 | **`reclutamiento`** | Monolito `views.py` (290 KB / 6.225 líneas). | **Reestructurado en Sub-App Personas (Foco Actual):** Migrado a `apps/administracion_finanzas/personas/` con vistas modulares (`views/`). URLs y rutas canónicas verificadas. |
 | **Diseño & UI** | Diferencias visuales y botones ad-hoc en dotación y dashboard. | **Integrado:** Rama `revisar_estilos_guia` fusionada. Especificación canónica en `DESIGN_SYSTEM.md`, pestañas `.customers-nav-tabs`, remoción de selector de idioma y mejoras responsivas. |

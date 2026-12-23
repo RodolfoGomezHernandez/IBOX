@@ -22,7 +22,7 @@ class ProduccionPackingTests(TestCase):
     """Pruebas de Producción orientada a Packing: OT, Partes Diarios y Consumo de Insumos."""
 
     def setUp(self):
-        self.user = User.objects.create_superuser(username='jefe_packing', password='secret', email='p@nimbus.cl')
+        self.user = User.objects.create_superuser(username='jefe_packing', password='secret', email='p@bops.cl')
         self.temporada = Temporada.objects.create(nombre='CEREZA 2026', fecha_inicio=date(2026, 11, 1), es_vigente_defecto=True)
         self.cc = CentroCosto.objects.create(codigo='CC-102', nombre='PACKING')
         self.turno = Turno.objects.create(nombre_turno='TURNO DIA', entrada_teorica='08:00', salida_teorica='18:00')

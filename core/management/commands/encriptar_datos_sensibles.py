@@ -1,6 +1,6 @@
 """
 Comando de gestión para cifrar en reposo los campos sensibles declarados con
-EncryptedCharField / EncryptedTextField en Nimbus ERP.
+EncryptedCharField / EncryptedTextField en BOPS ERP.
 
 Uso:
     python manage.py encriptar_datos_sensibles --verificar

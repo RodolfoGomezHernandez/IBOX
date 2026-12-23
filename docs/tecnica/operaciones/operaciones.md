@@ -1,4 +1,4 @@
-# Documentación Técnica: Gerencia de Operaciones — Nimbus ERP
+# Documentación Técnica: Gerencia de Operaciones — BOPS ERP
 
 ## 1. Arquitectura de Dominio y Relaciones Intermodulares
 

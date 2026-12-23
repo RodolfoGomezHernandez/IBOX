@@ -31,4 +31,4 @@ if 'runserver' in sys.argv:
             _puerto = _arg.split(':')[-1]
             break
 
-SESSION_COOKIE_NAME = os.environ.get('SESSION_COOKIE_NAME', f'nimbus_session_{_puerto}')
+SESSION_COOKIE_NAME = os.environ.get('SESSION_COOKIE_NAME', f'bops_session_{_puerto}')

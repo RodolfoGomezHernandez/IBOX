@@ -1,10 +1,10 @@
-# Manual de Usuario: Asistencia — Nimbus ERP
+# Manual de Usuario: Asistencia — BOPS ERP
 
 ## 1. Objetivo del Módulo
 Controlar los marcajes de entrada y salida de los colaboradores vigentes, administrar perfiles biométricos locales, registrar permisos de salida e incidencias, y generar el cierre mensual consolidado para remuneraciones.
 
 ## 2. Permisos Necesarios
-| Perfil / Rol Sugerido | Permiso en Nimbus ERP | Acciones Habilitadas |
+| Perfil / Rol Sugerido | Permiso en BOPS ERP | Acciones Habilitadas |
 | :--- | :--- | :--- |
 | Supervisor / Consulta | `asistencia.ver` / `asistencia.ver_reportes` | Consultar marcajes, turnos y reportes de horas perdidas |
 | Encargado de Permisos | `asistencia.permisos_ver` / `asistencia.permisos_gestionar` | Revisar, crear y aprobar permisos de salida e incidencias |

@@ -17,7 +17,7 @@ def verificar_autolimpieza_diaria():
     Ejecuta la purga de logs antiguos (> 60 días) como máximo una vez cada 24 horas.
     """
     try:
-        cache_key = 'aurora_audit_last_cleanup'
+        cache_key = 'bops_audit_last_cleanup'
         if not cache.get(cache_key):
             ejecutar_limpieza_logs(dias=60)
             # Guardar en cache por 24 horas (86400 segundos)

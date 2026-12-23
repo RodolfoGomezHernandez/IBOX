@@ -1,6 +1,6 @@
-# Diagrama Entidad-Relación (ERD) de Base de Datos — Nimbus Enterprise ERP
+# Diagrama Entidad-Relación (ERD) de Base de Datos — BOPS Enterprise ERP
 
-Documento generado por introspección directa de los modelos Django vigentes en `db.sqlite3` (commit base `8f5d85b`), evidenciando la estructura completa de tablas, claves primarias (`PK`), claves foráneas (`FK`) y relaciones muchos-a-muchos (`M2M`) de **Nimbus ERP**.
+Documento generado por introspección directa de los modelos Django vigentes en `db.sqlite3` (commit base `8f5d85b`), evidenciando la estructura completa de tablas, claves primarias (`PK`), claves foráneas (`FK`) y relaciones muchos-a-muchos (`M2M`) de **BOPS ERP**.
 
 ---
 
