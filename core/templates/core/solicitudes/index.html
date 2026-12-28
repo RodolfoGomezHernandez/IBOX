@@ -1,0 +1,368 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}Solicitudes de Tareas | BOPS ERP{% endblock %}
+{% block header_title %}Solicitudes de Tareas{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Cabecera y Acción Primaria Única -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">Bandeja de Solicitudes Inter-Áreas</h4>
+            <p class="text-muted fs-13 mb-0">Envía, recibe y da seguimiento a tareas entre cuentas y gerencias en tiempo real.</p>
+        </div>
+        <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalNuevaSolicitud">
+            <i data-feather="plus" style="width: 16px; height: 16px;"></i>
+            <span>Nueva Solicitud</span>
+        </button>
+    </div>
+
+    <!-- KPIs Compactos -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="card border h-100 mb-0">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fs-12 text-muted fw-semibold text-uppercase">Pendientes</div>
+                            <h3 class="fw-bold text-dark mb-0 mt-1">{{ kpis.pendientes }}</h3>
+                        </div>
+                        <div class="avatar-text avatar-md bg-soft-warning text-warning">
+                            <i data-feather="inbox"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border h-100 mb-0">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fs-12 text-muted fw-semibold text-uppercase">En Proceso</div>
+                            <h3 class="fw-bold text-dark mb-0 mt-1">{{ kpis.en_proceso }}</h3>
+                        </div>
+                        <div class="avatar-text avatar-md bg-soft-primary text-primary">
+                            <i data-feather="play-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border h-100 mb-0">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fs-12 text-muted fw-semibold text-uppercase">Vencidas (SLA)</div>
+                            <h3 class="fw-bold text-danger mb-0 mt-1">{{ kpis.vencidas }}</h3>
+                        </div>
+                        <div class="avatar-text avatar-md bg-soft-danger text-danger">
+                            <i data-feather="alert-triangle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border h-100 mb-0">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fs-12 text-muted fw-semibold text-uppercase">Completadas</div>
+                            <h3 class="fw-bold text-success mb-0 mt-1">{{ kpis.completadas }}</h3>
+                        </div>
+                        <div class="avatar-text avatar-md bg-soft-success text-success">
+                            <i data-feather="check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjeta Principal: Pestañas + Filtros + Tabla -->
+    <div class="card border">
+        <div class="card-header bg-white border-bottom pb-0">
+            <ul class="nav nav-tabs border-0 gap-1">
+                <li class="nav-item">
+                    <a class="nav-link {% if bandeja == 'recibidas' %}active fw-bold text-primary{% else %}text-muted{% endif %}" href="?bandeja=recibidas">
+                        <i data-feather="inbox" style="width: 14px; height: 14px;" class="me-1"></i>Recibidas
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if bandeja == 'enviadas' %}active fw-bold text-primary{% else %}text-muted{% endif %}" href="?bandeja=enviadas">
+                        <i data-feather="send" style="width: 14px; height: 14px;" class="me-1"></i>Enviadas
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if bandeja == 'area' %}active fw-bold text-primary{% else %}text-muted{% endif %}" href="?bandeja=area">
+                        <i data-feather="layers" style="width: 14px; height: 14px;" class="me-1"></i>De mi Área
+                    </a>
+                </li>
+                {% if puede_ver_todas %}
+                <li class="nav-item">
+                    <a class="nav-link {% if bandeja == 'todas' %}active fw-bold text-primary{% else %}text-muted{% endif %}" href="?bandeja=todas">
+                        <i data-feather="globe" style="width: 14px; height: 14px;" class="me-1"></i>Todas
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <div class="card-body border-bottom bg-light py-3">
+            <form method="get" class="row g-2 align-items-end">
+                <input type="hidden" name="bandeja" value="{{ bandeja }}">
+                <div class="col-12 col-md-4">
+                    <label class="form-label fs-12 fw-semibold text-muted mb-1">Buscar</label>
+                    <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Código, título o descripción...">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label fs-12 fw-semibold text-muted mb-1">Estado</label>
+                    <select name="estado" class="form-select form-select-sm" data-searchable-select="true">
+                        <option value="">Todos los estados</option>
+                        {% for val, label in estados_choices %}
+                        <option value="{{ val }}" {% if estado_filtro == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label fs-12 fw-semibold text-muted mb-1">Prioridad</label>
+                    <select name="prioridad" class="form-select form-select-sm" data-searchable-select="true">
+                        <option value="">Todas las prioridades</option>
+                        {% for val, label in prioridades_choices %}
+                        <option value="{{ val }}" {% if prioridad_filtro == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-light-brand btn-sm flex-grow-1">
+                        <i data-feather="filter" style="width: 14px; height: 14px;" class="me-1"></i>Filtrar
+                    </button>
+                    {% if query or estado_filtro or prioridad_filtro %}
+                    <a href="?bandeja={{ bandeja }}" class="btn btn-light-brand btn-sm" title="Limpiar filtros">
+                        <i data-feather="x" style="width: 14px; height: 14px;"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr class="fs-11 text-uppercase text-muted">
+                        <th class="ps-4">Código</th>
+                        <th>Solicitud</th>
+                        <th>Solicitante</th>
+                        <th>Destino / Responsable</th>
+                        <th>Prioridad</th>
+                        <th>Estado</th>
+                        <th>Fecha Límite</th>
+                        <th class="text-end pe-4">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sol in pagina_solicitudes %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary fs-12 text-nowrap">{{ sol.codigo }}</td>
+                        <td>
+                            <a href="{% url 'solicitud_detalle' sol.pk %}" class="fw-semibold text-dark text-decoration-none d-block">{{ sol.titulo }}</a>
+                            <span class="fs-11 text-muted">{{ sol.fecha_creacion|date:"d/m/Y H:i" }}</span>
+                        </td>
+                        <td class="fs-12">{{ sol.solicitante|user_display_name }}</td>
+                        <td class="fs-12">
+                            <div class="fw-medium text-dark">{{ sol.destino_legible }}</div>
+                            {% if sol.responsable_actual %}
+                            <span class="fs-11 text-muted">Resp: {{ sol.responsable_actual|user_display_name }}</span>
+                            {% else %}
+                            <span class="fs-11 text-warning">Sin asignar</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if sol.prioridad == 'URGENTE' %}
+                            <span class="badge bg-soft-danger text-danger">Urgente</span>
+                            {% elif sol.prioridad == 'ALTA' %}
+                            <span class="badge bg-soft-warning text-warning">Alta</span>
+                            {% elif sol.prioridad == 'MEDIA' %}
+                            <span class="badge bg-soft-primary text-primary">Media</span>
+                            {% else %}
+                            <span class="badge bg-soft-secondary text-secondary">Baja</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if sol.estado == 'PENDIENTE' %}
+                            <span class="badge bg-soft-warning text-warning">Pendiente</span>
+                            {% elif sol.estado == 'EN_PROCESO' %}
+                            <span class="badge bg-soft-primary text-primary">En Proceso</span>
+                            {% elif sol.estado == 'COMPLETADA' %}
+                            <span class="badge bg-soft-success text-success">Completada</span>
+                            {% elif sol.estado == 'RECHAZADA' %}
+                            <span class="badge bg-soft-danger text-danger">Rechazada</span>
+                            {% else %}
+                            <span class="badge bg-soft-secondary text-secondary">Cancelada</span>
+                            {% endif %}
+                        </td>
+                        <td class="fs-12 text-nowrap">
+                            {% if sol.fecha_limite %}
+                                <span class="{% if sol.esta_vencida %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                                    {{ sol.fecha_limite|date:"d/m/Y" }}
+                                </span>
+                                {% if sol.esta_vencida %}
+                                <span class="badge bg-soft-danger text-danger ms-1 fs-10">Vencida</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <a href="{% url 'solicitud_detalle' sol.pk %}" class="btn btn-sm btn-light-brand">
+                                <i data-feather="eye" style="width: 14px; height: 14px;" class="me-1"></i>Ver
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i data-feather="inbox" style="width: 32px; height: 32px;" class="mb-2 opacity-50"></i>
+                            <div class="fw-semibold text-dark">No hay solicitudes en esta bandeja</div>
+                            <div class="fs-12">Crea una nueva solicitud o ajusta los filtros de búsqueda.</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagina_solicitudes.has_other_pages %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+            <span class="fs-12 text-muted">Página {{ pagina_solicitudes.number }} de {{ pagina_solicitudes.paginator.num_pages }}</span>
+            <div class="btn-group">
+                {% if pagina_solicitudes.has_previous %}
+                <a class="btn btn-sm btn-light-brand" href="?bandeja={{ bandeja }}&estado={{ estado_filtro }}&prioridad={{ prioridad_filtro }}&q={{ query }}&pagina={{ pagina_solicitudes.previous_page_number }}">Anterior</a>
+                {% endif %}
+                {% if pagina_solicitudes.has_next %}
+                <a class="btn btn-sm btn-light-brand" href="?bandeja={{ bandeja }}&estado={{ estado_filtro }}&prioridad={{ prioridad_filtro }}&q={{ query }}&pagina={{ pagina_solicitudes.next_page_number }}">Siguiente</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Nueva Solicitud -->
+<div class="modal fade" id="modalNuevaSolicitud" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form method="post" action="{% url 'solicitud_crear' %}" enctype="multipart/form-data" class="modal-content border-0 shadow">
+            {% csrf_token %}
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold text-dark">Nueva Solicitud de Tarea</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold fs-13">Título de la solicitud <span class="text-danger">*</span></label>
+                    <input type="text" name="titulo" class="form-control" maxlength="200" required placeholder="Ej: Revisar contrato de temporada o gestionar compra de EPP">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold fs-13 d-block">Dirigir a <span class="text-danger">*</span></label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="tipo_destino" id="destTipoUsuario" value="usuario" checked>
+                        <label class="btn btn-light-brand" for="destTipoUsuario">
+                            <i data-feather="user" style="width: 14px; height: 14px;" class="me-1"></i>Cuenta específica
+                        </label>
+                        <input type="radio" class="btn-check" name="tipo_destino" id="destTipoArea" value="area">
+                        <label class="btn btn-light-brand" for="destTipoArea">
+                            <i data-feather="layers" style="width: 14px; height: 14px;" class="me-1"></i>Gerencia / Área / Sección
+                        </label>
+                    </div>
+                </div>
+
+                <div id="bloqueDestinoUsuario" class="mb-3">
+                    <label class="form-label fw-semibold fs-13">Usuario destinatario</label>
+                    <select name="destinatario_usuario_id" class="form-select" data-searchable-select="true">
+                        <option value="">Seleccionar usuario...</option>
+                        {% for u in usuarios_catalogo %}
+                        <option value="{{ u.pk }}">{{ u|user_display_name }} ({{ u.username }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div id="bloqueDestinoArea" class="row g-3 mb-3 d-none">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold fs-13">Gerencia / Área</label>
+                        <select name="destinatario_gerencia_id" class="form-select" data-searchable-select="true">
+                            <option value="">Seleccionar gerencia...</option>
+                            {% for g in gerencias_catalogo %}
+                            <option value="{{ g.pk }}">{{ g.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold fs-13">Sección (opcional)</label>
+                        <select name="destinatario_seccion_id" class="form-select" data-searchable-select="true">
+                            <option value="">Toda la gerencia</option>
+                            {% for s in secciones_catalogo %}
+                            <option value="{{ s.pk }}">{{ s.nombre }}{% if s.gerencia %} ({{ s.gerencia.nombre }}){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold fs-13">Prioridad</label>
+                        <select name="prioridad" class="form-select" data-no-search="true">
+                            {% for val, label in prioridades_choices %}
+                            <option value="{{ val }}" {% if val == 'MEDIA' %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold fs-13">Fecha límite (SLA opcional)</label>
+                        <input type="date" name="fecha_limite" class="form-control">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold fs-13">Descripción detallada <span class="text-danger">*</span></label>
+                    <textarea name="descripcion" rows="4" class="form-control" required placeholder="Indica contexto, entregable esperado y referencias..."></textarea>
+                </div>
+
+                <div class="mb-0">
+                    <label class="form-label fw-semibold fs-13">Adjuntos (opcional)</label>
+                    <input type="file" name="adjuntos" class="form-control" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx">
+                    <div class="form-text fs-11">Formatos permitidos: PDF, PNG, JPG, WEBP, DOCX, XLSX (máx. 10 MB por archivo).</div>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-light-brand" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">
+                    <i data-feather="send" style="width: 14px; height: 14px;" class="me-1"></i>Enviar Solicitud
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const rUsuario = document.getElementById('destTipoUsuario');
+    const rArea = document.getElementById('destTipoArea');
+    const bUsuario = document.getElementById('bloqueDestinoUsuario');
+    const bArea = document.getElementById('bloqueDestinoArea');
+
+    function syncDestino() {
+        const esUsuario = rUsuario && rUsuario.checked;
+        if (bUsuario) bUsuario.classList.toggle('d-none', !esUsuario);
+        if (bArea) bArea.classList.toggle('d-none', esUsuario);
+    }
+    if (rUsuario) rUsuario.addEventListener('change', syncDestino);
+    if (rArea) rArea.addEventListener('change', syncDestino);
+})();
+</script>
+{% endblock %}

@@ -32,3 +32,9 @@ if 'runserver' in sys.argv:
             break
 
 SESSION_COOKIE_NAME = os.environ.get('SESSION_COOKIE_NAME', f'bops_session_{_puerto}')
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer',
+    }
+}
