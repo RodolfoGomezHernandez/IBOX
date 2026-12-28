@@ -2933,6 +2933,31 @@
             }
             window.addEventListener('load', restaurarScroll);
         })();
+
+        // Garantizar que todo modal Bootstrap salga de .nxl-container hacia <body>
+        // para evitar que `body.modal-open .nxl-container { filter: blur(3px) }` lo atrape bajo el backdrop.
+        (function() {
+            function promoverModalesABody(root) {
+                const container = root || document.querySelector('main.nxl-container');
+                if (!container) return;
+                container.querySelectorAll('.modal').forEach((modalEl) => {
+                    if (modalEl.parentElement !== document.body) {
+                        document.body.appendChild(modalEl);
+                    }
+                });
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => promoverModalesABody());
+            } else {
+                promoverModalesABody();
+            }
+            document.addEventListener('show.bs.modal', (ev) => {
+                const modalEl = ev.target;
+                if (modalEl && modalEl.classList && modalEl.classList.contains('modal') && modalEl.parentElement !== document.body) {
+                    document.body.appendChild(modalEl);
+                }
+            });
+        })();
     </script>
 
     {% include 'core/partials/chat_widget.html' %}

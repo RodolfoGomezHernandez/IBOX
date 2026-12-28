@@ -270,11 +270,11 @@
                     <label class="form-label fw-semibold fs-13 d-block">Dirigir a <span class="text-danger">*</span></label>
                     <div class="btn-group w-100" role="group">
                         <input type="radio" class="btn-check" name="tipo_destino" id="destTipoUsuario" value="usuario" checked>
-                        <label class="btn btn-light-brand" for="destTipoUsuario">
+                        <label class="btn btn-primary" id="lblDestTipoUsuario" for="destTipoUsuario">
                             <i data-feather="user" style="width: 14px; height: 14px;" class="me-1"></i>Cuenta específica
                         </label>
                         <input type="radio" class="btn-check" name="tipo_destino" id="destTipoArea" value="area">
-                        <label class="btn btn-light-brand" for="destTipoArea">
+                        <label class="btn btn-light-brand" id="lblDestTipoArea" for="destTipoArea">
                             <i data-feather="layers" style="width: 14px; height: 14px;" class="me-1"></i>Gerencia / Área / Sección
                         </label>
                     </div>
@@ -353,6 +353,8 @@
 (function () {
     const rUsuario = document.getElementById('destTipoUsuario');
     const rArea = document.getElementById('destTipoArea');
+    const lblUsuario = document.getElementById('lblDestTipoUsuario');
+    const lblArea = document.getElementById('lblDestTipoArea');
     const bUsuario = document.getElementById('bloqueDestinoUsuario');
     const bArea = document.getElementById('bloqueDestinoArea');
 
@@ -360,9 +362,18 @@
         const esUsuario = rUsuario && rUsuario.checked;
         if (bUsuario) bUsuario.classList.toggle('d-none', !esUsuario);
         if (bArea) bArea.classList.toggle('d-none', esUsuario);
+        if (lblUsuario) {
+            lblUsuario.classList.toggle('btn-primary', esUsuario);
+            lblUsuario.classList.toggle('btn-light-brand', !esUsuario);
+        }
+        if (lblArea) {
+            lblArea.classList.toggle('btn-primary', !esUsuario);
+            lblArea.classList.toggle('btn-light-brand', esUsuario);
+        }
     }
     if (rUsuario) rUsuario.addEventListener('change', syncDestino);
     if (rArea) rArea.addEventListener('change', syncDestino);
+    syncDestino();
 })();
 </script>
 {% endblock %}
