@@ -700,6 +700,34 @@ CATALOGO_PERMISOS = [
         'descripcion': 'Permite crear y editar plantillas para SMS, correos y llamadas.',
         'grupos_default': ['Administrador', 'GDO'],
     },
+    # ── MÓDULO: SOLICITUDES Y CHAT CORPORATIVO ────────────────────
+    {
+        'modulo': 'Solicitudes y Chat',
+        'icono_modulo': 'fa-solid fa-comments',
+        'categoria': 'HACER',
+        'codename': 'solicitudes.gestionar_area',
+        'nombre': 'Gestionar Solicitudes de su Área',
+        'descripcion': 'Permite tomar, asignar y reasignar solicitudes de tareas dirigidas a su gerencia o sección.',
+        'grupos_default': ['Administrador', 'GDO', 'Jefatura_Operaciones', 'RRHH_Dotacion'],
+    },
+    {
+        'modulo': 'Solicitudes y Chat',
+        'icono_modulo': 'fa-solid fa-comments',
+        'categoria': 'HACER',
+        'codename': 'solicitudes.administrar_todas',
+        'nombre': 'Administrar Todas las Solicitudes',
+        'descripcion': 'Permite supervisar y reasignar solicitudes de tareas de cualquier gerencia o área.',
+        'grupos_default': ['Administrador'],
+    },
+    {
+        'modulo': 'Solicitudes y Chat',
+        'icono_modulo': 'fa-solid fa-comments',
+        'categoria': 'HACER',
+        'codename': 'chat.crear_grupos',
+        'nombre': 'Crear Canales Grupales de Chat',
+        'descripcion': 'Permite crear y administrar canales grupales en el Chat Corporativo BOPS.',
+        'grupos_default': ['Administrador', 'GDO', 'Jefatura_Operaciones', 'RRHH_Dotacion'],
+    },
 ]
 
 # Diccionario indexado por codename para búsqueda rápida O(1)

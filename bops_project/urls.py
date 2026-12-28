@@ -59,6 +59,10 @@ urlpatterns = [
     path('notificaciones/api/<int:notificacion_id>/leer/', marcar_notificacion_leida_api, name='notificacion_leer_api'),
     path('notificaciones/api/leer-todas/', marcar_todas_leidas_api, name='notificaciones_leer_todas_api'),
 
+    # Solicitudes de Tareas Inter-Áreas y Chat Corporativo
+    path('solicitudes/', include('core.urls_solicitudes')),
+    path('chat/', include('core.urls_chat')),
+
     # Archivos e imágenes sensibles cifradas (acceso autenticado)
     path('media-segura/<path:ruta>', servir_archivo_cifrado, name='servir_archivo_cifrado'),
 

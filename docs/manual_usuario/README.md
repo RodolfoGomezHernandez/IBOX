@@ -8,6 +8,7 @@ Bienvenido al centro de manuales operativos de **BOPS ERP**. Cada guía está or
 
 ### 1. Núcleo y Configuración del Sistema (`core`)
 - [Configuración ERP, Maestro Organizacional y Seguridad](core/configuracion_y_seguridad.md)
+- [Notificaciones, Solicitudes de Tareas y Chat Corporativo](core/colaboracion_notificaciones_chat.md)
 
 ### 2. Administración y Finanzas / RRHH
 - [Personas: Reclutamiento y Selección](rrhh/personas_reclutamiento.md)

@@ -1,0 +1,84 @@
+{% if request.user.is_authenticated %}
+<!-- Contenedor de Toasts de Notificaciones en Tiempo Real -->
+<div id="bopsRealtimeToasts" class="position-fixed top-0 end-0 p-3 d-flex flex-column gap-2" style="z-index: 1090; max-width: 360px; pointer-events: none;"></div>
+
+{% if request.resolver_match.url_name != 'chat_corporativo' %}
+<!-- Widget Flotante Colapsable de Chat Corporativo (Esquina Inferior Derecha) -->
+<div id="bopsChatWidgetRoot" class="position-fixed" style="right: 22px; bottom: 22px; z-index: 1050;">
+    <!-- Panel Desplegable -->
+    <div id="bopsChatWidgetPanel" class="card border shadow-lg mb-2 d-none overflow-hidden" style="width: 360px; max-width: calc(100vw - 32px); height: 500px; max-height: calc(100vh - 110px); border-radius: 12px;">
+        <!-- Cabecera del Widget -->
+        <div class="px-3 py-2 text-white d-flex justify-content-between align-items-center" style="background-color: #0f172a;">
+            <div class="d-flex align-items-center gap-2 overflow-hidden">
+                <button type="button" id="bopsChatWidgetBack" class="btn btn-sm p-1 text-white border-0 bg-transparent d-none" title="Volver a conversaciones">
+                    <i data-feather="arrow-left" style="width: 16px; height: 16px;"></i>
+                </button>
+                <div class="overflow-hidden">
+                    <div id="bopsChatWidgetTitle" class="fw-bold fs-13 text-truncate">Chat Corporativo</div>
+                    <div id="bopsChatWidgetSubtitle" class="fs-11 opacity-75 text-truncate">Mensajería interna BOPS</div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" id="bopsChatWidgetNewBtn" class="btn btn-sm p-1 text-white border-0 bg-transparent" title="Nuevo chat directo">
+                    <i data-feather="user-plus" style="width: 15px; height: 15px;"></i>
+                </button>
+                <a href="{% url 'chat_corporativo' %}" id="bopsChatWidgetExpand" class="btn btn-sm p-1 text-white border-0 bg-transparent" title="Abrir en pantalla completa">
+                    <i data-feather="maximize-2" style="width: 15px; height: 15px;"></i>
+                </a>
+                <button type="button" id="bopsChatWidgetClose" class="btn btn-sm p-1 text-white border-0 bg-transparent" title="Cerrar chat">
+                    <i data-feather="x" style="width: 16px; height: 16px;"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Vista 1: Lista de Conversaciones -->
+        <div id="bopsChatWidgetViewSalas" class="d-flex flex-column flex-grow-1 overflow-hidden bg-white">
+            <div class="p-2 border-bottom">
+                <input type="text" id="bopsChatWidgetSearch" class="form-control form-control-sm" placeholder="Buscar conversación...">
+            </div>
+            <div id="bopsChatWidgetSalasList" class="flex-grow-1 overflow-auto">
+                <div class="text-center text-muted py-5 fs-12">Cargando chats...</div>
+            </div>
+        </div>
+
+        <!-- Vista 2: Buscar Usuario para Nuevo Directo -->
+        <div id="bopsChatWidgetViewNuevo" class="d-flex flex-column flex-grow-1 overflow-hidden bg-white d-none">
+            <div class="p-2 border-bottom">
+                <input type="text" id="bopsChatWidgetUserSearch" class="form-control form-control-sm" placeholder="Buscar colaborador...">
+            </div>
+            <div id="bopsChatWidgetUsersList" class="flex-grow-1 overflow-auto">
+                <div class="text-center text-muted py-4 fs-12">Cargando directorio...</div>
+            </div>
+        </div>
+
+        <!-- Vista 3: Conversación Activa -->
+        <div id="bopsChatWidgetViewMensajes" class="d-flex flex-column flex-grow-1 overflow-hidden bg-light d-none">
+            <div id="bopsChatWidgetMessages" class="flex-grow-1 overflow-auto p-3 d-flex flex-column gap-2"></div>
+            <div id="bopsChatWidgetTyping" class="px-3 py-1 fs-11 text-primary bg-white border-top d-none">Escribiendo...</div>
+            <form id="bopsChatWidgetForm" class="p-2 bg-white border-top">
+                <div id="bopsChatWidgetFilesPreview" class="d-flex flex-wrap gap-1 mb-1 d-none"></div>
+                <div class="d-flex align-items-center gap-1">
+                    <label class="btn btn-icon btn-light-brand btn-sm mb-0" title="Adjuntar archivo">
+                        <i data-feather="paperclip" style="width: 14px; height: 14px;"></i>
+                        <input type="file" id="bopsChatWidgetFileInput" class="d-none" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx">
+                    </label>
+                    <input type="text" id="bopsChatWidgetInput" class="form-control form-control-sm" placeholder="Escribe un mensaje..." autocomplete="off">
+                    <button type="submit" class="btn btn-primary btn-sm px-2" title="Enviar">
+                        <i data-feather="send" style="width: 14px; height: 14px;"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Botón Flotante Principal -->
+    <div class="d-flex justify-content-end">
+        <button type="button" id="bopsChatWidgetToggle" class="btn btn-primary rounded-pill shadow-lg d-inline-flex align-items-center gap-2 px-3 py-2 position-relative" title="Abrir Chat Corporativo" style="height: 46px;">
+            <i data-feather="message-circle" style="width: 19px; height: 19px;"></i>
+            <span class="fw-semibold fs-13 d-none d-sm-inline">Chat</span>
+            <span id="bopsChatWidgetBadge" class="badge bg-danger rounded-pill position-absolute top-0 start-100 translate-middle d-none">0</span>
+        </button>
+    </div>
+</div>
+{% endif %}
+{% endif %}

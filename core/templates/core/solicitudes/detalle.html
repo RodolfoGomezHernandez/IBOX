@@ -1,0 +1,235 @@
+{% extends 'core/base.html' %}
+{% load auth_extras %}
+
+{% block title %}{{ solicitud.codigo }} - {{ solicitud.titulo }} | BOPS ERP{% endblock %}
+{% block header_title %}Solicitud {{ solicitud.codigo }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Barra superior -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a href="{% url 'solicitudes_index' %}" class="btn btn-sm btn-light-brand">
+                <i data-feather="arrow-left" style="width: 14px; height: 14px;" class="me-1"></i>Volver
+            </a>
+            <span class="badge bg-soft-primary text-primary fw-bold fs-12">{{ solicitud.codigo }}</span>
+            {% if solicitud.estado == 'PENDIENTE' %}
+            <span class="badge bg-soft-warning text-warning fs-12">Pendiente</span>
+            {% elif solicitud.estado == 'EN_PROCESO' %}
+            <span class="badge bg-soft-primary text-primary fs-12">En Proceso</span>
+            {% elif solicitud.estado == 'COMPLETADA' %}
+            <span class="badge bg-soft-success text-success fs-12">Completada</span>
+            {% elif solicitud.estado == 'RECHAZADA' %}
+            <span class="badge bg-soft-danger text-danger fs-12">Rechazada</span>
+            {% else %}
+            <span class="badge bg-soft-secondary text-secondary fs-12">Cancelada</span>
+            {% endif %}
+        </div>
+        <span class="fs-12 text-muted">Creada el {{ solicitud.fecha_creacion|date:"d/m/Y H:i" }}</span>
+    </div>
+
+    <div class="row g-4">
+        <!-- Columna Principal -->
+        <div class="col-12 col-lg-8">
+            <div class="card border mb-4">
+                <div class="card-body">
+                    <h4 class="fw-bold text-dark mb-3">{{ solicitud.titulo }}</h4>
+                    <div class="fs-14 text-dark" style="white-space: pre-line;">{{ solicitud.descripcion }}</div>
+
+                    {% if solicitud.motivo_cierre %}
+                    <div class="alert alert-light border mt-3 mb-0 fs-13">
+                        <strong class="text-dark">Motivo de cierre / resolución:</strong> {{ solicitud.motivo_cierre }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if adjuntos %}
+            <div class="card border mb-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+                        <i data-feather="paperclip" style="width: 16px; height: 16px;"></i>
+                        <span>Archivos Adjuntos ({{ adjuntos|length }})</span>
+                    </h6>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for adj in adjuntos %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+                        <div class="d-flex align-items-center gap-2 overflow-hidden">
+                            <i data-feather="file-text" class="text-primary flex-shrink-0" style="width: 16px; height: 16px;"></i>
+                            <div class="text-truncate">
+                                <div class="fs-13 fw-semibold text-dark text-truncate">{{ adj.nombre_original }}</div>
+                                <div class="fs-11 text-muted">{{ adj.tamano_bytes|filesizeformat }} · {{ adj.fecha_subida|date:"d/m/Y H:i" }}</div>
+                            </div>
+                        </div>
+                        <a href="{% url 'solicitud_descargar_adjunto' adj.pk %}" class="btn btn-sm btn-light-brand flex-shrink-0">
+                            <i data-feather="download" style="width: 14px; height: 14px;"></i>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Hilo de Comentarios y Actividad -->
+            <div class="card border">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+                        <i data-feather="message-square" style="width: 16px; height: 16px;"></i>
+                        <span>Seguimiento y Comentarios</span>
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-3 mb-4">
+                        {% for com in comentarios %}
+                            {% if com.es_evento_sistema %}
+                            <div class="d-flex align-items-center gap-2 fs-12 text-muted bg-light rounded px-3 py-2">
+                                <i data-feather="activity" style="width: 14px; height: 14px;" class="text-primary flex-shrink-0"></i>
+                                <div>
+                                    <strong class="text-dark">{% if com.autor %}{{ com.autor|user_display_name }}{% else %}Sistema{% endif %}</strong>:
+                                    {{ com.contenido }}
+                                    <span class="ms-2 opacity-75">({{ com.fecha_creacion|date:"d/m/Y H:i" }})</span>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="border rounded p-3 bg-white">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-bold text-dark fs-13">{% if com.autor %}{{ com.autor|user_display_name }}{% else %}Usuario{% endif %}</span>
+                                    <span class="fs-11 text-muted">{{ com.fecha_creacion|date:"d/m/Y H:i" }}</span>
+                                </div>
+                                <div class="fs-13 text-dark" style="white-space: pre-line;">{{ com.contenido }}</div>
+                                {% if com.adjuntos.all %}
+                                <div class="mt-2 d-flex flex-wrap gap-2">
+                                    {% for a in com.adjuntos.all %}
+                                    <a href="{% url 'solicitud_descargar_adjunto' a.pk %}" class="btn btn-sm btn-light-brand fs-11">
+                                        <i data-feather="paperclip" style="width: 12px; height: 12px;" class="me-1"></i>{{ a.nombre_original }}
+                                    </a>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        {% empty %}
+                        <div class="text-muted fs-13 text-center py-3">Aún no hay comentarios registrados.</div>
+                        {% endfor %}
+                    </div>
+
+                    <form method="post" action="{% url 'solicitud_comentar' solicitud.pk %}" enctype="multipart/form-data" class="border-top pt-3">
+                        {% csrf_token %}
+                        <label class="form-label fw-semibold fs-13">Agregar comentario o evidencia</label>
+                        <textarea name="contenido" rows="3" class="form-control mb-2" placeholder="Escribe una actualización para los involucrados..."></textarea>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <input type="file" name="adjuntos" class="form-control form-control-sm" style="max-width: 340px;" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i data-feather="send" style="width: 14px; height: 14px;" class="me-1"></i>Publicar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna Lateral: Metadatos y Acciones -->
+        <div class="col-12 col-lg-4">
+            <div class="card border mb-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold mb-0 text-dark">Detalle de la Solicitud</h6>
+                </div>
+                <div class="card-body fs-13 d-flex flex-column gap-2">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Solicitante</span>
+                        <span class="fw-semibold text-dark">{{ solicitud.solicitante|user_display_name }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Destino</span>
+                        <span class="fw-semibold text-dark text-end">{{ solicitud.destino_legible }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Responsable</span>
+                        <span class="fw-semibold text-dark">
+                            {% if solicitud.responsable_actual %}{{ solicitud.responsable_actual|user_display_name }}{% else %}<span class="text-warning">Sin asignar</span>{% endif %}
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Prioridad</span>
+                        <span class="fw-semibold text-dark">{{ solicitud.get_prioridad_display }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Fecha límite</span>
+                        <span class="fw-semibold {% if solicitud.esta_vencida %}text-danger{% else %}text-dark{% endif %}">
+                            {% if solicitud.fecha_limite %}{{ solicitud.fecha_limite|date:"d/m/Y" }}{% else %}Sin SLA{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            {% if puede_gestionar or puede_cancelar %}
+            <div class="card border">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold mb-0 text-dark">Gestión de Estado y Asignación</h6>
+                </div>
+                <div class="card-body d-flex flex-column gap-3">
+                    {% if puede_gestionar and solicitud.estado in 'PENDIENTE,EN_PROCESO' %}
+                        {% if solicitud.responsable_actual_id != request.user.pk %}
+                        <form method="post" action="{% url 'solicitud_asignar' solicitud.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="responsable_id" value="yo">
+                            <button type="submit" class="btn btn-light-brand w-100">
+                                <i data-feather="user-check" style="width: 14px; height: 14px;" class="me-1"></i>Tomar esta solicitud
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        <form method="post" action="{% url 'solicitud_asignar' solicitud.pk %}" class="border-top pt-3">
+                            {% csrf_token %}
+                            <label class="form-label fs-12 fw-semibold text-muted">Asignar / Reasignar responsable</label>
+                            <div class="d-flex gap-2">
+                                <select name="responsable_id" class="form-select form-select-sm" data-searchable-select="true">
+                                    {% for u in usuarios_activos %}
+                                    <option value="{{ u.pk }}" {% if solicitud.responsable_actual_id == u.pk %}selected{% endif %}>{{ u|user_display_name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-light-brand flex-shrink-0">Asignar</button>
+                            </div>
+                        </form>
+                    {% endif %}
+
+                    {% if puede_gestionar and solicitud.estado != 'COMPLETADA' and solicitud.estado != 'CANCELADA' %}
+                    <form method="post" action="{% url 'solicitud_cambiar_estado' solicitud.pk %}" class="border-top pt-3">
+                        {% csrf_token %}
+                        <label class="form-label fs-12 fw-semibold text-muted">Actualizar estado</label>
+                        <select name="estado" class="form-select form-select-sm mb-2" data-no-search="true">
+                            {% if solicitud.estado == 'PENDIENTE' %}
+                            <option value="EN_PROCESO">En Proceso</option>
+                            <option value="COMPLETADA">Completada</option>
+                            <option value="RECHAZADA">Rechazada</option>
+                            {% elif solicitud.estado == 'EN_PROCESO' %}
+                            <option value="COMPLETADA">Completada</option>
+                            <option value="PENDIENTE">Devolver a Pendiente</option>
+                            <option value="RECHAZADA">Rechazada</option>
+                            {% elif solicitud.estado == 'RECHAZADA' %}
+                            <option value="PENDIENTE">Reabrir (Pendiente)</option>
+                            {% endif %}
+                        </select>
+                        <textarea name="motivo" rows="2" class="form-control form-control-sm mb-2" placeholder="Nota o motivo (opcional)..."></textarea>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Guardar Estado</button>
+                    </form>
+                    {% endif %}
+
+                    {% if puede_cancelar and solicitud.estado in 'PENDIENTE,EN_PROCESO' %}
+                    <form method="post" action="{% url 'solicitud_cambiar_estado' solicitud.pk %}" class="border-top pt-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="estado" value="CANCELADA">
+                        <input type="hidden" name="motivo" value="Cancelada por el solicitante.">
+                        <button type="submit" class="btn btn-danger btn-sm w-100" onclick="return confirm('¿Deseas cancelar esta solicitud?');">
+                            <i data-feather="x-circle" style="width: 14px; height: 14px;" class="me-1"></i>Cancelar Solicitud
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

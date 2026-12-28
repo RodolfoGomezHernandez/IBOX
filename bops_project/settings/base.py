@@ -37,6 +37,8 @@ FIELD_ENCRYPTION_KEYS = [
 ]
 
 INSTALLED_APPS = [
+    'daphne',
+    'channels',
     'core',
     'apps.administracion_finanzas.apps.AdministracionFinanzasConfig',
     'apps.administracion_finanzas.rrhh.apps.RRHHConfig',
@@ -91,6 +93,13 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'bops_project.wsgi.application'
+ASGI_APPLICATION = 'bops_project.asgi.application'
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer',
+    }
+}
 
 DATABASES = {
     'default': {

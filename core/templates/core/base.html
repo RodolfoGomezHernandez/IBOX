@@ -1413,6 +1413,30 @@
                     </li>
                     {% endif %}
 
+                    <!-- COLABORACIÓN TRANSVERSAL: SOLICITUDES, CHAT Y NOTIFICACIONES -->
+                    <li class="nxl-item nxl-caption">
+                        <label>Colaboración</label>
+                    </li>
+                    <li class="nxl-item {% if '/solicitudes/' in request.path %}active{% endif %}">
+                        <a href="{% url 'solicitudes_index' %}" class="nxl-link">
+                            <span class="nxl-micon"><i data-feather="check-square"></i></span>
+                            <span class="nxl-mtext">Solicitudes de Tareas</span>
+                        </a>
+                    </li>
+                    <li class="nxl-item {% if '/chat/' in request.path %}active{% endif %}">
+                        <a href="{% url 'chat_corporativo' %}" class="nxl-link d-flex align-items-center">
+                            <span class="nxl-micon"><i data-feather="message-circle"></i></span>
+                            <span class="nxl-mtext">Chat Corporativo</span>
+                            <span id="bopsSidebarChatBadge" class="badge bg-primary rounded-pill ms-auto fs-10 d-none">0</span>
+                        </a>
+                    </li>
+                    <li class="nxl-item {% if '/notificaciones/' in request.path %}active{% endif %}">
+                        <a href="{% url 'centro_notificaciones' %}" class="nxl-link">
+                            <span class="nxl-micon"><i data-feather="bell"></i></span>
+                            <span class="nxl-mtext">Notificaciones</span>
+                        </a>
+                    </li>
+
                     <!-- MÓDULO: CONFIGURACIÓN -->
                     {% if request.user.is_superuser or request.user|tiene_permiso:"configuracion.ver_auditoria" or request.user|tiene_permiso:"configuracion.ver_organizacion" or request.user|tiene_permiso:"configuracion.ver_temporadas" %}
                     <li class="nxl-item nxl-caption">
@@ -1634,23 +1658,22 @@
                         </div>
                     </div>
 
-                    <!-- CONTROL 6: NOTIFICACIONES / CAMPANA CON BADGE ROJO '3' -->
+                    <!-- CONTROL 6: NOTIFICACIONES EN TIEMPO REAL -->
                     <div class="dropdown nxl-h-item">
                         <a href="javascript:void(0);" class="nxl-head-link me-3 position-relative" data-bs-toggle="dropdown" aria-expanded="false" title="Centro de Notificaciones">
                             <i data-feather="bell"></i>
-                            <span class="badge bg-danger nxl-h-badge">3</span>
+                            <span id="bopsNotifBadge" class="badge bg-danger nxl-h-badge d-none">0</span>
                         </a>
-                        <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown p-0 shadow-lg border-gray-200" style="width: 320px;">
+                        <div class="dropdown-menu dropdown-menu-end nxl-h-dropdown p-0 shadow-lg border-gray-200" style="width: 340px;">
                             <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
                                 <h6 class="fw-bold mb-0 text-dark fs-13">Notificaciones ERP</h6>
-                                <a href="{% url 'centro_notificaciones' %}" class="fs-11 text-primary fw-bold text-decoration-none">Ver todas</a>
+                                <button type="button" id="bopsNotifMarkAllBtn" class="btn btn-link p-0 fs-11 text-primary fw-semibold text-decoration-none">Marcar leídas</button>
                             </div>
-                            <div class="py-2 px-3 border-bottom">
-                                <div class="fs-12 fw-semibold text-dark">Dotación actualizada</div>
-                                <div class="fs-11 text-muted">Se sincronizaron 12 contratos vigentes.</div>
+                            <div id="bopsNotifDropdownList" style="max-height: 320px; overflow-y: auto;">
+                                <div class="py-4 px-3 text-center text-muted fs-12">Cargando notificaciones...</div>
                             </div>
-                            <div class="p-2 text-center">
-                                <a href="{% url 'centro_notificaciones' %}" class="btn btn-sm btn-light-brand w-100 rounded-2 fs-12 fw-bold">Ir al centro de alertas</a>
+                            <div class="p-2 text-center border-top">
+                                <a href="{% url 'centro_notificaciones' %}" class="btn btn-sm btn-light-brand w-100 rounded-2 fs-12 fw-bold">Ver centro de notificaciones</a>
                             </div>
                         </div>
                     </div>
@@ -2912,6 +2935,8 @@
         })();
     </script>
 
+    {% include 'core/partials/chat_widget.html' %}
+    <script src="{% static 'core/js/bops_realtime.js' %}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

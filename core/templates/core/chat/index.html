@@ -1,0 +1,133 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Chat Corporativo | BOPS ERP{% endblock %}
+{% block header_title %}Chat Corporativo{% endblock %}
+
+{% block content %}
+<div class="card border overflow-hidden" style="height: calc(100vh - 150px); min-height: 540px;">
+    <div class="row g-0 h-100">
+        <!-- Panel Izquierdo: Lista de Salas -->
+        <div class="col-12 col-md-4 col-lg-3 border-end d-flex flex-column h-100 bg-white">
+            <div class="p-3 border-bottom">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold text-dark mb-0">Conversaciones</h6>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-icon btn-light-brand btn-sm" id="btnChatFullNuevoDirecto" title="Nuevo mensaje directo" data-bs-toggle="modal" data-bs-target="#modalChatNuevoDirecto">
+                            <i data-feather="user-plus" style="width: 15px; height: 15px;"></i>
+                        </button>
+                        {% if puede_crear_grupos %}
+                        <button type="button" class="btn btn-icon btn-light-brand btn-sm" id="btnChatFullNuevoGrupo" title="Crear canal grupal" data-bs-toggle="modal" data-bs-target="#modalChatNuevoGrupo">
+                            <i data-feather="users" style="width: 15px; height: 15px;"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                <input type="text" id="chatFullBuscarSala" class="form-control form-control-sm" placeholder="Buscar persona o canal...">
+            </div>
+
+            <div id="chatFullListaSalas" class="flex-grow-1 overflow-auto">
+                <div class="text-center text-muted py-5 fs-12">Cargando conversaciones...</div>
+            </div>
+        </div>
+
+        <!-- Panel Derecho: Sala Activa -->
+        <div class="col-12 col-md-8 col-lg-9 d-flex flex-column h-100 bg-light">
+            <!-- Cabecera Sala -->
+            <div id="chatFullHeader" class="px-4 py-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 id="chatFullTituloSala" class="fw-bold text-dark mb-0">Selecciona una conversación</h6>
+                    <span id="chatFullSubtituloSala" class="fs-12 text-muted">Elige un chat a la izquierda o inicia uno nuevo.</span>
+                </div>
+                <div id="chatFullTyping" class="fs-12 text-primary fw-medium d-none">Escribiendo...</div>
+            </div>
+
+            <!-- Mensajes -->
+            <div id="chatFullMensajes" class="flex-grow-1 overflow-auto p-4 d-flex flex-column gap-2">
+                <div class="m-auto text-center text-muted">
+                    <i data-feather="message-circle" style="width: 40px; height: 40px;" class="mb-2 opacity-50"></i>
+                    <div class="fw-semibold text-dark">Chat Corporativo BOPS</div>
+                    <div class="fs-12">Mensajería interna segura y en tiempo real para tu equipo.</div>
+                </div>
+            </div>
+
+            <!-- Compositor -->
+            <form id="chatFullForm" class="p-3 bg-white border-top d-none">
+                <div id="chatFullAdjuntosPreview" class="d-flex flex-wrap gap-2 mb-2 d-none"></div>
+                <div class="d-flex align-items-center gap-2">
+                    <label class="btn btn-icon btn-light-brand mb-0" title="Adjuntar archivo (PDF, imagen, DOCX, XLSX)">
+                        <i data-feather="paperclip" style="width: 16px; height: 16px;"></i>
+                        <input type="file" id="chatFullFileInput" class="d-none" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx">
+                    </label>
+                    <input type="text" id="chatFullInput" class="form-control" placeholder="Escribe un mensaje..." autocomplete="off">
+                    <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-1">
+                        <i data-feather="send" style="width: 15px; height: 15px;"></i>
+                        <span>Enviar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nuevo Chat Directo -->
+<div class="modal fade" id="modalChatNuevoDirecto" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h6 class="modal-title fw-bold text-dark">Iniciar Chat Directo</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="chatModalBuscarUsuario" class="form-control form-control-sm mb-3" placeholder="Buscar colaborador por nombre o usuario...">
+                <div id="chatModalListaUsuarios" class="list-group" style="max-height: 320px; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if puede_crear_grupos %}
+<!-- Modal Nuevo Canal Grupal -->
+<div class="modal fade" id="modalChatNuevoGrupo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="chatFormNuevoGrupo" class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h6 class="modal-title fw-bold text-dark">Crear Canal Grupal</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fs-13 fw-semibold">Nombre del canal <span class="text-danger">*</span></label>
+                    <input type="text" id="chatGrupoNombre" class="form-control" maxlength="140" required placeholder="Ej: Coordinación Packing">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fs-13 fw-semibold">Descripción (opcional)</label>
+                    <input type="text" id="chatGrupoDescripcion" class="form-control" maxlength="300" placeholder="Propósito del canal">
+                </div>
+                <div class="mb-0">
+                    <label class="form-label fs-13 fw-semibold">Participantes <span class="text-danger">*</span></label>
+                    <input type="text" id="chatGrupoFiltroUsuarios" class="form-control form-control-sm mb-2" placeholder="Filtrar usuarios...">
+                    <div id="chatGrupoListaUsuarios" class="border rounded p-2" style="max-height: 220px; overflow-y: auto;"></div>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-light-brand" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Crear Canal</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{{ sala_inicial_id|json_script:"bops-chat-sala-inicial" }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.BopsChatFull && typeof window.BopsChatFull.init === 'function') {
+        const el = document.getElementById('bops-chat-sala-inicial');
+        const salaInicial = el ? JSON.parse(el.textContent) : '';
+        window.BopsChatFull.init(salaInicial ? Number(salaInicial) : null);
+    }
+});
+</script>
+{% endblock %}

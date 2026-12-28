@@ -391,6 +391,8 @@ class Notificacion(models.Model):
         CASINO = 'CASINO', 'Casino'
         DOTACION = 'DOTACION', 'Dotación'
         RECLUTAMIENTO = 'RECLUTAMIENTO', 'Reclutamiento'
+        SOLICITUDES = 'SOLICITUDES', 'Solicitudes de Tareas'
+        CHAT = 'CHAT', 'Chat Corporativo'
         SISTEMA = 'SISTEMA', 'Sistema'
 
     class Nivel(models.TextChoices):
@@ -471,5 +473,460 @@ class Notificacion(models.Model):
             self.leida = True
             self.fecha_leida = timezone.now()
             self.save(update_fields=['leida', 'fecha_leida'])
+
+
+def _ruta_adjunto_uuid(prefijo: str, filename: str) -> str:
+    import os
+    import uuid
+    from django.utils import timezone
+
+    ext = os.path.splitext(filename or '')[1].lower()
+    if ext not in {'.pdf', '.png', '.jpg', '.jpeg', '.webp', '.docx', '.xlsx'}:
+        ext = '.bin'
+    hoy = timezone.now()
+    return f"{prefijo}/{hoy.strftime('%Y/%m')}/{uuid.uuid4().hex}{ext}"
+
+
+def ruta_adjunto_solicitud(instance, filename):
+    return _ruta_adjunto_uuid('solicitudes/adjuntos', filename)
+
+
+def ruta_adjunto_chat(instance, filename):
+    return _ruta_adjunto_uuid('chat/adjuntos', filename)
+
+
+class SolicitudTarea(models.Model):
+    """
+    Solicitud de tarea inter-áreas o entre cuentas de usuario en BOPS ERP.
+    """
+    class Prioridad(models.TextChoices):
+        BAJA = 'BAJA', 'Baja'
+        MEDIA = 'MEDIA', 'Media'
+        ALTA = 'ALTA', 'Alta'
+        URGENTE = 'URGENTE', 'Urgente'
+
+    class Estado(models.TextChoices):
+        PENDIENTE = 'PENDIENTE', 'Pendiente'
+        EN_PROCESO = 'EN_PROCESO', 'En Proceso'
+        COMPLETADA = 'COMPLETADA', 'Completada'
+        RECHAZADA = 'RECHAZADA', 'Rechazada'
+        CANCELADA = 'CANCELADA', 'Cancelada'
+
+    codigo = models.CharField(
+        max_length=20,
+        unique=True,
+        editable=False,
+        verbose_name='Código'
+    )
+    titulo = models.CharField(
+        max_length=200,
+        verbose_name='Título'
+    )
+    descripcion = models.TextField(
+        verbose_name='Descripción'
+    )
+    solicitante = models.ForeignKey(
+        'auth.User',
+        on_delete=models.CASCADE,
+        related_name='solicitudes_enviadas',
+        verbose_name='Solicitante'
+    )
+    destinatario_usuario = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='solicitudes_recibidas',
+        verbose_name='Usuario destinatario'
+    )
+    destinatario_gerencia = models.ForeignKey(
+        'dotacion.GerenciaArea',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='solicitudes_recibidas',
+        verbose_name='Gerencia / Área destinataria'
+    )
+    destinatario_seccion = models.ForeignKey(
+        'dotacion.Seccion',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='solicitudes_recibidas',
+        verbose_name='Sección destinataria'
+    )
+    responsable_actual = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='solicitudes_asignadas',
+        verbose_name='Responsable asignado'
+    )
+    prioridad = models.CharField(
+        max_length=15,
+        choices=Prioridad.choices,
+        default=Prioridad.MEDIA,
+        db_index=True,
+        verbose_name='Prioridad'
+    )
+    estado = models.CharField(
+        max_length=20,
+        choices=Estado.choices,
+        default=Estado.PENDIENTE,
+        db_index=True,
+        verbose_name='Estado'
+    )
+    fecha_limite = models.DateField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name='Fecha límite (SLA)'
+    )
+    motivo_cierre = models.TextField(
+        blank=True,
+        default='',
+        verbose_name='Motivo de cierre / rechazo'
+    )
+    fecha_creacion = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True,
+        verbose_name='Fecha de creación'
+    )
+    fecha_actualizacion = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Última actualización'
+    )
+    fecha_cierre = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name='Fecha de cierre'
+    )
+
+    class Meta:
+        verbose_name = 'Solicitud de Tarea'
+        verbose_name_plural = 'Solicitudes de Tareas'
+        ordering = ['-fecha_creacion']
+        indexes = [
+            models.Index(fields=['estado', 'prioridad', '-fecha_creacion']),
+            models.Index(fields=['solicitante', 'estado']),
+            models.Index(fields=['destinatario_usuario', 'estado']),
+            models.Index(fields=['destinatario_gerencia', 'estado']),
+            models.Index(fields=['responsable_actual', 'estado']),
+        ]
+
+    def __str__(self):
+        return f"{self.codigo} - {self.titulo}"
+
+    @property
+    def esta_vencida(self):
+        from django.utils import timezone
+        if not self.fecha_limite:
+            return False
+        if self.estado in {self.Estado.COMPLETADA, self.Estado.RECHAZADA, self.Estado.CANCELADA}:
+            return False
+        return self.fecha_limite < timezone.localdate()
+
+    @property
+    def destino_legible(self):
+        if self.destinatario_usuario:
+            from core.templatetags.auth_extras import user_display_name
+            return user_display_name(self.destinatario_usuario)
+        partes = []
+        if self.destinatario_gerencia:
+            partes.append(self.destinatario_gerencia.nombre)
+        if self.destinatario_seccion:
+            partes.append(self.destinatario_seccion.nombre)
+        return ' / '.join(partes) if partes else 'Sin destino'
+
+
+class SolicitudComentario(models.Model):
+    solicitud = models.ForeignKey(
+        SolicitudTarea,
+        on_delete=models.CASCADE,
+        related_name='comentarios',
+        verbose_name='Solicitud'
+    )
+    autor = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='comentarios_solicitudes',
+        verbose_name='Autor'
+    )
+    contenido = models.TextField(verbose_name='Contenido')
+    es_evento_sistema = models.BooleanField(
+        default=False,
+        verbose_name='Evento del sistema'
+    )
+    fecha_creacion = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True,
+        verbose_name='Fecha de creación'
+    )
+
+    class Meta:
+        verbose_name = 'Comentario de Solicitud'
+        verbose_name_plural = 'Comentarios de Solicitudes'
+        ordering = ['fecha_creacion']
+
+    def __str__(self):
+        return f"Comentario #{self.pk} en {self.solicitud.codigo}"
+
+
+class SolicitudAdjunto(models.Model):
+    solicitud = models.ForeignKey(
+        SolicitudTarea,
+        on_delete=models.CASCADE,
+        related_name='adjuntos',
+        verbose_name='Solicitud'
+    )
+    comentario = models.ForeignKey(
+        SolicitudComentario,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='adjuntos',
+        verbose_name='Comentario asociado'
+    )
+    subido_por = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='adjuntos_solicitudes_subidos',
+        verbose_name='Subido por'
+    )
+    archivo = models.FileField(
+        upload_to=ruta_adjunto_solicitud,
+        verbose_name='Archivo'
+    )
+    nombre_original = models.CharField(
+        max_length=255,
+        verbose_name='Nombre original'
+    )
+    mime_type = models.CharField(
+        max_length=120,
+        blank=True,
+        default='',
+        verbose_name='Tipo MIME'
+    )
+    tamano_bytes = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Tamaño (bytes)'
+    )
+    fecha_subida = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Fecha de subida'
+    )
+
+    class Meta:
+        verbose_name = 'Adjunto de Solicitud'
+        verbose_name_plural = 'Adjuntos de Solicitudes'
+        ordering = ['-fecha_subida']
+
+    def __str__(self):
+        return f"{self.nombre_original} ({self.solicitud.codigo})"
+
+
+class ChatSala(models.Model):
+    """
+    Sala de Chat Corporativo BOPS: conversación directa 1 a 1 o canal grupal.
+    """
+    class Tipo(models.TextChoices):
+        DIRECTO = 'DIRECTO', 'Directo (1 a 1)'
+        GRUPO = 'GRUPO', 'Canal Grupal'
+
+    tipo = models.CharField(
+        max_length=15,
+        choices=Tipo.choices,
+        default=Tipo.DIRECTO,
+        db_index=True,
+        verbose_name='Tipo de sala'
+    )
+    nombre = models.CharField(
+        max_length=140,
+        blank=True,
+        default='',
+        verbose_name='Nombre del canal'
+    )
+    descripcion = models.CharField(
+        max_length=300,
+        blank=True,
+        default='',
+        verbose_name='Descripción'
+    )
+    clave_directa = models.CharField(
+        max_length=64,
+        unique=True,
+        null=True,
+        blank=True,
+        verbose_name='Clave única de chat directo'
+    )
+    gerencia = models.ForeignKey(
+        'dotacion.GerenciaArea',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='salas_chat',
+        verbose_name='Gerencia / Área asociada'
+    )
+    creado_por = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='salas_chat_creadas',
+        verbose_name='Creado por'
+    )
+    activa = models.BooleanField(
+        default=True,
+        db_index=True,
+        verbose_name='Activa'
+    )
+    fecha_creacion = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Fecha de creación'
+    )
+    ultimo_mensaje_en = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name='Último mensaje en'
+    )
+
+    class Meta:
+        verbose_name = 'Sala de Chat'
+        verbose_name_plural = 'Salas de Chat'
+        ordering = ['-ultimo_mensaje_en', '-fecha_creacion']
+
+    def __str__(self):
+        return self.nombre or f"Sala {self.get_tipo_display()} #{self.pk}"
+
+
+class ChatParticipante(models.Model):
+    sala = models.ForeignKey(
+        ChatSala,
+        on_delete=models.CASCADE,
+        related_name='participantes',
+        verbose_name='Sala'
+    )
+    usuario = models.ForeignKey(
+        'auth.User',
+        on_delete=models.CASCADE,
+        related_name='participaciones_chat',
+        verbose_name='Usuario'
+    )
+    es_admin = models.BooleanField(
+        default=False,
+        verbose_name='Administrador del canal'
+    )
+    ultimo_leido_en = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name='Última lectura'
+    )
+    silenciada = models.BooleanField(
+        default=False,
+        verbose_name='Silenciada'
+    )
+    fecha_union = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Fecha de unión'
+    )
+
+    class Meta:
+        verbose_name = 'Participante de Chat'
+        verbose_name_plural = 'Participantes de Chat'
+        unique_together = [('sala', 'usuario')]
+        indexes = [
+            models.Index(fields=['usuario', 'sala']),
+        ]
+
+    def __str__(self):
+        return f"{self.usuario.username} en Sala #{self.sala_id}"
+
+
+class ChatMensaje(models.Model):
+    sala = models.ForeignKey(
+        ChatSala,
+        on_delete=models.CASCADE,
+        related_name='mensajes',
+        verbose_name='Sala'
+    )
+    emisor = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='mensajes_chat_enviados',
+        verbose_name='Emisor'
+    )
+    contenido = models.TextField(
+        blank=True,
+        default='',
+        verbose_name='Contenido'
+    )
+    eliminado = models.BooleanField(
+        default=False,
+        verbose_name='Eliminado'
+    )
+    fecha_envio = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True,
+        verbose_name='Fecha de envío'
+    )
+
+    class Meta:
+        verbose_name = 'Mensaje de Chat'
+        verbose_name_plural = 'Mensajes de Chat'
+        ordering = ['fecha_envio']
+        indexes = [
+            models.Index(fields=['sala', 'fecha_envio']),
+        ]
+
+    def __str__(self):
+        return f"Msg #{self.pk} en Sala #{self.sala_id}"
+
+
+class ChatAdjunto(models.Model):
+    mensaje = models.ForeignKey(
+        ChatMensaje,
+        on_delete=models.CASCADE,
+        related_name='adjuntos',
+        verbose_name='Mensaje'
+    )
+    archivo = models.FileField(
+        upload_to=ruta_adjunto_chat,
+        verbose_name='Archivo'
+    )
+    nombre_original = models.CharField(
+        max_length=255,
+        verbose_name='Nombre original'
+    )
+    mime_type = models.CharField(
+        max_length=120,
+        blank=True,
+        default='',
+        verbose_name='Tipo MIME'
+    )
+    tamano_bytes = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Tamaño (bytes)'
+    )
+    fecha_subida = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Fecha de subida'
+    )
+
+    class Meta:
+        verbose_name = 'Adjunto de Chat'
+        verbose_name_plural = 'Adjuntos de Chat'
+        ordering = ['fecha_subida']
+
+    def __str__(self):
+        return f"{self.nombre_original} (Msg #{self.mensaje_id})"
+
 
 
