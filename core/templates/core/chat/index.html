@@ -38,7 +38,12 @@
                     <h6 id="chatFullTituloSala" class="fw-bold text-dark mb-0">Selecciona una conversación</h6>
                     <span id="chatFullSubtituloSala" class="fs-12 text-muted">Elige un chat a la izquierda o inicia uno nuevo.</span>
                 </div>
-                <div id="chatFullTyping" class="fs-12 text-primary fw-medium d-none">Escribiendo...</div>
+                <div class="d-flex align-items-center gap-2">
+                    <div id="chatFullTyping" class="fs-12 text-primary fw-medium d-none">Escribiendo...</div>
+                    <button type="button" id="chatFullSoundBtn" class="btn btn-icon btn-light-brand btn-sm bops-chat-sound-toggle" title="Silenciar sonido del chat">
+                        <i data-feather="volume-2" style="width: 15px; height: 15px;"></i>
+                    </button>
+                </div>
             </div>
 
             <!-- Mensajes -->
@@ -51,13 +56,17 @@
             </div>
 
             <!-- Compositor -->
-            <form id="chatFullForm" class="p-3 bg-white border-top d-none">
+            <form id="chatFullForm" class="p-3 bg-white border-top d-none position-relative">
+                <div id="chatFullEmojiPopover" class="bops-emoji-popover d-none" style="left: 16px;"></div>
                 <div id="chatFullAdjuntosPreview" class="d-flex flex-wrap gap-2 mb-2 d-none"></div>
                 <div class="d-flex align-items-center gap-2">
                     <label class="btn btn-icon btn-light-brand mb-0" title="Adjuntar archivo (PDF, imagen, DOCX, XLSX)">
                         <i data-feather="paperclip" style="width: 16px; height: 16px;"></i>
                         <input type="file" id="chatFullFileInput" class="d-none" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx">
                     </label>
+                    <button type="button" id="chatFullEmojiBtn" class="btn btn-icon btn-light-brand" title="Insertar emoji">
+                        <i data-feather="smile" style="width: 16px; height: 16px;"></i>
+                    </button>
                     <input type="text" id="chatFullInput" class="form-control" placeholder="Escribe un mensaje..." autocomplete="off">
                     <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-1">
                         <i data-feather="send" style="width: 15px; height: 15px;"></i>
@@ -68,7 +77,9 @@
         </div>
     </div>
 </div>
+{% endblock %}
 
+{% block modals %}
 <!-- Modal Nuevo Chat Directo -->
 <div class="modal fade" id="modalChatNuevoDirecto" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

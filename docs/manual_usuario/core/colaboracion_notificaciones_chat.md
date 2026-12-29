@@ -30,8 +30,12 @@ Permite enviar y gestionar requerimientos operativos o administrativos entre cue
 ---
 
 ## 3. Chat Corporativo (`/chat/` y Widget Inferior Derecho)
-- **Widget flotante colapsable**: Disponible en la esquina inferior derecha de todas las pantallas del ERP. Muestra un contador rojo de mensajes sin leer y permite abrir/cerrar conversaciones rápidas sin salir de tu pantalla actual.
-- **Vista completa (`/chat/`)**: Accesible desde el menú lateral **Colaboración → Chat Corporativo** o mediante el botón de expandir en la cabecera del widget.
+- **Widget flotante colapsable con persistencia**: Disponible en la esquina inferior derecha de todas las pantallas del ERP. Muestra un contador rojo de mensajes sin leer y **recuerda si estaba abierto, la conversación activa y el texto en borrador** incluso al navegar entre distintos módulos de la web.
+- **Vista completa (`/chat/`)**: Accesible desde el menú lateral **Colaboración → Chat Corporativo** o mediante el botón de expandir en la cabecera del widget (que abre directamente la misma conversación).
 - **Mensajes directos (1 a 1)**: Cualquier usuario activo puede iniciar una conversación directa buscando a un colaborador.
 - **Canales grupales**: Los usuarios con permiso `chat.crear_grupos` (jefaturas y administradores) pueden crear canales grupales para coordinar equipos o áreas.
+- **Emojis**: Selector integrado por categorías (caritas, gestos, oficina/operación y estados) disponible tanto en el widget como en la vista completa.
+- **Visor integrado de imágenes y PDF**: Al hacer clic en una imagen o documento PDF enviado en el chat, se abre un visor modal dentro de la misma web con zoom para imágenes, vista embebida para PDF y acceso rápido a abrir en pestaña nueva o descargar.
+- **Confirmación de lectura (Vistos)**: Los mensajes enviados muestran un check simple (`✓`) cuando han sido enviados y doble check (`✓✓`) en tiempo real cuando son leídos por el destinatario o integrantes del canal (pasa el cursor sobre el icono para ver quién lo leyó).
+- **Sonido de mensajes nuevos**: Reproduce un aviso sonoro discreto al recibir mensajes de otros colaboradores; puede silenciarse o reactivarse desde el botón de volumen en la cabecera del chat.
 - **Indicadores en vivo**: Presencia básica (*En línea*), indicador de *«Escribiendo...»*, conteo de no leídos y envío de archivos seguros.

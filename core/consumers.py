@@ -206,6 +206,7 @@ class ChatSalaConsumer(AsyncWebsocketConsumer):
         await self.send(text_data=json.dumps({
             'event': 'chat_leido',
             'usuario_id': event['usuario_id'],
+            'nombre': event.get('nombre', ''),
             'leido_en': event['leido_en'],
         }))
 

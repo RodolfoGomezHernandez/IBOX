@@ -68,7 +68,9 @@ def _info_usuario(usuario: Optional[User]) -> Dict[str, Any]:
 
 
 def serializar_adjunto_chat(adj: ChatAdjunto) -> Dict[str, Any]:
-    es_imagen = (adj.mime_type or '').startswith('image/')
+    mime = (adj.mime_type or '').lower()
+    es_imagen = mime.startswith('image/')
+    es_pdf = mime == 'application/pdf' or (adj.nombre_original or '').lower().endswith('.pdf')
     try:
         url = reverse('chat_descargar_adjunto', kwargs={'adjunto_id': adj.pk})
     except Exception:
@@ -79,13 +81,53 @@ def serializar_adjunto_chat(adj: ChatAdjunto) -> Dict[str, Any]:
         'mime_type': adj.mime_type,
         'tamano_bytes': adj.tamano_bytes,
         'es_imagen': es_imagen,
+        'es_pdf': es_pdf,
         'url': url,
+        'url_preview': f'{url}?inline=1' if (url and (es_imagen or es_pdf)) else '',
+        'url_descarga': f'{url}?download=1' if url else '',
     }
 
 
-def serializar_mensaje_chat(msg: ChatMensaje, usuario_actual_id: Optional[int] = None) -> Dict[str, Any]:
+def obtener_lecturas_sala(sala_id: int) -> List[Dict[str, Any]]:
+    from core.templatetags.auth_extras import user_display_name
+    participantes = (
+        ChatParticipante.objects.filter(sala_id=sala_id)
+        .select_related('usuario')
+        .order_by('fecha_union')
+    )
+    return [
+        {
+            'usuario_id': p.usuario_id,
+            'nombre': user_display_name(p.usuario),
+            'ultimo_leido_en': p.ultimo_leido_en,
+        }
+        for p in participantes
+    ]
+
+
+def serializar_mensaje_chat(
+    msg: ChatMensaje,
+    usuario_actual_id: Optional[int] = None,
+    lecturas_participantes: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
     adjuntos = [serializar_adjunto_chat(a) for a in msg.adjuntos.all()]
     fecha_local = timezone.localtime(msg.fecha_envio)
+
+    visto_por = []
+    total_destinatarios = 0
+    if lecturas_participantes:
+        for p in lecturas_participantes:
+            if p['usuario_id'] == msg.emisor_id:
+                continue
+            total_destinatarios += 1
+            leido_en = p.get('ultimo_leido_en')
+            if leido_en and leido_en >= msg.fecha_envio:
+                visto_por.append(p['nombre'])
+
+    vistos_count = len(visto_por)
+    visto = vistos_count > 0
+    visto_por_todos = total_destinatarios > 0 and vistos_count >= total_destinatarios
+
     return {
         'id': msg.pk,
         'sala_id': msg.sala_id,
@@ -97,6 +139,11 @@ def serializar_mensaje_chat(msg: ChatMensaje, usuario_actual_id: Optional[int] =
         'es_propio': bool(usuario_actual_id and msg.emisor_id == usuario_actual_id),
         'emisor': _info_usuario(msg.emisor),
         'adjuntos': adjuntos,
+        'visto': visto,
+        'visto_por_todos': visto_por_todos,
+        'vistos_count': vistos_count,
+        'total_destinatarios': total_destinatarios,
+        'visto_por': visto_por,
     }
 
 
@@ -155,12 +202,20 @@ def serializar_sala_para_usuario(sala: ChatSala, usuario: User, participante: Op
     )
     preview = ''
     ultimo_hora = ''
+    ultimo_es_propio = False
+    ultimo_visto = False
     if ultimo_msg:
         if ultimo_msg.contenido:
             preview = ultimo_msg.contenido[:90]
         elif ultimo_msg.adjuntos.exists():
             preview = 'Archivo adjunto'
         ultimo_hora = timezone.localtime(ultimo_msg.fecha_envio).strftime('%H:%M')
+        if ultimo_msg.emisor_id == usuario.pk:
+            ultimo_es_propio = True
+            ultimo_visto = any(
+                p.usuario_id != usuario.pk and p.ultimo_leido_en and p.ultimo_leido_en >= ultimo_msg.fecha_envio
+                for p in participantes
+            )
 
     no_leidos = contar_no_leidos_sala(participante) if participante else 0
 
@@ -177,6 +232,8 @@ def serializar_sala_para_usuario(sala: ChatSala, usuario: User, participante: Op
         'no_leidos': no_leidos,
         'ultimo_mensaje': preview,
         'ultimo_hora': ultimo_hora,
+        'ultimo_es_propio': ultimo_es_propio,
+        'ultimo_visto': ultimo_visto,
         'ultimo_mensaje_en': sala.ultimo_mensaje_en.isoformat() if sala.ultimo_mensaje_en else None,
         'es_admin': bool(participante and participante.es_admin),
     }
@@ -301,7 +358,11 @@ def obtener_mensajes_sala(
 
     mensajes = list(qs[:limite])
     mensajes.reverse()
-    return [serializar_mensaje_chat(m, usuario_actual_id=usuario.pk) for m in mensajes]
+    lecturas = obtener_lecturas_sala(sala_id)
+    return [
+        serializar_mensaje_chat(m, usuario_actual_id=usuario.pk, lecturas_participantes=lecturas)
+        for m in mensajes
+    ]
 
 
 @transaction.atomic
@@ -378,6 +439,7 @@ def enviar_mensaje_chat(
 def marcar_sala_leida(usuario: User, sala_id: int) -> int:
     if not usuario_es_participante(usuario, sala_id):
         raise PermissionDenied('No tienes acceso a esta sala.')
+    from core.templatetags.auth_extras import user_display_name
     ahora = timezone.now()
     ChatParticipante.objects.filter(sala_id=sala_id, usuario=usuario).update(ultimo_leido_en=ahora)
     total = obtener_total_mensajes_no_leidos(usuario)
@@ -388,6 +450,7 @@ def marcar_sala_leida(usuario: User, sala_id: int) -> int:
     _emitir_a_sala(sala_id, {
         'type': 'chat_leido',
         'usuario_id': usuario.pk,
+        'nombre': user_display_name(usuario),
         'leido_en': ahora.isoformat(),
     })
     return total

@@ -416,6 +416,12 @@
             border-top: 1px solid #e5e7eb !important;
             background-color: #f8fafc !important;
         }
+        .modal-backdrop {
+            z-index: 1055 !important;
+        }
+        .modal {
+            z-index: 1060 !important;
+        }
 
         /* Intercept legacy buttons / anchors to prevent un-styled or weird elements */
         button:not(.btn):not(.btn-close):not(.nxl-head-link):not(.dropdown-item),
@@ -2934,32 +2940,32 @@
             window.addEventListener('load', restaurarScroll);
         })();
 
-        // Garantizar que todo modal Bootstrap salga de .nxl-container hacia <body>
-        // para evitar que `body.modal-open .nxl-container { filter: blur(3px) }` lo atrape bajo el backdrop.
-        (function() {
-            function promoverModalesABody(root) {
-                const container = root || document.querySelector('main.nxl-container');
-                if (!container) return;
-                container.querySelectorAll('.modal').forEach((modalEl) => {
+        // 14. Portal automático de modales Bootstrap hacia document.body
+        // Evita que modales declarados dentro de .nxl-container queden detrás de .modal-backdrop
+        (function () {
+            function moverModalesABody() {
+                if (!document.body) return;
+                document.querySelectorAll('main.nxl-container .modal').forEach((modalEl) => {
                     if (modalEl.parentElement !== document.body) {
                         document.body.appendChild(modalEl);
                     }
                 });
             }
             if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', () => promoverModalesABody());
+                document.addEventListener('DOMContentLoaded', moverModalesABody);
             } else {
-                promoverModalesABody();
+                moverModalesABody();
             }
-            document.addEventListener('show.bs.modal', (ev) => {
-                const modalEl = ev.target;
+            document.addEventListener('show.bs.modal', (e) => {
+                const modalEl = e.target;
                 if (modalEl && modalEl.classList && modalEl.classList.contains('modal') && modalEl.parentElement !== document.body) {
                     document.body.appendChild(modalEl);
                 }
-            });
+            }, true);
         })();
     </script>
 
+    {% block modals %}{% endblock %}
     {% include 'core/partials/chat_widget.html' %}
     <script src="{% static 'core/js/bops_realtime.js' %}"></script>
     {% block extra_scripts %}{% endblock %}

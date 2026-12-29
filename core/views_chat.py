@@ -11,6 +11,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST
 
 from core.consumers import obtener_usuarios_conectados_ids
@@ -21,6 +22,7 @@ from core.services.chat import (
     enviar_mensaje_chat,
     listar_salas_usuario,
     marcar_sala_leida,
+    obtener_lecturas_sala,
     obtener_mensajes_sala,
     obtener_o_crear_sala_directa,
     obtener_total_mensajes_no_leidos,
@@ -183,9 +185,18 @@ def chat_mensajes_api(request, sala_id):
             )
             if request.GET.get('marcar_leido') == '1':
                 marcar_sala_leida(request.user, sala_id)
+            lecturas = [
+                {
+                    'usuario_id': p['usuario_id'],
+                    'nombre': p['nombre'],
+                    'ultimo_leido_en': p['ultimo_leido_en'].isoformat() if p['ultimo_leido_en'] else None,
+                }
+                for p in obtener_lecturas_sala(sala_id)
+            ]
             return JsonResponse({
                 'ok': True,
                 'mensajes': mensajes,
+                'lecturas': lecturas,
                 'total_no_leidos': obtener_total_mensajes_no_leidos(request.user),
             })
         except PermissionDenied as exc:
@@ -234,6 +245,7 @@ def chat_marcar_leida_api(request, sala_id):
 
 
 @login_required
+@xframe_options_sameorigin
 def chat_descargar_adjunto_view(request, adjunto_id):
     adjunto = get_object_or_404(ChatAdjunto.objects.select_related('mensaje'), pk=adjunto_id)
     if not usuario_es_participante(request.user, adjunto.mensaje.sala_id):
@@ -242,10 +254,23 @@ def chat_descargar_adjunto_view(request, adjunto_id):
     if not adjunto.archivo or not os.path.exists(adjunto.archivo.path):
         raise Http404('Archivo no encontrado.')
 
-    es_imagen = (adjunto.mime_type or '').startswith('image/')
+    mime = (adjunto.mime_type or '').lower()
+    es_imagen = mime.startswith('image/')
+    es_pdf = mime == 'application/pdf' or (adjunto.nombre_original or '').lower().endswith('.pdf')
+
+    forzar_descarga = request.GET.get('download') == '1'
+    forzar_inline = request.GET.get('inline') == '1' and (es_imagen or es_pdf)
+
+    if forzar_descarga:
+        as_attachment = True
+    elif forzar_inline or es_imagen:
+        as_attachment = False
+    else:
+        as_attachment = True
+
     return FileResponse(
         open(adjunto.archivo.path, 'rb'),
-        as_attachment=not es_imagen,
+        as_attachment=as_attachment,
         filename=adjunto.nombre_original,
         content_type=adjunto.mime_type or 'application/octet-stream',
     )
