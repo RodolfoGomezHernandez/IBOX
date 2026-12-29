@@ -1,6 +1,149 @@
 {% if request.user.is_authenticated %}
 <!-- Contenedor de Toasts de Notificaciones en Tiempo Real -->
-<div id="bopsRealtimeToasts" class="position-fixed top-0 end-0 p-3 d-flex flex-column gap-2" style="z-index: 1090; max-width: 360px; pointer-events: none;"></div>
+<div id="bopsRealtimeToasts" data-user-id="{{ request.user.pk }}" class="position-fixed top-0 end-0 p-3 d-flex flex-column gap-2" style="z-index: 1090; max-width: 360px; pointer-events: none;"></div>
+
+<!-- Visor Integrado de Imágenes y Archivos PDF (Disponible en Widget y Vista Completa) -->
+<div class="modal fade" id="bopsMediaViewerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg overflow-hidden">
+            <div class="modal-header py-2 px-3 bg-white border-bottom d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                    <span id="bopsMediaViewerIcon" class="avatar-text avatar-sm bg-soft-primary text-primary flex-shrink-0">
+                        <i data-feather="file" style="width: 15px; height: 15px;"></i>
+                    </span>
+                    <div class="overflow-hidden">
+                        <h6 id="bopsMediaViewerTitle" class="modal-title fw-bold text-dark fs-13 text-truncate mb-0">Vista previa</h6>
+                        <span id="bopsMediaViewerMeta" class="fs-11 text-muted"></span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <div id="bopsMediaZoomControls" class="btn-group btn-group-sm d-none" role="group" aria-label="Zoom">
+                        <button type="button" id="bopsMediaZoomOut" class="btn btn-light-brand" title="Alejar">
+                            <i data-feather="zoom-out" style="width: 14px; height: 14px;"></i>
+                        </button>
+                        <button type="button" id="bopsMediaZoomReset" class="btn btn-light-brand fs-11 fw-semibold" title="Restablecer zoom">100%</button>
+                        <button type="button" id="bopsMediaZoomIn" class="btn btn-light-brand" title="Acercar">
+                            <i data-feather="zoom-in" style="width: 14px; height: 14px;"></i>
+                        </button>
+                    </div>
+                    <a id="bopsMediaOpenTab" href="#" target="_blank" rel="noopener" class="btn btn-light-brand btn-sm d-inline-flex align-items-center gap-1" title="Abrir en pestaña nueva">
+                        <i data-feather="external-link" style="width: 14px; height: 14px;"></i>
+                        <span class="d-none d-sm-inline">Abrir</span>
+                    </a>
+                    <a id="bopsMediaDownloadBtn" href="#" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" title="Descargar archivo">
+                        <i data-feather="download" style="width: 14px; height: 14px;"></i>
+                        <span class="d-none d-sm-inline">Descargar</span>
+                    </a>
+                    <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+            </div>
+            <div id="bopsMediaViewerBody" class="modal-body p-0 d-flex align-items-center justify-content-center" style="background-color: #0f172a; min-height: 62vh; max-height: 82vh; overflow: auto;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bops-emoji-popover {
+        position: absolute;
+        bottom: calc(100% + 6px);
+        left: 0;
+        width: 296px;
+        max-width: calc(100vw - 48px);
+        background: #ffffff;
+        border: 1px solid #e6ebf2;
+        border-radius: 10px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        z-index: 1080;
+        overflow: hidden;
+    }
+    .bops-emoji-tabs {
+        display: flex;
+        gap: 2px;
+        padding: 6px;
+        border-bottom: 1px solid #edf1f7;
+        background: #f8fafc;
+    }
+    .bops-emoji-tab {
+        flex: 1 1 0;
+        border: 0;
+        background: transparent;
+        border-radius: 6px;
+        padding: 4px 2px;
+        font-size: 15px;
+        line-height: 1.2;
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+    }
+    .bops-emoji-tab:hover {
+        background: #ebeefa;
+    }
+    .bops-emoji-tab.active {
+        background: #dbeafe;
+    }
+    .bops-emoji-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 2px;
+        padding: 8px;
+        max-height: 196px;
+        overflow-y: auto;
+    }
+    .bops-emoji-btn {
+        border: 0;
+        background: transparent;
+        border-radius: 6px;
+        padding: 4px 0;
+        font-size: 18px;
+        line-height: 1.2;
+        cursor: pointer;
+        transition: transform 0.1s ease, background-color 0.1s ease;
+    }
+    .bops-emoji-btn:hover {
+        background: #f1f5f9;
+        transform: scale(1.15);
+    }
+    .bops-chat-receipt {
+        display: inline-flex;
+        align-items: center;
+        vertical-align: middle;
+        margin-left: 4px;
+        line-height: 1;
+    }
+    .bops-chat-img-thumb {
+        cursor: zoom-in;
+        transition: opacity 0.15s ease;
+    }
+    .bops-chat-img-thumb:hover {
+        opacity: 0.92;
+    }
+    .bops-chat-pdf-card {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+    .bops-chat-pdf-card.is-own {
+        background: rgba(255, 255, 255, 0.15);
+        color: #ffffff;
+    }
+    .bops-chat-pdf-card.is-own:hover {
+        background: rgba(255, 255, 255, 0.24);
+    }
+    .bops-chat-pdf-card.is-other {
+        background: #f8fafc;
+        border: 1px solid #e6ebf2;
+        color: #0f172a;
+    }
+    .bops-chat-pdf-card.is-other:hover {
+        background: #ebeefa;
+        border-color: #cbd5e1;
+    }
+</style>
 
 {% if request.resolver_match.url_name != 'chat_corporativo' %}
 <!-- Widget Flotante Colapsable de Chat Corporativo (Esquina Inferior Derecha) -->
@@ -19,6 +162,9 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" id="bopsChatWidgetSoundBtn" class="btn btn-sm p-1 text-white border-0 bg-transparent bops-chat-sound-toggle" title="Silenciar sonido del chat">
+                    <i data-feather="volume-2" style="width: 15px; height: 15px;"></i>
+                </button>
                 <button type="button" id="bopsChatWidgetNewBtn" class="btn btn-sm p-1 text-white border-0 bg-transparent" title="Nuevo chat directo">
                     <i data-feather="user-plus" style="width: 15px; height: 15px;"></i>
                 </button>
@@ -55,13 +201,17 @@
         <div id="bopsChatWidgetViewMensajes" class="d-flex flex-column flex-grow-1 overflow-hidden bg-light d-none">
             <div id="bopsChatWidgetMessages" class="flex-grow-1 overflow-auto p-3 d-flex flex-column gap-2"></div>
             <div id="bopsChatWidgetTyping" class="px-3 py-1 fs-11 text-primary bg-white border-top d-none">Escribiendo...</div>
-            <form id="bopsChatWidgetForm" class="p-2 bg-white border-top">
+            <form id="bopsChatWidgetForm" class="p-2 bg-white border-top position-relative">
+                <div id="bopsChatWidgetEmojiPopover" class="bops-emoji-popover d-none"></div>
                 <div id="bopsChatWidgetFilesPreview" class="d-flex flex-wrap gap-1 mb-1 d-none"></div>
                 <div class="d-flex align-items-center gap-1">
                     <label class="btn btn-icon btn-light-brand btn-sm mb-0" title="Adjuntar archivo">
                         <i data-feather="paperclip" style="width: 14px; height: 14px;"></i>
                         <input type="file" id="bopsChatWidgetFileInput" class="d-none" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx">
                     </label>
+                    <button type="button" id="bopsChatWidgetEmojiBtn" class="btn btn-icon btn-light-brand btn-sm" title="Insertar emoji">
+                        <i data-feather="smile" style="width: 14px; height: 14px;"></i>
+                    </button>
                     <input type="text" id="bopsChatWidgetInput" class="form-control form-control-sm" placeholder="Escribe un mensaje..." autocomplete="off">
                     <button type="submit" class="btn btn-primary btn-sm px-2" title="Enviar">
                         <i data-feather="send" style="width: 14px; height: 14px;"></i>

@@ -35,5 +35,7 @@
 ## 5. Vistas, APIs y Frontend
 - **Solicitudes**: `core/views_solicitudes.py`, `core/urls_solicitudes.py`, plantillas `core/templates/core/solicitudes/index.html` y `detalle.html`.
 - **Chat**: `core/views_chat.py`, `core/urls_chat.py`, vista dedicada `core/templates/core/chat/index.html` y widget flotante colapsable inferior derecho `core/templates/core/partials/chat_widget.html`.
-- **Cliente JS**: `core/static/core/js/bops_realtime.js` gestiona reconexión WebSocket, campana dinámica del header, toasts in-app, presencia y sincronización entre el widget y la vista completa.
+  - **Visor inline seguro**: `chat_descargar_adjunto_view` decorada con `@xframe_options_sameorigin` soporta `?inline=1` para vista previa segura de imágenes y PDFs dentro del modal `#bopsMediaViewerModal`, y `?download=1` para descarga forzada, siempre validando pertenencia a la sala.
+  - **Confirmación de lectura (Vistos)**: `obtener_lecturas_sala` y `serializar_mensaje_chat` calculan `visto`, `visto_por_todos`, `vistos_count`, `total_destinatarios` y `visto_por` a partir de `ChatParticipante.ultimo_leido_en`, actualizándose en vivo mediante el evento WebSocket `chat_leido`.
+- **Cliente JS**: `core/static/core/js/bops_realtime.js` gestiona reconexión WebSocket, campana dinámica del header, toasts in-app, presencia, sincronización entre el widget y la vista completa, selector de emojis sin dependencias externas, visor modal de imágenes/PDF, persistencia del estado del widget por usuario en `sessionStorage`, vistos en tiempo real y aviso sonoro sintetizado vía Web Audio API con control de silencio en `localStorage`.
 - **Pruebas**: `core/tests_colaboracion.py`.

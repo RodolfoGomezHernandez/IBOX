@@ -180,3 +180,52 @@ class SolicitudesYChatTests(TestCase):
         payload = resp_ok.json()
         self.assertTrue(payload['ok'])
         self.assertEqual(payload['sala']['tipo'], ChatSala.Tipo.GRUPO)
+
+    def test_chat_vistos_y_emojis(self):
+        sala = obtener_o_crear_sala_directa(self.u_solicitante, self.u_destino)
+        enviar_mensaje_chat(usuario=self.u_solicitante, sala_id=sala.pk, contenido='¡Listo el informe! 📊✅')
+
+        client = Client()
+        client.force_login(self.u_solicitante)
+        resp_antes = client.get(reverse('chat_mensajes_api', kwargs={'sala_id': sala.pk}))
+        self.assertEqual(resp_antes.status_code, 200)
+        data_antes = resp_antes.json()
+        self.assertEqual(data_antes['mensajes'][0]['contenido'], '¡Listo el informe! 📊✅')
+        self.assertFalse(data_antes['mensajes'][0]['visto'])
+        self.assertEqual(data_antes['mensajes'][0]['visto_por'], [])
+        self.assertTrue(len(data_antes['lecturas']) >= 2)
+
+        # Destinatario lee la sala
+        marcar_sala_leida(self.u_destino, sala.pk)
+
+        resp_despues = client.get(reverse('chat_mensajes_api', kwargs={'sala_id': sala.pk}))
+        data_despues = resp_despues.json()
+        self.assertTrue(data_despues['mensajes'][0]['visto'])
+        self.assertTrue(data_despues['mensajes'][0]['visto_por_todos'])
+        self.assertEqual(len(data_despues['mensajes'][0]['visto_por']), 1)
+
+    def test_chat_visor_inline_pdf_y_sameorigin(self):
+        sala = obtener_o_crear_sala_directa(self.u_solicitante, self.u_destino)
+        pdf = SimpleUploadedFile('guia.pdf', b'%PDF-1.4\n%test', content_type='application/pdf')
+        msg = enviar_mensaje_chat(usuario=self.u_solicitante, sala_id=sala.pk, contenido='Adjunto PDF', archivos=[pdf])
+        adj = msg.adjuntos.first()
+        self.assertIsNotNone(adj)
+
+        client = Client()
+        client.force_login(self.u_destino)
+        url = reverse('chat_descargar_adjunto', kwargs={'adjunto_id': adj.pk})
+
+        resp_inline = client.get(f'{url}?inline=1')
+        self.assertEqual(resp_inline.status_code, 200)
+        self.assertEqual(resp_inline.headers.get('X-Frame-Options'), 'SAMEORIGIN')
+        self.assertIn('inline', resp_inline.headers.get('Content-Disposition', '').lower())
+        resp_inline.close()
+
+        resp_dl = client.get(f'{url}?download=1')
+        self.assertEqual(resp_dl.status_code, 200)
+        self.assertIn('attachment', resp_dl.headers.get('Content-Disposition', '').lower())
+        resp_dl.close()
+
+        # Limpiar archivo temporal creado por la prueba
+        if adj.archivo:
+            adj.archivo.delete(save=False)
